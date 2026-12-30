@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OurWorld.World;
 using UnityEngine;
 
@@ -33,6 +34,43 @@ namespace OurWorld.Player
     /// </summary>
     public partial class ProceduralHumanoid : MonoBehaviour
     {
+        public static readonly List<ProceduralHumanoid> ActiveInstances = new List<ProceduralHumanoid>(192);
+        public static int ActiveListVersion { get; private set; }
+        private int _activeListIdx = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetActiveHumanoidRegistry()
+        {
+            ActiveInstances.Clear();
+            ActiveListVersion = 0;
+        }
+
+        private void OnEnable()
+        {
+            if (_activeListIdx >= 0) return;
+            _activeListIdx = ActiveInstances.Count;
+            ActiveInstances.Add(this);
+            ActiveListVersion++;
+        }
+
+        private void OnDisable()
+        {
+            if (_activeListIdx < 0) return;
+            int lastIdx = ActiveInstances.Count - 1;
+            if (_activeListIdx <= lastIdx)
+            {
+                if (_activeListIdx != lastIdx)
+                {
+                    ProceduralHumanoid swapped = ActiveInstances[lastIdx];
+                    ActiveInstances[_activeListIdx] = swapped;
+                    if (swapped != null) swapped._activeListIdx = _activeListIdx;
+                }
+                ActiveInstances.RemoveAt(lastIdx);
+                ActiveListVersion++;
+            }
+            _activeListIdx = -1;
+        }
+
         [Header("Skeleton Pivots")]
         [SerializeField] private Transform hips;
         [SerializeField] private Transform spine;

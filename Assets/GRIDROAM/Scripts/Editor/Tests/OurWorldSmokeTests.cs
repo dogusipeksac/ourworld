@@ -775,5 +775,96 @@ namespace OurWorld.Editor.Tests
             Assert.IsTrue(restored.ownsIapVipPetAccessories);
             Assert.IsTrue(restored.processedIapOrderIds.Contains("tx_test_001"));
         }
+
+        [Test]
+        public void Volleyball_NormalDifficulty_MonteCarloBalanceAndDuration()
+        {
+            var diff = OurWorld.World.VolleyballDifficultyProfile.GetProfile(0);
+            var rng = new System.Random(202604);
+            const int matches = 400;
+            int totalRallies = 0, totalShots = 0, totalAces = 0;
+            int tealSoAtt = 0, tealSoWin = 0, burgSoAtt = 0, burgSoWin = 0;
+            int tealPtsAll = 0, burgPtsAll = 0;
+            double totalGameSeconds = 0.0;
+
+            for (int m = 0; m < matches; m++)
+            {
+                int tSets = 0, bSets = 0, setNum = 1;
+                while (!OurWorld.World.VolleyballRules.IsMatchWon(tSets, 3) && !OurWorld.World.VolleyballRules.IsMatchWon(bSets, 3))
+                {
+                    int ts = 0, bs = 0;
+                    int serving = (setNum % 2 == 1) ? 0 : 1;
+                    while (!OurWorld.World.VolleyballRules.IsSetWon(ts, bs, setNum, 3) && !OurWorld.World.VolleyballRules.IsSetWon(bs, ts, setNum, 3))
+                    {
+                        bool jumpServe = rng.NextDouble() < (serving == 0 ? 0.50 : diff.AiJumpServeRate);
+                        float pServeFault = (serving == 0 && rng.NextDouble() < 0.50)
+                            ? 0f
+                            : diff.AiServeFaultRisk * (jumpServe ? 1.25f : 0.55f);
+                        totalGameSeconds += 0.95;
+                        int rally = 1;
+                        int winner;
+                        if (rng.NextDouble() < pServeFault)
+                        {
+                            winner = 1 - serving;
+                        }
+                        else
+                        {
+                            float pAce = OurWorld.World.VolleyballRules.ComputeServeAceChance(jumpServe ? 86f : 64f, defenderTimingQuality: 1);
+                            if (rng.NextDouble() < pAce)
+                            {
+                                winner = serving;
+                                totalAces++;
+                            }
+                            else
+                            {
+                                int turn = 1 - serving;
+                                while (true)
+                                {
+                                    totalGameSeconds += 2.25;
+                                    rally++;
+                                    bool attackerIsReceiving = turn != serving;
+                                    float pErr = OurWorld.World.VolleyballRules.ComputeAiAttackErrorChance(in diff, rally, attackerIsReceiving);
+                                    if (rng.NextDouble() < pErr) { winner = 1 - turn; break; }
+
+                                    OurWorld.World.VolleyballRules.ComputeBlockerRates(rally, attackerIsReceiving, out float stuffChance, out float roofRatio, out float softChance);
+                                    float align = (rally <= 2 && attackerIsReceiving) ? 0.45f : 0.60f;
+                                    if (rng.NextDouble() < align * stuffChance * roofRatio) { winner = 1 - turn; break; }
+                                    if (rng.NextDouble() < align * softChance) { totalGameSeconds += 0.90; turn = 1 - turn; continue; }
+
+                                    float pKill = OurWorld.World.VolleyballRules.ComputeAttackKillChance(
+                                        rally, attackerIsReceiving, speedKmh: 78f, distRatio01: 0.45f, defenderTimingQuality: 1, isTip: false);
+                                    if (rng.NextDouble() < pKill) { winner = turn; break; }
+                                    turn = 1 - turn;
+                                }
+                            }
+                        }
+                        totalGameSeconds += 0.55;
+                        totalRallies++;
+                        totalShots += rally;
+                        if (winner == 0) { ts++; tealPtsAll++; } else { bs++; burgPtsAll++; }
+                        if (serving == 1) { tealSoAtt++; if (winner == 0) tealSoWin++; }
+                        else { burgSoAtt++; if (winner == 1) burgSoWin++; }
+                        if (winner != serving) serving = winner;
+                    }
+                    if (ts > bs) tSets++; else bSets++;
+                    totalGameSeconds += 1.05;
+                    setNum++;
+                }
+            }
+
+            float avgRally = totalShots / (float)totalRallies;
+            float tealSoPct = 100f * tealSoWin / tealSoAtt;
+            float burgSoPct = 100f * burgSoWin / burgSoAtt;
+            float acePct = 100f * totalAces / totalRallies;
+            float tealSharePct = 100f * tealPtsAll / (tealPtsAll + burgPtsAll);
+            double avgMatchSec6x = (totalGameSeconds / matches) / 6.0;
+
+            Assert.That(avgRally, Is.InRange(3.0f, 8.0f), $"AvgRally={avgRally:F2}");
+            Assert.That(tealSoPct, Is.InRange(45.0f, 70.0f), $"TealSideOut={tealSoPct:F1}%");
+            Assert.That(burgSoPct, Is.InRange(45.0f, 70.0f), $"BurgundySideOut={burgSoPct:F1}%");
+            Assert.That(acePct, Is.LessThanOrEqualTo(25.0f), $"Ace%={acePct:F1}%");
+            Assert.That(tealSharePct, Is.GreaterThanOrEqualTo(35.0f), $"TealShare={tealSharePct:F1}%");
+            Assert.That(avgMatchSec6x, Is.LessThan(175.0), $"AvgMatchSec@6x={avgMatchSec6x:F1}s");
+        }
     }
 }

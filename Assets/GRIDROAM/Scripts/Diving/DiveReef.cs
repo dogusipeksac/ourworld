@@ -759,10 +759,17 @@ namespace OurWorld.Diving
         }
 
         private bool _lastWet;
+        private Camera _cachedMainCam;
+
+        private Camera GetMainCamera()
+        {
+            if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+            return _cachedMainCam;
+        }
 
         private void Update()
         {
-            Camera cam = Camera.main;
+            Camera cam = GetMainCamera();
             if (cam == null) return;
             Vector3 p = cam.transform.position;
             bool wet = p.y < SurfaceY + .35f && (WestShoreIslandExpansion.InStrait(p.x, p.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f);
@@ -772,8 +779,9 @@ namespace OurWorld.Diving
             if (_cull > 0f && wet == _lastWet) return;
             _lastWet = wet;
             _cull = .25f;
-            foreach ((Renderer r, Vector3 c) in _chunks)
+            for (int i = 0; i < _chunks.Count; i++)
             {
+                (Renderer r, Vector3 c) = _chunks[i];
                 bool on = wet && (c - p).sqrMagnitude < 80f * 80f;
                 if (r.enabled != on) r.enabled = on;
             }

@@ -994,7 +994,7 @@ namespace OurWorld.UI
             }
         }
 
-        internal static bool TryValidateFastTravel(Vector3 wanted, out string errorMessage, out bool isDriving, out Vector3 safeDest)
+        public static bool TryValidateFastTravel(Vector3 wanted, out string errorMessage, out bool isDriving, out Vector3 safeDest)
         {
             errorMessage = string.Empty;
             isDriving = false;
@@ -1054,13 +1054,39 @@ namespace OurWorld.UI
             return true;
         }
 
-        internal static void ExecuteFastTravelLanding(Vector3 safeDest, Vector3 rawWanted, float? yaw, bool isDriving)
+        private static void CleanupActivitiesBeforeFastTravel(PlayerModeController mode)
+        {
+            CarryableProp.DropHeldPropIfAny();
+            StreetCatController.CancelActivePet();
+            if (MosquePrayerInteractable.IsPlayerPraying)
+                MosquePrayerInteractable.CancelActivePrayerIfAny();
+            if (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing)
+                OurWorld.Fishing.FishingSession.Instance.StopFishing();
+            if (LakeBoatingManager.Instance != null && LakeBoatingManager.Instance.IsBoating)
+                LakeBoatingManager.Instance.AbandonBoatForTeleport();
+            if (OurWorld.Fishing.FishingSkiff.Instance != null && OurWorld.Fishing.FishingSkiff.Instance.Aboard)
+                OurWorld.Fishing.FishingSkiff.Instance.AbandonForTeleport();
+            if (NavalFleetManager.Instance != null && NavalFleetManager.Instance.IsPiloting)
+                NavalFleetManager.Instance.AbandonVesselForTeleport();
+            if (TableTennisMiniGame.Instance != null && TableTennisMiniGame.Instance.IsPlaying)
+                TableTennisMiniGame.Instance.ExitMatch(restorePlayer: false);
+            if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus)
+                IslandBusSystem.Instance.LeaveBusForTeleport();
+            if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen)
+                StreetGigPanel.Instance.QuitIfOpen();
+            if (OurWorld.Diving.DiveSystem.Instance != null && OurWorld.Diving.DiveSystem.Instance.IsDiving)
+                OurWorld.Diving.DiveSystem.Instance.AbortForTeleport();
+            if (StreetSportsManager.Instance != null &&
+                (StreetSportsManager.Instance.State == StreetMatchState.Playing || StreetSportsManager.Instance.State == StreetMatchState.PenaltyKick))
+                StreetSportsManager.Instance.CancelActiveMatch(string.Empty);
+        }
+
+        public static void ExecuteFastTravelLanding(Vector3 safeDest, Vector3 rawWanted, float? yaw, bool isDriving)
         {
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || mode.FootController == null) return;
 
-            CarryableProp.DropHeldPropIfAny();
-            StreetCatController.CancelActivePet();
+            CleanupActivitiesBeforeFastTravel(mode);
 
             if (isDriving && mode.CurrentVehicle != null)
             {
@@ -1072,6 +1098,7 @@ namespace OurWorld.UI
                 if (mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
                 Quaternion rot = yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.FootController.transform.rotation;
                 mode.FootController.TeleportTo(safeDest, rot);
+                mode.FootController.SetMovementEnabled(!mode.IsModalLocked);
                 mode.StartCoroutine(StepOutOfWalls(mode, rawWanted));
             }
 
@@ -1240,21 +1267,17 @@ namespace OurWorld.UI
         /// Free instant teleport from Main Menu / Pause Menu (works in all Release and Editor builds).
         /// Cleanly exits active sports, bus, prayer, or sitting states and resolves a safe ground/road spot.
         /// </summary>
-        internal static bool TeleportFreeFromMenu(Vector3 target, float? yaw = null)
+        public static bool TeleportFreeFromMenu(Vector3 target, float? yaw = null)
         {
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || mode.FootController == null) return false;
 
-            CarryableProp.DropHeldPropIfAny();
-            StreetCatController.CancelActivePet();
-            if (MosquePrayerInteractable.IsPlayerPraying)
-                MosquePrayerInteractable.CancelActivePrayerIfAny();
-            if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus)
-                IslandBusSystem.Instance.ExitBus();
-
             bool drive = mode.IsDriving && mode.CurrentVehicle != null;
-            if (!drive && mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
             if (!TryResolveSafeLandingPosition(target, drive, out Vector3 at)) return false;
+
+            CleanupActivitiesBeforeFastTravel(mode);
+
+            if (!drive && mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
 
             if (drive)
             {
@@ -1267,6 +1290,7 @@ namespace OurWorld.UI
                 mode.FootController.TeleportTo(
                     at,
                     yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.FootController.transform.rotation);
+                mode.FootController.SetMovementEnabled(!mode.IsModalLocked);
                 mode.StartCoroutine(StepOutOfWalls(mode, target));
             }
 

@@ -624,6 +624,26 @@ namespace OurWorld.World
                     continue;
                 }
 
+                // Yield to moving/maneuvering vehicles (including slow parking maneuvers) before ambient mind or walking.
+                if (NpcSmartNavigation.TryAvoidManeuveringVehicle(tr, c.Dir, out Vector3 evadeDir))
+                {
+                    c.Mind.Cancel();
+                    if (evadeDir.sqrMagnitude > 0.01f)
+                    {
+                        tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(evadeDir, Vector3.up), 1f - Mathf.Exp(-10f * dt));
+                        Vector3 evRef = evadeDir;
+                        NpcSmartNavigation.MoveActorSafely(tr, c.Rb, evadeDir * (Mathf.Max(c.Speed, 1.45f) * dt), ref evRef, false, 0.28f);
+                        NpcPathPlanner.SettleOnGround(tr, dt);
+                        c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, Mathf.Max(c.Speed, 1.45f), dt), true, 0f, evadeDir);
+                    }
+                    else
+                    {
+                        NpcPathPlanner.NotifyWaiting(tr);
+                        c.Humanoid?.SetLocomotion(0f, true, 0f);
+                    }
+                    continue;
+                }
+
                 if (c.Mind.Tick(dt, playerPos, sqDist, false)) continue;
 
                 // Everybody is on the way somewhere: along the pavement they walk on, 14 to 25 m further, then the next place.

@@ -653,6 +653,11 @@ namespace OurWorld.World
             RefreshBusHud();
         }
 
+        public void LeaveBusForTeleport()
+        {
+            if (IsPlayerOnBus) LeaveBusQuietly(PlayerModeController.Instance);
+        }
+
         private void LeaveBusQuietly(PlayerModeController pm)
         {
             if (DriverShift.Active) pm?.RaiseStatusMessage(DriverShift.Finish(CareerSystem.Bus, 22f));
@@ -761,10 +766,18 @@ namespace OurWorld.World
             }
         }
 
+        private Camera _cachedMainCam;
+
+        private Camera GetMainCamera()
+        {
+            if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+            return _cachedMainCam;
+        }
+
         private void LateUpdate()
         {
             if (!IsPlayerOnBus || _busRoot == null) return;
-            Camera cam = Camera.main;
+            Camera cam = GetMainCamera();
             if (cam == null) return;
 
             float dt = Time.deltaTime;
@@ -959,7 +972,8 @@ namespace OurWorld.World
                 {
                     _autoHornCooldown = 5.5f;
                     _autoBlockedSeconds = 0.4f;
-                    if (Camera.main != null && Vector3.Distance(_busRoot.position, Camera.main.transform.position) < 35f)
+                    Camera hornCam = GetMainCamera();
+                    if (hornCam != null && (_busRoot.position - hornCam.transform.position).sqrMagnitude < 35f * 35f)
                     {
                         PlayBusHorn();
                     }

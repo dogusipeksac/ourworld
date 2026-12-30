@@ -943,16 +943,41 @@ namespace OurWorld.World
 
                 Vector3 move = tr.forward * (c.Speed * dt);
                 // Check solid building/wall collision in BOTH forward AND reverse motion so cruisers NEVER clip through buildings!
+                // Siren-active police cruisers overtake/push past ambient AI traffic in narrow streets instead of deadlocking at 0 m/s.
                 RaycastHit hit = default;
                 Vector3 travelDir = c.Speed >= 0f ? tr.forward : -tr.forward;
                 float absSpd = Mathf.Abs(c.Speed);
-                bool blockedAhead = absSpd > 0.25f &&
-                    Physics.BoxCast(pos + Vector3.up * 1.15f, new Vector3(0.86f, 0.42f, 0.78f), travelDir, out hit,
-                        tr.rotation, absSpd * dt + 1.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                    !hit.transform.IsChildOf(tr) &&
-                    hit.normal.y < 0.55f &&
-                    hit.collider.GetComponentInParent<PlayerFootController>() == null &&
-                    hit.collider.GetComponentInParent<TownPedestrian>() == null;
+                bool blockedAhead = false;
+                bool passingTrafficAhead = false;
+                if (absSpd > 0.25f)
+                {
+                    int boxHits = Physics.BoxCastNonAlloc(pos + Vector3.up * 1.15f, new Vector3(0.84f, 0.42f, 0.76f), travelDir,
+                        SharedGroundHits, tr.rotation, absSpd * dt + 1.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    float bestHitDist = float.MaxValue;
+                    for (int bi = 0; bi < boxHits; bi++)
+                    {
+                        RaycastHit bh = SharedGroundHits[bi];
+                        if (bh.collider == null || bh.transform.IsChildOf(tr) || bh.normal.y >= 0.55f) continue;
+                        if (IsIgnoredPoliceObstacle(bh.collider)) continue;
+                        if (IsNonPlayerTrafficVehicle(bh.collider))
+                        {
+                            passingTrafficAhead = true;
+                            continue;
+                        }
+                        if (bh.distance < bestHitDist)
+                        {
+                            bestHitDist = bh.distance;
+                            hit = bh;
+                            blockedAhead = true;
+                        }
+                    }
+                }
+
+                if (passingTrafficAhead && !blockedAhead && c.Speed > 8.5f)
+                {
+                    c.Speed = Mathf.Lerp(c.Speed, 8.5f, 1f - Mathf.Exp(-6f * dt));
+                    move = tr.forward * (c.Speed * dt);
+                }
 
                 if (blockedAhead)
                 {
@@ -981,16 +1006,15 @@ namespace OurWorld.World
                     {
                         nextPos.y = Mathf.Lerp(nextPos.y, groundY + 0.04f, 1f - Mathf.Exp(-14f * dt));
                     }
-                    // Final solid-wall overlap guard (0-GC NonAlloc, ignoring self, player & pedestrians)
+                    // Final solid-wall overlap guard (0-GC NonAlloc, ignoring self, player, pedestrians & ambient traffic)
                     bool overlapsSolid = false;
-                    int ovCount = Physics.OverlapBoxNonAlloc(nextPos + Vector3.up * 1.15f, new Vector3(0.80f, 0.38f, 1.78f),
+                    int ovCount = Physics.OverlapBoxNonAlloc(nextPos + Vector3.up * 1.15f, new Vector3(0.78f, 0.38f, 1.74f),
                         SharedOverlapCols, tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                     for (int oi = 0; oi < ovCount; oi++)
                     {
                         Collider oc = SharedOverlapCols[oi];
                         if (oc == null || oc.transform.IsChildOf(tr)) continue;
-                        if (oc.GetComponentInParent<PlayerFootController>() != null) continue;
-                        if (oc.GetComponentInParent<TownPedestrian>() != null) continue;
+                        if (IsIgnoredPoliceObstacle(oc) || IsNonPlayerTrafficVehicle(oc)) continue;
                         overlapsSolid = true;
                         break;
                     }
@@ -1041,8 +1065,66 @@ namespace OurWorld.World
             }
         }
 
-        private static readonly RaycastHit[] SharedGroundHits = new RaycastHit[12];
-        private static readonly Collider[] SharedOverlapCols = new Collider[12];
+        private static readonly RaycastHit[] SharedGroundHits = new RaycastHit[16];
+        private static readonly Collider[] SharedOverlapCols = new Collider[16];
+        private static readonly float[] CruiserSteerAngles = { 18f, -18f, 35f, -35f, 60f, -60f, 95f, -95f, 135f, -135f };
+        private static readonly float[] RoadCorridorDistsFoot = { 44f, -44f, 50f, -50f, 38f, -38f };
+        private static readonly float[] RoadCorridorDistsDrive = { 58f, -58f, 48f, -48f, 66f, -66f };
+        private static readonly float[] RoadLateralOffsets = { 0f, 1.4f, -1.4f };
+
+        private static bool IsIgnoredPoliceObstacle(Collider col)
+        {
+            if (col == null) return true;
+            return col.GetComponentInParent<PlayerFootController>() != null ||
+                   col.GetComponentInParent<TownPedestrian>() != null ||
+                   col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                   col.GetComponentInParent<CrosswalkCitizenActor>() != null ||
+                   col.GetComponentInParent<StreetCatController>() != null;
+        }
+
+        private static bool IsNonPlayerTrafficVehicle(Collider col)
+        {
+            if (col == null) return false;
+            SedanVehicleController sedan = col.GetComponentInParent<SedanVehicleController>();
+            if (sedan != null) return !sedan.IsPlayerDriving;
+            return col.GetComponentInParent<VehicleRig>() != null ||
+                   col.GetComponentInParent<IslandBusSystem>() != null;
+        }
+
+        private static bool IsInWaterBody(Vector3 cand)
+        {
+            if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) return true;
+            if (cand.x >= -432f && cand.x <= -354f && cand.z >= -418f && cand.z <= -370f) return true;
+            if (cand.x >= -748f && cand.x <= -572f && Mathf.Abs(cand.z) > 12f) return true;
+            return false;
+        }
+
+        private static bool HasStaticSpawnObstacle(Vector3 cand, Quaternion rot, Vector3 halfExtents)
+        {
+            int count = Physics.OverlapBoxNonAlloc(cand + Vector3.up * 1.25f, halfExtents, SharedOverlapCols, rot,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = SharedOverlapCols[i];
+                if (c == null || IsIgnoredPoliceObstacle(c) || IsNonPlayerTrafficVehicle(c)) continue;
+                return true;
+            }
+            return false;
+        }
+
+        private static bool HasStaticCorridorBlock(Vector3 cand, Vector3 dir, float distance)
+        {
+            int count = Physics.SphereCastNonAlloc(cand + Vector3.up * 1.15f, 0.58f, dir, SharedGroundHits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit h = SharedGroundHits[i];
+                if (h.collider == null || h.normal.y >= 0.55f) continue;
+                if (IsIgnoredPoliceObstacle(h.collider) || IsNonPlayerTrafficVehicle(h.collider)) continue;
+                return true;
+            }
+            return false;
+        }
 
         private static bool TrySampleRoadGroundY(Vector3 worldPos, out float groundY)
         {
@@ -1070,8 +1152,7 @@ namespace OurWorld.World
         {
             if (hit.collider == null || hit.transform.IsChildOf(selfRoot)) return false;
             if (hit.normal.y > 0.55f) return false; // road/curb/ramp, not a wall
-            if (hit.collider.GetComponentInParent<PlayerFootController>() != null) return false;
-            if (hit.collider.GetComponentInParent<TownPedestrian>() != null) return false;
+            if (IsIgnoredPoliceObstacle(hit.collider)) return false;
             return true;
         }
 
@@ -1085,10 +1166,9 @@ namespace OurWorld.World
                 return desiredDir;
             }
 
-            float[] angles = { 30f, -30f, 60f, -60f, 95f, -95f, 135f, -135f };
-            for (int i = 0; i < angles.Length; i++)
+            for (int i = 0; i < CruiserSteerAngles.Length; i++)
             {
-                Vector3 cand = Quaternion.Euler(0f, angles[i], 0f) * desiredDir;
+                Vector3 cand = Quaternion.Euler(0f, CruiserSteerAngles[i], 0f) * desiredDir;
                 if (!Physics.SphereCast(origin, 0.58f, cand, out RaycastHit h2, 7.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
                     !IsSteeringHitBlocking(tr, h2))
                 {
@@ -1098,12 +1178,96 @@ namespace OurWorld.World
             return desiredDir;
         }
 
+        private bool TrySpawnCruiserOnNearestRoad(Vector3 playerPos, bool playerDriving)
+        {
+            Vector2 p2 = new Vector2(playerPos.x, playerPos.z);
+            int bestIdx0 = -1, bestIdx1 = -1;
+            float bestD0 = 42f * 42f, bestD1 = 42f * 42f;
+            IslandRoads.Road bestR0 = default, bestR1 = default;
+            Vector2 bestProj0 = default, bestProj1 = default;
+            int seq = 0;
+
+            IslandRoads.Road[][] groups = { IslandRoads.Fixed, IslandRoads.West, IslandRoads.WestStreets };
+            for (int g = 0; g < groups.Length; g++)
+            {
+                IslandRoads.Road[] list = groups[g];
+                for (int r = 0; r < list.Length; r++, seq++)
+                {
+                    IslandRoads.Road rd = list[r];
+                    Vector2 a = new Vector2(rd.Ax, rd.Az);
+                    Vector2 ab = new Vector2(rd.Bx - rd.Ax, rd.Bz - rd.Az);
+                    float sqLen = ab.sqrMagnitude;
+                    if (sqLen < 400f) continue; // skip tiny <20m stubs
+                    float t = Mathf.Clamp01(Vector2.Dot(p2 - a, ab) / sqLen);
+                    Vector2 proj = a + ab * t;
+                    float sqDist = (p2 - proj).sqrMagnitude;
+                    if (sqDist < bestD0)
+                    {
+                        bestD1 = bestD0; bestIdx1 = bestIdx0; bestR1 = bestR0; bestProj1 = bestProj0;
+                        bestD0 = sqDist; bestIdx0 = seq; bestR0 = rd; bestProj0 = proj;
+                    }
+                    else if (sqDist < bestD1)
+                    {
+                        bestD1 = sqDist; bestIdx1 = seq; bestR1 = rd; bestProj1 = proj;
+                    }
+                }
+            }
+
+            float[] dists = playerDriving ? RoadCorridorDistsDrive : RoadCorridorDistsFoot;
+            for (int pick = 0; pick < 2; pick++)
+            {
+                if ((pick == 0 && bestIdx0 < 0) || (pick == 1 && bestIdx1 < 0)) continue;
+                IslandRoads.Road rd = pick == 0 ? bestR0 : bestR1;
+                Vector2 proj = pick == 0 ? bestProj0 : bestProj1;
+                Vector2 a = new Vector2(rd.Ax, rd.Az);
+                Vector2 ab = new Vector2(rd.Bx - rd.Ax, rd.Bz - rd.Az);
+                float len = ab.magnitude;
+                Vector2 dir2 = ab / len;
+                Vector2 right2 = new Vector2(dir2.y, -dir2.x);
+                float projAlong = Vector2.Dot(proj - a, dir2);
+
+                for (int di = 0; di < dists.Length; di++)
+                {
+                    float along = projAlong + dists[di];
+                    if (along < 4f || along > len - 4f) continue;
+                    Vector2 basePt = a + dir2 * along;
+                    Vector3 faceAlongRoad = dists[di] > 0f
+                        ? new Vector3(-dir2.x, 0f, -dir2.y)
+                        : new Vector3(dir2.x, 0f, dir2.y);
+
+                    for (int li = 0; li < RoadLateralOffsets.Length; li++)
+                    {
+                        float lat = RoadLateralOffsets[li];
+                        if (Mathf.Abs(lat) > rd.Width * 0.35f) continue;
+                        Vector2 pt = basePt + right2 * lat;
+                        Vector3 cand = new Vector3(Mathf.Clamp(pt.x, -1000f, 540f), 0.08f, Mathf.Clamp(pt.y, -560f, 560f));
+                        if (IsInWaterBody(cand)) continue;
+                        if (!TrySampleRoadGroundY(cand, out float gy)) continue;
+                        cand.y = gy + 0.04f;
+
+                        Quaternion rot = Quaternion.LookRotation(faceAlongRoad, Vector3.up);
+                        if (HasStaticSpawnObstacle(cand, rot, new Vector3(0.88f, 0.48f, 1.95f))) continue;
+                        if (HasStaticCorridorBlock(cand, faceAlongRoad, 8.5f)) continue;
+
+                        BuildPoliceCruiserObject(cand, rot, initialSpeed: playerDriving ? 11.5f : 8.5f);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         private void TrySpawnPoliceCruiser(Vector3 playerPos)
         {
             // Align first candidates along the player's road corridor (ahead/behind/cross-streets) so 155 POLİS cars
-            // ALWAYS spawn cleanly on the street instead of landing inside adjacent buildings!
+            // ALWAYS spawn cleanly on the street instead of landing inside adjacent buildings or courtyards!
             PlayerModeController mode = PlayerModeController.Instance;
             bool playerDriving = mode != null && mode.IsDriving;
+            if (TrySpawnCruiserOnNearestRoad(playerPos, playerDriving))
+            {
+                return;
+            }
+
             Vector3 baseFwd = Vector3.forward;
             if (mode != null)
             {
@@ -1154,28 +1318,25 @@ namespace OurWorld.World
                     Mathf.Clamp(playerPos.z + Mathf.Cos(rad) * dist, -560f, 560f));
 
                 // Avoid spawning inside Sultanbeyli Lake, Paşaköy Cove, or Bosphorus Strait water
-                if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
-                if (cand.x >= -432f && cand.x <= -354f && cand.z >= -418f && cand.z <= -370f) continue;
-                if (cand.x >= -748f && cand.x <= -572f && Mathf.Abs(cand.z) > 12f) continue;
+                if (IsInWaterBody(cand)) continue;
 
                 if (!TrySampleRoadGroundY(cand, out float gy)) continue;
                 cand.y = gy + 0.04f;
 
                 Vector3 facePlayer = playerPos - cand;
                 facePlayer.y = 0f;
-                Quaternion rot = facePlayer.sqrMagnitude > 0.1f ? Quaternion.LookRotation(facePlayer.normalized, Vector3.up) : Quaternion.identity;
+                Vector3 faceDir = facePlayer.sqrMagnitude > 0.1f ? facePlayer.normalized : Vector3.forward;
+                Quaternion rot = Quaternion.LookRotation(faceDir, Vector3.up);
 
-                // Ground-safe clearance box (center y+1.25, halfY 0.50 -> bottom at y+0.75, ignores road/curbs!)
+                // Ground-safe static clearance box (ignores road/curbs & non-player traffic)
                 Vector3 boxHalf = attempt < 24 ? new Vector3(0.95f, 0.50f, 2.05f) : new Vector3(0.78f, 0.45f, 1.65f);
-                if (Physics.CheckBox(cand + Vector3.up * 1.25f, boxHalf, rot,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (HasStaticSpawnObstacle(cand, rot, boxHalf))
                 {
                     continue;
                 }
 
-                // Prefer clear forward corridor on first 10 attempts
-                if (attempt < 10 && Physics.SphereCast(cand + Vector3.up * 1.15f, 0.62f, facePlayer.normalized, out RaycastHit sHit, 6.0f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && sHit.normal.y < 0.55f)
+                // Require a clear static forward corridor on road/open attempts so cruisers never spawn facing a wall
+                if (attempt < 36 && HasStaticCorridorBlock(cand, faceDir, 7.0f))
                 {
                     continue;
                 }

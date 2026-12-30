@@ -97,6 +97,61 @@ namespace OurWorld.World
             }
             return VolleyballPointReason.UncoveredBall;
         }
+
+        /// <summary>
+        /// Serve ace probability when the receiver is within reach.
+        /// Keeps aces rare and exciting (~4-7%) so rallies develop naturally.
+        /// </summary>
+        public static float ComputeServeAceChance(float speedKmh, int defenderTimingQuality)
+        {
+            float baseAce = Mathf.Clamp(0.036f + (speedKmh - 74f) * 0.0014f, 0.028f, 0.072f);
+            if (defenderTimingQuality == 2) return 0f;
+            if (defenderTimingQuality == 0) return Mathf.Clamp(baseAce * 1.45f, 0.04f, 0.11f);
+            return baseAce;
+        }
+
+        /// <summary>
+        /// Attack kill probability when the defender reaches the ball.
+        /// Models real volleyball's in-system first-ball side-out advantage (receiving team attacking
+        /// off serve-receive against a transitioning serving team) vs out-of-system counter-attacks.
+        /// </summary>
+        public static float ComputeAttackKillChance(
+            int rallyCount,
+            bool attackerIsReceivingTeam,
+            float speedKmh,
+            float distRatio01,
+            int defenderTimingQuality,
+            bool isTip)
+        {
+            bool firstBall = rallyCount <= 2 && attackerIsReceivingTeam;
+            float baseKill = firstBall ? 0.23f : (attackerIsReceivingTeam ? 0.20f : 0.14f);
+            if (isTip) baseKill -= 0.02f;
+            float fatigue = Mathf.Max(0, rallyCount - 3) * 0.055f;
+            float speedFactor = Mathf.Clamp01((speedKmh - 62f) / 50f) * 0.05f;
+            float distFactor = Mathf.Clamp01(distRatio01) * 0.05f;
+            float timingAdj = defenderTimingQuality == 2 ? -0.05f : (defenderTimingQuality == 0 ? 0.07f : 0f);
+            return Mathf.Clamp(baseKill + speedFactor + distFactor + fatigue + timingAdj, 0.05f, 0.76f);
+        }
+
+        /// <summary>
+        /// Symmetric AI attack error chance (lower on clean in-system first-ball side-out attacks).
+        /// </summary>
+        public static float ComputeAiAttackErrorChance(in VolleyballDifficultyProfile diff, int rallyCount, bool attackerIsReceivingTeam)
+        {
+            float mult = (rallyCount <= 2 && attackerIsReceivingTeam) ? 0.45f : (attackerIsReceivingTeam ? 0.56f : 0.70f);
+            return Mathf.Clamp(diff.AiAttackErrorRisk * mult, 0.015f, 0.12f);
+        }
+
+        /// <summary>
+        /// Symmetric net blocker probabilities (stuff block attempt, direct roof-point ratio, soft-block touch).
+        /// </summary>
+        public static void ComputeBlockerRates(int rallyCount, bool attackerIsReceivingTeam, out float stuffAttemptChance, out float roofPointRatio, out float softBlockChance)
+        {
+            bool firstBall = rallyCount <= 2 && attackerIsReceivingTeam;
+            stuffAttemptChance = firstBall ? 0.14f : (attackerIsReceivingTeam ? 0.19f : 0.22f);
+            roofPointRatio = firstBall ? 0.24f : 0.30f;
+            softBlockChance = 0.24f;
+        }
     }
 
     /// <summary>
@@ -180,35 +235,35 @@ namespace OurWorld.World
                         0, "Sahil File", "Coast Net", "Acemi Lig", "Rookie League",
                         aiBaseSpeed: 3.35f, liberoSpeed: 3.85f, liberoDigReach: 1.48f,
                         blockerSpeed: 2.55f, blockerReachX: 0.72f, blockerHeightMeters: 2.72f,
-                        aiJumpServeRate: 0.25f, aiServeFaultRisk: 0.14f, aiAttackErrorRisk: 0.14f,
+                        aiJumpServeRate: 0.25f, aiServeFaultRisk: 0.08f, aiAttackErrorRisk: 0.09f,
                         aiSpikeSpeedScale: 0.92f, rewardMultiplier: 1.00f, xpMultiplier: 1.00f);
                 case 1:
                     return new VolleyballDifficultyProfile(
                         1, "Çınarlı Kum", "Çınarlı Sand", "Mahalle Ligi", "District League",
                         aiBaseSpeed: 3.70f, liberoSpeed: 4.30f, liberoDigReach: 1.62f,
                         blockerSpeed: 2.95f, blockerReachX: 0.86f, blockerHeightMeters: 2.86f,
-                        aiJumpServeRate: 0.42f, aiServeFaultRisk: 0.11f, aiAttackErrorRisk: 0.11f,
+                        aiJumpServeRate: 0.42f, aiServeFaultRisk: 0.07f, aiAttackErrorRisk: 0.08f,
                         aiSpikeSpeedScale: 1.00f, rewardMultiplier: 1.22f, xpMultiplier: 1.18f);
                 case 2:
                     return new VolleyballDifficultyProfile(
                         2, "Ada Voleybol", "Island Volley", "Ada Pro Ligi", "Island Pro League",
                         aiBaseSpeed: 4.05f, liberoSpeed: 4.70f, liberoDigReach: 1.76f,
                         blockerSpeed: 3.35f, blockerReachX: 1.00f, blockerHeightMeters: 2.98f,
-                        aiJumpServeRate: 0.58f, aiServeFaultRisk: 0.08f, aiAttackErrorRisk: 0.09f,
+                        aiJumpServeRate: 0.58f, aiServeFaultRisk: 0.06f, aiAttackErrorRisk: 0.07f,
                         aiSpikeSpeedScale: 1.08f, rewardMultiplier: 1.48f, xpMultiplier: 1.38f);
                 case 3:
                     return new VolleyballDifficultyProfile(
                         3, "Kuzey Yıldızları", "North Stars", "Yarı Final", "Semifinal Elite",
                         aiBaseSpeed: 4.35f, liberoSpeed: 5.05f, liberoDigReach: 1.90f,
                         blockerSpeed: 3.70f, blockerReachX: 1.12f, blockerHeightMeters: 3.08f,
-                        aiJumpServeRate: 0.70f, aiServeFaultRisk: 0.06f, aiAttackErrorRisk: 0.07f,
+                        aiJumpServeRate: 0.70f, aiServeFaultRisk: 0.05f, aiAttackErrorRisk: 0.06f,
                         aiSpikeSpeedScale: 1.16f, rewardMultiplier: 1.78f, xpMultiplier: 1.62f);
                 default:
                     return new VolleyballDifficultyProfile(
                         4, "Şampiyonlar Altın", "Champions Gold", "Şampiyonlar Kupası", "Champions Cup",
                         aiBaseSpeed: 4.65f, liberoSpeed: 5.40f, liberoDigReach: 2.02f,
                         blockerSpeed: 4.05f, blockerReachX: 1.24f, blockerHeightMeters: 3.18f,
-                        aiJumpServeRate: 0.82f, aiServeFaultRisk: 0.05f, aiAttackErrorRisk: 0.05f,
+                        aiJumpServeRate: 0.82f, aiServeFaultRisk: 0.04f, aiAttackErrorRisk: 0.05f,
                         aiSpikeSpeedScale: 1.24f, rewardMultiplier: 2.15f, xpMultiplier: 1.90f);
             }
         }

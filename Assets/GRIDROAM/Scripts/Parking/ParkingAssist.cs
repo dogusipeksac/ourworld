@@ -21,7 +21,7 @@ namespace OurWorld.Parking
         public event Action<bool> OnEnded;
 
         private const float Cell = .15f, HalfArea = 19.5f; private const int Side = 260;
-        private SedanVehicleController _car; private ParkingSensors _sense; private PathFollower _follow; private readonly bool[] _solid = new bool[Side * Side];
+        private SedanVehicleController _car; private ParkingSensors _sense; private PathFollower _follow; private readonly bool[] _solid = new bool[Side * Side]; private readonly bool[] _kerb = new bool[Side * Side];
         private Vector3 _origin; private float _blocked, _stuck; private Vector3 _lastAt; private readonly Collider[] _near = new Collider[8];
         private static bool En => LocalizationService.IsEnglish;
 
@@ -55,15 +55,40 @@ namespace OurWorld.Parking
             _origin = (_car.transform.position + Bay.Centre) * .5f;
             float y = Bay.Slope > 0f ? Bay.Centre.y + .7f : Bay.Centre.y + .72f;
             if (Vector3.Distance(_car.transform.position, Bay.Centre) > 24f) { yield return null; Fail("Yere biraz daha yaklaş", "Get a little closer to the space"); yield break; }
-            // Obstacle grid: what a body between bumper and roof height would touch.
-            var half = new Vector3(Cell * .5f, .42f, Cell * .5f); int done = 0;
+            // Obstacle grid: what a body between bumper and roof height would touch, plus low kerbs.
+            var half = new Vector3(Cell * .5f, .42f, Cell * .5f);
+            float kerbY = Bay.Centre.y + .08f;
+            var kerbs = new List<BoxCollider>();
+            if (Bay.Slope <= 0f)
+            {
+                foreach (Collider c in Physics.OverlapBox(new Vector3(_origin.x, kerbY, _origin.z), new Vector3(HalfArea, .25f, HalfArea), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    if (c is BoxCollider bc && bc.name.StartsWith("Kerb")) kerbs.Add(bc);
+            }
+            int done = 0;
             for (int iz = 0; iz < Side; iz++)
                 for (int ix = 0; ix < Side; ix++)
                 {
                     var p = new Vector3(_origin.x - HalfArea + (ix + .5f) * Cell, y, _origin.z - HalfArea + (iz + .5f) * Cell);
                     int n = Physics.OverlapBoxNonAlloc(p, half, _near, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore); bool hit = false;
-                    for (int i = 0; i < n && !hit; i++) hit = !_near[i].transform.IsChildOf(_car.transform) && !_near[i].name.StartsWith("Ramp") && _near[i].GetComponentInParent<ParkingWalker>() == null;
-                    _solid[iz * Side + ix] = hit;
+                    for (int i = 0; i < n && !hit; i++) hit = !_near[i].transform.IsChildOf(_car.transform) && !_near[i].name.StartsWith("Ramp") && ParkingHitSensor.Kind(_near[i]) != BumpKind.Pedestrian;
+                    bool kerbHit = false;
+                    if (!hit && kerbs.Count > 0)
+                    {
+                        var kp = new Vector3(p.x, kerbY, p.z);
+                        for (int k = 0; k < kerbs.Count && !kerbHit; k++)
+                        {
+                            BoxCollider bc = kerbs[k];
+                            Vector3 lp = bc.transform.InverseTransformPoint(kp) - bc.center;
+                            Vector3 hs = bc.size * .5f;
+                            Vector3 lossy = bc.transform.lossyScale;
+                            float padX = Cell * .5f / Mathf.Max(.01f, Mathf.Abs(lossy.x));
+                            float padZ = Cell * .5f / Mathf.Max(.01f, Mathf.Abs(lossy.z));
+                            kerbHit = Mathf.Abs(lp.x) <= hs.x + padX && Mathf.Abs(lp.z) <= hs.z + padZ;
+                        }
+                    }
+                    int cellIdx = iz * Side + ix;
+                    _solid[cellIdx] = hit;
+                    _kerb[cellIdx] = kerbHit;
                     if (++done % 9000 == 0) yield return null;
                 }
             float fromRear = _sense.CentreZ - _sense.RearAxleZ;
@@ -72,20 +97,36 @@ namespace OurWorld.Parking
             bool noseIn = Bay.Kind == BayKind.Parallel || mode == ParkMode.Forward || (mode != ParkMode.Reverse && Bay.Kind == BayKind.Angled);
             // Tyres of a parallel car belong close to the kerb, not in the middle of the space.
             Vector3 target = Bay.Centre + (Bay.Kind == BayKind.Parallel ? Bay.Rotation * Vector3.right * (Bay.Width * .5f - _sense.Half.x - .2f) : Vector3.zero);
+            if (kerbs.Count > 0)
+            {
+                if (TouchesKerb(start.X, start.Z, start.H, .18f, fromRear)) ExemptKerbAround(start, fromRear, .35f);
+                PathPoint goalCheck = Pose(target, Bay.Yaw + (noseIn ? 0f : 180f));
+                if (TouchesKerb(goalCheck.X, goalCheck.Z, goalCheck.H, .18f, fromRear)) ExemptKerbAround(goalCheck, fromRear, .25f);
+            }
             float radius = Mathf.Max(3.9f, _car.Wheelbase / Mathf.Tan(Mathf.Min(33f, _car.MaxSteerAngle * .9f) * Mathf.Deg2Rad));
             List<PathPoint> path = null;
-            foreach (bool nose in new[] { noseIn, !noseIn })
+            // Pass 0: avoid kerbs completely (except exempted start/goal footprints).
+            // Pass 1: if no kerb-free route exists, treat kerbs as high-cost cells so start/tight bays never lock out.
+            // Pass 2: final fallback on the kerb-free obstacle grid alone.
+            int passes = kerbs.Count > 0 ? 3 : 1;
+            for (int pass = 0; pass < passes && path == null; pass++)
             {
-                if (nose != noseIn && (Bay.Kind == BayKind.Parallel || mode == ParkMode.Forward || mode == ParkMode.Reverse)) break;
-                foreach (float margin in new[] { .16f, .12f, .09f, .06f, .03f })
+                bool hardKerb = pass == 0 && kerbs.Count > 0;
+                bool softKerb = pass == 1;
+                foreach (bool nose in new[] { noseIn, !noseIn })
                 {
-                    var plan = new ParkingPlanner(start, Pose(target, Bay.Yaw + (nose ? 0f : 180f)), radius, (x, z, h) => Fits(x, z, h, margin, fromRear));
-                    while (!plan.Work(2200)) { _car.SetExternalControl(0f, 0f, 1f, true); yield return null; }
-                    path = plan.Path; Margin = margin; if (path != null) break;
+                    if (nose != noseIn && (Bay.Kind == BayKind.Parallel || mode == ParkMode.Forward || mode == ParkMode.Reverse)) break;
+                    foreach (float margin in new[] { .16f, .12f, .09f, .06f, .03f })
+                    {
+                        Func<float, float, float, float> pen = softKerb ? (x, z, h) => TouchesKerb(x, z, h, margin, fromRear) ? 1.5f : 0f : (Func<float, float, float, float>)null;
+                        var plan = new ParkingPlanner(start, Pose(target, Bay.Yaw + (nose ? 0f : 180f)), radius, (x, z, h) => Fits(x, z, h, margin, fromRear, hardKerb), pen);
+                        while (!plan.Work(2200)) { _car.SetExternalControl(0f, 0f, 1f, true); yield return null; }
+                        path = plan.Path; Margin = margin; if (path != null) break;
+                    }
+                    if (path != null) break;
                 }
-                if (path != null) break;
             }
-            if (path == null) { PathPoint g = Pose(target, Bay.Yaw + (noseIn ? 0f : 180f)); Detail += $"start free {Fits(start.X, start.Z, start.H, .02f, fromRear)}, bay free {Fits(g.X, g.Z, g.H, .02f, fromRear)}, near bay: {Names(new Vector3(Bay.Centre.x, y, Bay.Centre.z), Bay.Rotation)}, near car: {Names(new Vector3(_car.transform.position.x, y, _car.transform.position.z), _car.transform.rotation)}"; Fail("Buraya giden bir yol bulunamadı", "No way into this space from here"); yield break; }
+            if (path == null) { PathPoint g = Pose(target, Bay.Yaw + (noseIn ? 0f : 180f)); Detail += $"start free {Fits(start.X, start.Z, start.H, .02f, fromRear, false)}, bay free {Fits(g.X, g.Z, g.H, .02f, fromRear, false)}, near bay: {Names(new Vector3(Bay.Centre.x, y, Bay.Centre.z), Bay.Rotation)}, near car: {Names(new Vector3(_car.transform.position.x, y, _car.transform.position.z), _car.transform.rotation)}"; Fail("Buraya giden bir yol bulunamadı", "No way into this space from here"); yield break; }
             PathLength = path.Count; _follow = new PathFollower(path, _car.Wheelbase); State = Phase.Driving; _blocked = _stuck = 0f; _lastAt = _car.transform.position;
         }
 
@@ -97,13 +138,46 @@ namespace OurWorld.Parking
 
         private string Ahead(bool back) => Names(_car.transform.TransformPoint(new Vector3(0f, .7f, _sense.CentreZ + (back ? -.5f : .5f))), _car.transform.rotation);
 
-        private bool Fits(float x, float z, float h, float margin, float fromRear)
+        private bool Fits(float x, float z, float h, float margin, float fromRear, bool avoidKerbs = true)
         {
             float s = Mathf.Sin(h), c = Mathf.Cos(h), hw = _sense.Half.x + margin, hl = _sense.Half.z + margin; float cx = x + s * fromRear, cz = z + c * fromRear;
-            bool Hit(float lx, float lz) { int ix = (int)((cx + lx * c + lz * s - _origin.x + HalfArea) / Cell), iz = (int)((cz - lx * s + lz * c - _origin.z + HalfArea) / Cell); return ix < 0 || iz < 0 || ix >= Side || iz >= Side || _solid[iz * Side + ix]; }
+            bool Hit(float lx, float lz)
+            {
+                int ix = (int)((cx + lx * c + lz * s - _origin.x + HalfArea) / Cell), iz = (int)((cz - lx * s + lz * c - _origin.z + HalfArea) / Cell);
+                if (ix < 0 || iz < 0 || ix >= Side || iz >= Side) return true;
+                int idx = iz * Side + ix;
+                return _solid[idx] || (avoidKerbs && _kerb[idx]);
+            }
             for (float t = -hl; t <= hl; t += .24f) if (Hit(-hw, t) || Hit(hw, t) || Hit(0f, t)) return false;
             for (float t = -hw; t <= hw; t += .22f) if (Hit(t, -hl) || Hit(t, hl)) return false;
             return !Hit(hw, hl) && !Hit(-hw, hl);
+        }
+
+        private bool TouchesKerb(float x, float z, float h, float margin, float fromRear)
+        {
+            float s = Mathf.Sin(h), c = Mathf.Cos(h), hw = _sense.Half.x + margin, hl = _sense.Half.z + margin; float cx = x + s * fromRear, cz = z + c * fromRear;
+            bool Hit(float lx, float lz)
+            {
+                int ix = (int)((cx + lx * c + lz * s - _origin.x + HalfArea) / Cell), iz = (int)((cz - lx * s + lz * c - _origin.z + HalfArea) / Cell);
+                return ix >= 0 && iz >= 0 && ix < Side && iz < Side && _kerb[iz * Side + ix];
+            }
+            for (float t = -hl; t <= hl; t += .24f) if (Hit(-hw, t) || Hit(hw, t) || Hit(0f, t)) return true;
+            for (float t = -hw; t <= hw; t += .22f) if (Hit(t, -hl) || Hit(t, hl)) return true;
+            return Hit(hw, hl) || Hit(-hw, hl);
+        }
+
+        private void ExemptKerbAround(PathPoint pose, float fromRear, float pad)
+        {
+            float s = Mathf.Sin(pose.H), c = Mathf.Cos(pose.H);
+            float hw = _sense.Half.x + pad, hl = _sense.Half.z + pad;
+            float cx = pose.X + s * fromRear, cz = pose.Z + c * fromRear;
+            for (float lz = -hl; lz <= hl; lz += Cell * .75f)
+                for (float lx = -hw; lx <= hw; lx += Cell * .75f)
+                {
+                    int ix = (int)((cx + lx * c + lz * s - _origin.x + HalfArea) / Cell);
+                    int iz = (int)((cz - lx * s + lz * c - _origin.z + HalfArea) / Cell);
+                    if (ix >= 0 && iz >= 0 && ix < Side && iz < Side) _kerb[iz * Side + ix] = false;
+                }
         }
 
         private void FixedUpdate()

@@ -16,9 +16,30 @@ namespace OurWorld.Agro
         public string Fertilizer = "npk"; public string Trouble { get; private set; } = ""; private float _trouble, _tick, _lastNow, _ask; private readonly Dictionary<AgroMachineView, List<Vector3>> _routes = new Dictionary<AgroMachineView, List<Vector3>>(); private readonly HashSet<int> _touched = new HashSet<int>();
         private static bool En => LocalizationService.IsEnglish; private static string T(string tr, string en) => En ? en : tr; private static AgroSave S => AgroManager.S; private static float Now => AgroManager.Now;
 
-        public AgroMachineView View(int uid) => Views.Find(v => v != null && v.Data.uid == uid);
+        private static readonly Dictionary<string, FieldWork> WorkLookup = new Dictionary<string, FieldWork>(System.StringComparer.OrdinalIgnoreCase)
+        {
+            { "plow", FieldWork.Plow }, { "cultivate", FieldWork.Cultivate }, { "seed", FieldWork.Seed },
+            { "fertilize", FieldWork.Fertilize }, { "spray", FieldWork.Spray }, { "water", FieldWork.Water },
+            { "mow", FieldWork.Mow }, { "bale", FieldWork.Bale }, { "harvest", FieldWork.Harvest }, { "weed", FieldWork.Weed }
+        };
+
+        public AgroMachineView View(int uid)
+        {
+            for (int i = 0; i < Views.Count; i++) if (Views[i] != null && Views[i].Data.uid == uid) return Views[i];
+            return null;
+        }
         /// <summary>The farm vehicle the player sits in, or null.</summary>
-        public AgroMachineView Driven { get { PlayerModeController m = PlayerModeController.Instance; SedanVehicleController c = m != null && m.IsDriving ? m.CurrentVehicle : null; return c == null ? null : Views.Find(v => v != null && v.Car == c); } }
+        public AgroMachineView Driven
+        {
+            get
+            {
+                PlayerModeController m = PlayerModeController.Instance;
+                SedanVehicleController c = m != null && m.IsDriving ? m.CurrentVehicle : null;
+                if (c == null) return null;
+                for (int i = 0; i < Views.Count; i++) if (Views[i] != null && Views[i].Car == c) return Views[i];
+                return null;
+            }
+        }
 
         /// <summary>Parking places: vehicles look at the track, implements turn their coupling to it so a tractor can back up from there.</summary>
         public static Vector3 Spot(int index, bool vehicle) => vehicle ? new Vector3(171f + index * 3.65f, 0f, -6f) : new Vector3(159.6f + index * 2.75f, -.05f, 4.4f);
@@ -27,17 +48,53 @@ namespace OurWorld.Agro
 
         public void Remember() { foreach (AgroMachineView v in Views) { if (v == null || v.Auto) continue; Vector3 p = v.transform.position; v.Data.x = p.x; v.Data.z = p.z; v.Data.yaw = v.transform.eulerAngles.y; v.Data.placed = true; } }
 
+        private bool HasMachineView(AgroMachine m)
+        {
+            for (int i = 0; i < Views.Count; i++) if (Views[i] != null && Views[i].Data == m) return true;
+            return false;
+        }
+
+        private bool AnyViewNear(Vector3 at, float sqrDist, AgroMachineView ignore = null)
+        {
+            for (int i = 0; i < Views.Count; i++)
+            {
+                AgroMachineView v = Views[i];
+                if (v != null && v != ignore && (v.transform.position - at).sqrMagnitude < sqrDist) return true;
+            }
+            return false;
+        }
+
         private void Sync()
         {
-            foreach (AgroMachineView v in Views.ToArray()) if (v == null || !S.machines.Contains(v.Data)) { if (v != null) { if (v == Driven) PlayerModeController.Instance.TryExitVehicle(); v.Puller?.Unhook(); v.Unhook(); Destroy(v.gameObject); } Views.Remove(v); }
-            foreach (AgroMachine m in S.machines)
+            for (int i = Views.Count - 1; i >= 0; i--)
             {
-                if (Views.Exists(v => v.Data == m)) continue; MachineDef d = AgroCatalog.Machine(m.def); Vector3 at; float yaw = m.yaw;
+                AgroMachineView v = Views[i];
+                if (v == null || !S.machines.Contains(v.Data))
+                {
+                    if (v != null)
+                    {
+                        if (v == Driven) PlayerModeController.Instance.TryExitVehicle();
+                        v.Puller?.Unhook();
+                        v.Unhook();
+                        Destroy(v.gameObject);
+                    }
+                    Views.RemoveAt(i);
+                }
+            }
+            for (int mi = 0; mi < S.machines.Count; mi++)
+            {
+                AgroMachine m = S.machines[mi];
+                if (HasMachineView(m)) continue;
+                MachineDef d = AgroCatalog.Machine(m.def); Vector3 at; float yaw = m.yaw;
                 // A new machine is delivered to the first free place in the yard.
-                if (m.placed) at = new Vector3(m.x, d.Vehicle ? 0f : -.05f, m.z); else { int i = 0; at = Spot(0, d.Vehicle); while (i < 40 && Views.Exists(v => (v.transform.position - at).sqrMagnitude < 4f)) at = Spot(++i, d.Vehicle); yaw = d.Vehicle ? 0f : 180f; }
+                if (m.placed) at = new Vector3(m.x, d.Vehicle ? 0f : -.05f, m.z); else { int i = 0; at = Spot(0, d.Vehicle); while (i < 40 && AnyViewNear(at, 4f)) at = Spot(++i, d.Vehicle); yaw = d.Vehicle ? 0f : 180f; }
                 AgroMachineView made = AgroMachineView.Create(m, transform, at, yaw); if (made == null) return; Views.Add(made);
             }
-            foreach (AgroMachineView v in Views) if (v.Def.Vehicle && v.Tool == null && v.Data.attached != "" && int.TryParse(v.Data.attached, out int id)) { AgroMachineView t = View(id); if (t != null && t.Puller == null) v.Hook(t); else v.Data.attached = ""; }
+            for (int i = 0; i < Views.Count; i++)
+            {
+                AgroMachineView v = Views[i];
+                if (v.Def.Vehicle && v.Tool == null && v.Data.attached != "" && int.TryParse(v.Data.attached, out int id)) { AgroMachineView t = View(id); if (t != null && t.Puller == null) v.Hook(t); else v.Data.attached = ""; }
+            }
         }
 
         public void Board(int uid)
@@ -49,7 +106,21 @@ namespace OurWorld.Agro
 
         // --- Driver's actions ---------------------------------------------------------------------------------------------
 
-        public AgroMachineView InReach(AgroMachineView v) => v == null || v.Def.kind != "tractor" ? null : Views.Where(t => t != null && !t.Def.Vehicle && t.Puller == null && Flat(t.transform.position - v.Hitch) < 4f).OrderBy(t => Flat(t.transform.position - v.Hitch)).FirstOrDefault();
+        public AgroMachineView InReach(AgroMachineView v)
+        {
+            if (v == null || v.Def.kind != "tractor") return null;
+            AgroMachineView best = null;
+            float bestDist = 4f;
+            Vector3 hitch = v.Hitch;
+            for (int i = 0; i < Views.Count; i++)
+            {
+                AgroMachineView t = Views[i];
+                if (t == null || t.Def.Vehicle || t.Puller != null) continue;
+                float d = Flat(t.transform.position - hitch);
+                if (d < bestDist) { bestDist = d; best = t; }
+            }
+            return best;
+        }
         private static float Flat(Vector3 d) { d.y = 0f; return d.magnitude; }
 
         public bool ToggleHitch(out string why)
@@ -119,12 +190,26 @@ namespace OurWorld.Agro
         {
             AgroMachineView v = Driven; if (v == null || !v.Lowered || S == null) return; AgroMachineView tool = Worker(v); if (tool == null || tool.LiftNow < .8f || Mathf.Abs(v.Car.ForwardSpeedMs) < .25f || v.Data.fuel <= 0f) return;
             float back = tool == v ? v.Def.kind == "combine" ? 3.9f : -2.8f : tool.Towed ? tool.Def.look == "tanker" ? -4.6f : -1.4f : -1.2f, w = tool.Def.width; int n = Mathf.Max(2, Mathf.CeilToInt(w)); Transform t = tool.transform;
-            for (int i = 0; i < n; i++) { Vector3 p = t.TransformPoint(new Vector3((i / (n - 1f) - .5f) * (w - .3f), 0f, back)); AgroFieldView f = AgroManager.Instance.FieldAt(p); if (f == null) { if (AgroManager.Instance.Fields.Any(x => x.CellAt(p) >= 0)) Say(T("Bu tarla senin değil: levhadan kirala ya da satın al", "This field is not yours: rent or buy it at the sign")); continue; } int cell = f.CellAt(p); if (cell >= 0) WorkCell(v, tool, f, cell); }
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = t.TransformPoint(new Vector3((i / (n - 1f) - .5f) * (w - .3f), 0f, back));
+                AgroFieldView f = AgroManager.Instance.FieldAt(p);
+                if (f == null)
+                {
+                    List<AgroFieldView> fields = AgroManager.Instance.Fields;
+                    bool onUnowned = false;
+                    for (int fi = 0; fi < fields.Count; fi++) if (fields[fi].CellAt(p) >= 0) { onUnowned = true; break; }
+                    if (onUnowned) Say(T("Bu tarla senin değil: levhadan kirala ya da satın al", "This field is not yours: rent or buy it at the sign"));
+                    continue;
+                }
+                int cell = f.CellAt(p);
+                if (cell >= 0) WorkCell(v, tool, f, cell);
+            }
         }
 
         private void WorkCell(AgroMachineView v, AgroMachineView tool, AgroFieldView f, int cell)
         {
-            if (!System.Enum.TryParse(tool.Def.work, true, out FieldWork job)) return; int key = cell + f.Def.id.GetHashCode() * 397; bool once = job == FieldWork.Fertilize || job == FieldWork.Water || job == FieldWork.Spray; if (once && _touched.Contains(key)) { tool.Working(); return; } AgroMachine m = tool.Data; CropDef c = AgroCatalog.Crop(f.Data.crop); string material = job == FieldWork.Seed ? string.IsNullOrEmpty(f.Data.crop) ? f.Data.plan : f.Data.crop : job == FieldWork.Fertilize ? Fertilizer : "pesticide";
+            if (string.IsNullOrEmpty(tool.Def.work) || !WorkLookup.TryGetValue(tool.Def.work, out FieldWork job)) return; int key = cell + f.Def.id.GetHashCode() * 397; bool once = job == FieldWork.Fertilize || job == FieldWork.Water || job == FieldWork.Spray; if (once && _touched.Contains(key)) { tool.Working(); return; } AgroMachine m = tool.Data; CropDef c = AgroCatalog.Crop(f.Data.crop); string material = job == FieldWork.Seed ? string.IsNullOrEmpty(f.Data.crop) ? f.Data.plan : f.Data.crop : job == FieldWork.Fertilize ? Fertilizer : "pesticide";
             if (job == FieldWork.Harvest)
             {
                 if (c == null || f.Data.Soil[cell] != AgroSim.Planted) return; string need = v.Def.kind == "combine" ? "combine" : "harvester"; if (c.harvest != need) { Say(c.harvest == "hand" ? T(c.nameTr + " elle toplanır", c.nameEn + " is picked by hand") : c.harvest == "mow" ? T("Ot biçilir ve balyalanır", "Hay is mown and baled") : c.harvest == "combine" ? T("Bunun için biçerdöver gerekiyor", "This needs the combine") : T("Bunun için kök hasat makinesi gerekiyor", "This needs the root harvester")); return; }
@@ -143,12 +228,49 @@ namespace OurWorld.Agro
         /// <summary>The staff's work is computed by the farm clock; here their machines are seen doing it.</summary>
         private void Operators()
         {
-            foreach (AgroMachineView v in Views)
+            AgroMachineView driven = Driven;
+            List<AgroWorker> workers = S.workers;
+            List<AgroFieldView> fields = AgroManager.Instance.Fields;
+            for (int vi = 0; vi < Views.Count; vi++)
             {
-                if (!v.Def.Vehicle || v == Driven) continue; AgroWorker w = S.workers.Find(x => x.Mover == v.Data.uid && Now - x.At < 1.6f && x.Field != null); bool route = _routes.ContainsKey(v);
-                if (w != null && !v.Auto) { AgroFieldView f = AgroManager.Instance.Fields.Find(x => x.Def.id == w.Field); if (f == null) continue; AgroMachineView t = View(w.Tool); if (v.Tool != t) { v.Unhook(); if (t != null) { if (t.Puller != null) { if (t.Puller == Driven || t.Puller.Auto) continue; t.Puller.Unhook(); } v.Hook(t); } } v.SetAuto(true); _routes[v] = Lanes(v.transform.position, f, Mathf.Max(2f, Worker(v)?.Def.width ?? 2f)); }
-                else if (w == null && v.Auto && route && _routes[v].Count > 3) { v.Lowered = false; if (v.Tool != null) v.Tool.Lowered = false; int i = 0; Vector3 home = Spot(0, true); while (i < 8 && Views.Exists(x => x != v && Flat(x.transform.position - home) < 2.5f)) home = Spot(++i, true); Vector3 p = v.transform.position; _routes[v] = ToTrack(p); _routes[v].Add(new Vector3(home.x + 6f, 0f, 0f)); _routes[v].Add(new Vector3(home.x, 0f, -2f)); v.Data.x = home.x; v.Data.z = -2f; v.Data.yaw = 270f; v.Data.placed = true; }
+                AgroMachineView v = Views[vi];
+                if (!v.Def.Vehicle || v == driven) continue;
+                AgroWorker w = null;
+                for (int wi = 0; wi < workers.Count; wi++)
+                {
+                    AgroWorker cand = workers[wi];
+                    if (cand.Mover == v.Data.uid && Now - cand.At < 1.6f && cand.Field != null) { w = cand; break; }
+                }
+                bool route = _routes.ContainsKey(v);
+                if (w != null && !v.Auto)
+                {
+                    AgroFieldView f = null;
+                    for (int fi = 0; fi < fields.Count; fi++) if (fields[fi].Def.id == w.Field) { f = fields[fi]; break; }
+                    if (f == null) continue;
+                    AgroMachineView t = View(w.Tool);
+                    if (v.Tool != t) { v.Unhook(); if (t != null) { if (t.Puller != null) { if (t.Puller == driven || t.Puller.Auto) continue; t.Puller.Unhook(); } v.Hook(t); } }
+                    v.SetAuto(true); _routes[v] = Lanes(v.transform.position, f, Mathf.Max(2f, Worker(v)?.Def.width ?? 2f));
+                }
+                else if (w == null && v.Auto && route && _routes[v].Count > 3)
+                {
+                    v.Lowered = false; if (v.Tool != null) v.Tool.Lowered = false;
+                    int i = 0; Vector3 home = Spot(0, true);
+                    while (i < 8 && AnyViewNearFlat(home, 2.5f * 2.5f, v)) home = Spot(++i, true);
+                    Vector3 p = v.transform.position; _routes[v] = ToTrack(p); _routes[v].Add(new Vector3(home.x + 6f, 0f, 0f)); _routes[v].Add(new Vector3(home.x, 0f, -2f)); v.Data.x = home.x; v.Data.z = -2f; v.Data.yaw = 270f; v.Data.placed = true;
+                }
             }
+        }
+
+        private bool AnyViewNearFlat(Vector3 home, float sqrDist, AgroMachineView ignore)
+        {
+            for (int i = 0; i < Views.Count; i++)
+            {
+                AgroMachineView x = Views[i];
+                if (x == null || x == ignore) continue;
+                Vector3 d = x.transform.position - home; d.y = 0f;
+                if (d.sqrMagnitude < sqrDist) return true;
+            }
+            return false;
         }
 
         /// <summary>From anywhere on the farm to the track; the far fields are left over the lane between the field columns.</summary>
@@ -161,11 +283,13 @@ namespace OurWorld.Agro
 
         private void DriveOperators(float dt)
         {
-            foreach (AgroMachineView v in Views)
+            PlayerModeController m = PlayerModeController.Instance;
+            for (int i = 0; i < Views.Count; i++)
             {
+                AgroMachineView v = Views[i];
                 if (!v.Auto || !_routes.TryGetValue(v, out List<Vector3> r)) continue; if (r.Count == 0) { v.SetAuto(false); _routes.Remove(v); Vector3 q = v.transform.position; v.Car.TeleportAndReset(new Vector3(q.x, .25f, q.z), v.transform.rotation); continue; }
-                Vector3 p = v.transform.position, d = r[0] - p; d.y = 0f; if (d.magnitude < 1.6f) { r.RemoveAt(0); continue; } AgroFieldView on = AgroManager.Instance.FieldAt(p); bool work = on != null && r.Count > 1; v.Lowered = work; if (v.Tool != null) v.Tool.Lowered = work; if (work) Worker(v)?.Working();
-                Quaternion want = Quaternion.LookRotation(d); v.transform.rotation = Quaternion.RotateTowards(v.transform.rotation, want, 70f * dt); float align = Mathf.Clamp01(1f - Quaternion.Angle(v.transform.rotation, want) / 70f); Vector3 step = Vector3.Lerp(d.normalized, v.transform.forward, .75f) * ((work ? 2.4f : 5f) * Mathf.Lerp(.35f, 1f, align) * dt); PlayerModeController m = PlayerModeController.Instance; if (m != null && Flat(m.ActiveWorldPosition - (p + v.transform.forward * 3.5f)) < 2.6f) continue; p += step; p.y = .02f; v.transform.position = p;
+                Vector3 p = v.transform.position, d = r[0] - p; d.y = 0f; if (d.sqrMagnitude < 1.6f * 1.6f) { r.RemoveAt(0); continue; } AgroFieldView on = AgroManager.Instance.FieldAt(p); bool work = on != null && r.Count > 1; v.Lowered = work; if (v.Tool != null) v.Tool.Lowered = work; if (work) Worker(v)?.Working();
+                Quaternion want = Quaternion.LookRotation(d); v.transform.rotation = Quaternion.RotateTowards(v.transform.rotation, want, 70f * dt); float align = Mathf.Clamp01(1f - Quaternion.Angle(v.transform.rotation, want) / 70f); Vector3 step = Vector3.Lerp(d.normalized, v.transform.forward, .75f) * ((work ? 2.4f : 5f) * Mathf.Lerp(.35f, 1f, align) * dt); if (m != null && Flat(m.ActiveWorldPosition - (p + v.transform.forward * 3.5f)) < 2.6f) continue; p += step; p.y = .02f; v.transform.position = p;
             }
         }
     }

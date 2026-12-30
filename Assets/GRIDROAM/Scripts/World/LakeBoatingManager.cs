@@ -277,10 +277,13 @@ namespace OurWorld.World
         }
 
         public void ExitBoatToPier() => EndBoating(toPier: true);
+        public void AbandonBoatForTeleport() => EndBoating(toPier: false);
 
         private void EndBoating(bool toPier)
         {
             if (!_isBoating) return;
+            OurWorld.Fishing.FishingSession fish = OurWorld.Fishing.FishingSession.Instance;
+            if (fish != null && fish.IsFishing && fish.Spot != null && fish.Spot.Boat) fish.StopFishing();
             _isBoating = false;
             _slalomActive = false;
             if (_activeBuoyGo != null) Destroy(_activeBuoyGo);

@@ -123,6 +123,7 @@ namespace OurWorld.Fishing
         }
 
         public void Return() => Leave(toPier: true);
+        public void AbandonForTeleport() => Leave(toPier: false);
 
         private void Leave(bool toPier)
         {

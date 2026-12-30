@@ -338,6 +338,7 @@ namespace OurWorld.Editor
 
             AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
             AnimatorState loco = sm.AddState("Locomotion");
+            loco.iKOnFeet = true;
             sm.defaultState = loco;
             BlendTree tree = new BlendTree { name = "NpcLocomotion", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
             AssetDatabase.AddObjectToAsset(tree, ctrl);

@@ -178,8 +178,8 @@ namespace OurWorld.World
             }
             else
             {
-                // Teal has the ball -> Burgundy is on DEFENSE!
-                bool tealPreparingAttack = teamTouches >= 2 || (playerActive && teamTouches >= 1);
+                // Teal has the ball -> Burgundy is on DEFENSE (symmetric with Teal's Touch-2 read!)
+                bool tealPreparingAttack = teamTouches >= 2;
                 if (tealPreparingAttack)
                 {
                     // Front Blocker[0] tracks attacker's X at the net (z = 1.15m)
@@ -249,7 +249,7 @@ namespace OurWorld.World
                 ? Random.Range(-halfW + 0.65f, -0.55f)
                 : Random.Range(0.55f, halfW - 0.65f);
             // Slight randomness so lower tiers aren't robotic
-            float mix = Mathf.Lerp(0.45f, 0.92f, diff.Tier / 4f);
+            float mix = Mathf.Lerp(0.32f, 0.88f, diff.Tier / 4f);
             float aimX = Mathf.Lerp(Random.Range(-halfW + 0.7f, halfW - 0.7f), awayX, mix);
             float aimZ = zSign * Random.Range(3.6f, halfL - 0.75f);
             return new Vector3(Mathf.Clamp(aimX, -halfW + 0.45f, halfW - 0.45f), 0.96f, aimZ);

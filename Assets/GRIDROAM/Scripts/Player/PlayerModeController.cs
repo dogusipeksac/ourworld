@@ -54,7 +54,20 @@ namespace OurWorld.Player
         private bool _isSeatTransitioning;
         private Coroutine _seatRoutine;
 
+        private const float InteractableCellSize = 16f;
+        private const float DynamicNearRadiusSq = 36f * 36f;
+        private const float DynamicScanInterval = 0.08f;
+
         private InteractableTrigger[] _cachedInteractables;
+        private readonly Dictionary<long, List<InteractableTrigger>> _staticInteractableGrid = new Dictionary<long, List<InteractableTrigger>>(256);
+        private readonly Stack<List<InteractableTrigger>> _gridBucketPool = new Stack<List<InteractableTrigger>>(128);
+        private readonly List<InteractableTrigger> _dynamicInteractables = new List<InteractableTrigger>(128);
+        private readonly List<InteractableTrigger> _nearDynamicInteractables = new List<InteractableTrigger>(32);
+        private readonly List<InteractableTrigger> _drivingInteractables = new List<InteractableTrigger>(48);
+        private float _maxStaticInteractRadius = 4f;
+        private float _nextDynScanTime = -1f;
+        private Vector3 _lastDynScanPos;
+        private Camera _cachedMainCam;
         private InteractableTrigger _nearestInteractable;
         private InteractableTrigger _closestWithin4m;
         private bool _dialogueActive;
@@ -92,8 +105,8 @@ namespace OurWorld.Player
                 if (OurWorld.UI.MainMenuController.IsMenuActive || OurWorld.UI.StoryIntroOverlay.IsShowing)
                 {
                     if (cameraRig != null) return cameraRig.transform.position;
-                    Camera cam = Camera.main;
-                    if (cam != null) return cam.transform.position;
+                    if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+                    if (_cachedMainCam != null) return _cachedMainCam.transform.position;
                 }
                 return ActiveWorldPosition;
             }
@@ -204,6 +217,84 @@ namespace OurWorld.Player
         {
             _cachedInteractables = FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Include);
             EnforceSingleHomeBedPolicy();
+            RebuildInteractableSpatialIndex();
+        }
+
+        private static long StaticGridKey(int cx, int cz) => ((long)(cx + 32768) << 20) | (uint)(cz + 32768);
+
+        private static bool IsDynamicInteractable(InteractableTrigger trig)
+        {
+            switch (trig.Kind)
+            {
+                case InteractableKind.Npc:
+                case InteractableKind.PlayerVehicle:
+                case InteractableKind.TownVehicle:
+                case InteractableKind.PickupPackage:
+                case InteractableKind.TownCitizen:
+                case InteractableKind.StreetCat:
+                case InteractableKind.Football:
+                case InteractableKind.CarryableProp:
+                case InteractableKind.Bicycle:
+                case InteractableKind.Motorcycle:
+                case InteractableKind.FarmAnimal:
+                case InteractableKind.FarmMachine:
+                case InteractableKind.ServicePoint:
+                    return true;
+                default:
+                    return trig.GetComponentInParent<Rigidbody>() != null;
+            }
+        }
+
+        private void RebuildInteractableSpatialIndex()
+        {
+            foreach (var kv in _staticInteractableGrid)
+            {
+                kv.Value.Clear();
+                _gridBucketPool.Push(kv.Value);
+            }
+            _staticInteractableGrid.Clear();
+            _dynamicInteractables.Clear();
+            _nearDynamicInteractables.Clear();
+            _drivingInteractables.Clear();
+            _maxStaticInteractRadius = 4f;
+            _nextDynScanTime = -1f;
+
+            if (_cachedInteractables == null) return;
+            for (int i = 0; i < _cachedInteractables.Length; i++)
+            {
+                InteractableTrigger trig = _cachedInteractables[i];
+                if (trig == null) continue;
+
+                InteractableKind k = trig.Kind;
+                if (k == InteractableKind.FuelPump ||
+                    k == InteractableKind.JobBoard ||
+                    k == InteractableKind.CarWashStation ||
+                    k == InteractableKind.AtmTerminal)
+                {
+                    _drivingInteractables.Add(trig);
+                }
+
+                if (IsDynamicInteractable(trig))
+                {
+                    _dynamicInteractables.Add(trig);
+                    continue;
+                }
+
+                Vector3 p = trig.transform.position;
+                int cx = Mathf.FloorToInt(p.x / InteractableCellSize);
+                int cz = Mathf.FloorToInt(p.z / InteractableCellSize);
+                long key = StaticGridKey(cx, cz);
+                if (!_staticInteractableGrid.TryGetValue(key, out List<InteractableTrigger> bucket))
+                {
+                    bucket = _gridBucketPool.Count > 0 ? _gridBucketPool.Pop() : new List<InteractableTrigger>(8);
+                    _staticInteractableGrid[key] = bucket;
+                }
+                bucket.Add(trig);
+                if (trig.InteractionRadius > _maxStaticInteractRadius)
+                {
+                    _maxStaticInteractRadius = trig.InteractionRadius;
+                }
+            }
         }
 
         private void EnforceSingleHomeBedPolicy()
@@ -575,16 +666,10 @@ namespace OurWorld.Player
                 InteractableTrigger bestDrivingTrig = null;
                 float bestDriveDistSq = float.MaxValue;
 
-                foreach (InteractableTrigger trigger in _cachedInteractables)
+                for (int i = 0; i < _drivingInteractables.Count; i++)
                 {
+                    InteractableTrigger trigger = _drivingInteractables[i];
                     if (trigger == null || !trigger.isActiveAndEnabled) continue;
-                    if (trigger.Kind != InteractableKind.FuelPump &&
-                        trigger.Kind != InteractableKind.JobBoard &&
-                        trigger.Kind != InteractableKind.CarWashStation &&
-                        trigger.Kind != InteractableKind.AtmTerminal)
-                    {
-                        continue;
-                    }
 
                     float minDriveRadius = trigger.Kind == InteractableKind.CarWashStation ? 9.5f :
                                            (trigger.Kind == InteractableKind.AtmTerminal ? 6.5f : 4.2f);
@@ -620,78 +705,128 @@ namespace OurWorld.Player
             InteractableTrigger bestLook4m = null;
             float bestLookDistSq = 16.0f; // 4.0 m squared
 
-            foreach (InteractableTrigger trigger in _cachedInteractables)
+            int pcx = Mathf.FloorToInt(playerPos.x / InteractableCellSize);
+            int pcz = Mathf.FloorToInt(playerPos.z / InteractableCellSize);
+            int cellSpan = Mathf.Max(1, Mathf.CeilToInt(_maxStaticInteractRadius / InteractableCellSize));
+            for (int dz = -cellSpan; dz <= cellSpan; dz++)
             {
-                if (trigger == null || !trigger.isActiveAndEnabled) continue;
-
-                Vector3 trigPos = trigger.transform.position;
-                Vector3 delta = trigPos - playerPos;
-                // Ignore interactables on another floor (> 2.3 m vertical gap)
-                if (Mathf.Abs(delta.y) > 2.3f) continue;
-
-                float distSq = delta.sqrMagnitude;
-                if (distSq <= bestLookDistSq)
+                for (int dx = -cellSpan; dx <= cellSpan; dx++)
                 {
-                    bestLook4m = trigger;
-                    bestLookDistSq = distSq;
-                }
-
-                float radius = trigger.InteractionRadius;
-                if (distSq <= radius * radius)
-                {
-                    // The current mission objective must always be usable: an NPC or prop standing on top of it
-                    // must neither hide it (LOS) nor steal the prompt.
-                    bool isMissionTarget = trigger.IsPriorityTarget || (missionMgr != null && missionMgr.IsCurrentStepInteractTarget(trigger));
-                    // Prevent selecting triggers behind solid walls (except doors, vehicles & outdoor sports arenas)
-                    bool checkLos = trigger.Kind != InteractableKind.Door &&
-                                    trigger.Kind != InteractableKind.PlayerVehicle &&
-                                    trigger.Kind != InteractableKind.TownVehicle &&
-                                    trigger.Kind != InteractableKind.PaintableHouse &&
-                                    trigger.Kind != InteractableKind.Tennis &&
-                                    trigger.Kind != InteractableKind.SportsArena &&
-                                    trigger.Kind != InteractableKind.FarmPlot &&
-                                    trigger.Kind != InteractableKind.FarmAnimal &&
-                                    trigger.Kind != InteractableKind.FarmMarket &&
-                                    trigger.Kind != InteractableKind.FarmBoard &&
-                                    trigger.Kind != InteractableKind.FarmMachine &&
-                                    trigger.Kind != InteractableKind.FarmOrderBoard &&
-                                    trigger.Kind != InteractableKind.HouseLoot &&
-                                    trigger.Kind != InteractableKind.StreetGig &&
-                                    trigger.Kind != InteractableKind.FishingPier &&
-                                    trigger.Kind != InteractableKind.CarWashStation &&
-                                    trigger.Kind != InteractableKind.HomeDecorBoard &&
-                                    trigger.Kind != InteractableKind.HomeMangal;
-                    if (checkLos && !isMissionTarget && distSq > 0.45f)
+                    if (!_staticInteractableGrid.TryGetValue(StaticGridKey(pcx + dx, pcz + dz), out List<InteractableTrigger> bucket)) continue;
+                    for (int i = 0; i < bucket.Count; i++)
                     {
-                        float probeUp = trigger.Kind == InteractableKind.ShopItem ? 0.12f : 0.85f;
-                        Vector3 trigProbe = trigPos + Vector3.up * probeUp;
-                        if (IsBehindWall(playerChest, trigProbe, playerPos.y, trigger.transform)) continue;
-                    }
-
-                    // Facing-weighted score: prefers interactables in front of player when two overlap
-                    Vector3 flatDir = new Vector3(delta.x, 0f, delta.z);
-                    float facingBonus = 0f;
-                    if (flatDir.sqrMagnitude > 0.04f)
-                    {
-                        float dot = Vector3.Dot(playerFwd, flatDir.normalized);
-                        // Facing must win over a slightly closer neighbour: with 0.55 an NPC standing beside a vending
-                        // machine / shelf item / sink always took the prompt, so those objects could never be used.
-                        float weight = trigger.Kind == InteractableKind.ShopItem ? 1.4f : 1.1f;
-                        facingBonus = (1f - dot) * weight;
-                    }
-                    float score = Mathf.Sqrt(distSq) + facingBonus - (isMissionTarget ? 1.5f : 0f);
-                    // A passer-by who happens to stand at a kiosk must not take its button
-                    if (trigger.InteractableId != null && trigger.InteractableId.StartsWith("diverse_npc_", System.StringComparison.Ordinal)) score += 1.2f;
-                    if (score < bestScore)
-                    {
-                        best = trigger;
-                        bestScore = score;
+                        EvaluateInteractableCandidate(bucket[i], playerPos, playerChest, playerFwd, missionMgr,
+                            ref best, ref bestScore, ref bestLook4m, ref bestLookDistSq);
                     }
                 }
             }
 
+            if (Time.time >= _nextDynScanTime || (playerPos - _lastDynScanPos).sqrMagnitude > 16f)
+            {
+                _nextDynScanTime = Time.time + DynamicScanInterval;
+                _lastDynScanPos = playerPos;
+                _nearDynamicInteractables.Clear();
+                for (int i = 0; i < _dynamicInteractables.Count; i++)
+                {
+                    InteractableTrigger trig = _dynamicInteractables[i];
+                    if (trig == null) continue;
+                    Vector3 tp = trig.transform.position;
+                    float dx = tp.x - playerPos.x;
+                    float dz = tp.z - playerPos.z;
+                    if (dx * dx + dz * dz <= DynamicNearRadiusSq)
+                    {
+                        _nearDynamicInteractables.Add(trig);
+                    }
+                }
+            }
+
+            for (int i = 0; i < _nearDynamicInteractables.Count; i++)
+            {
+                EvaluateInteractableCandidate(_nearDynamicInteractables[i], playerPos, playerChest, playerFwd, missionMgr,
+                    ref best, ref bestScore, ref bestLook4m, ref bestLookDistSq);
+            }
+
             _closestWithin4m = bestLook4m;
             SetNearestInteractable(best);
+        }
+
+        private void EvaluateInteractableCandidate(
+            InteractableTrigger trigger,
+            Vector3 playerPos,
+            Vector3 playerChest,
+            Vector3 playerFwd,
+            OurWorld.Missions.MissionManager missionMgr,
+            ref InteractableTrigger best,
+            ref float bestScore,
+            ref InteractableTrigger bestLook4m,
+            ref float bestLookDistSq)
+        {
+            if (trigger == null || !trigger.isActiveAndEnabled) return;
+
+            Vector3 trigPos = trigger.transform.position;
+            Vector3 delta = trigPos - playerPos;
+            // Ignore interactables on another floor (> 2.3 m vertical gap)
+            if (Mathf.Abs(delta.y) > 2.3f) return;
+
+            float distSq = delta.sqrMagnitude;
+            if (distSq <= bestLookDistSq)
+            {
+                bestLook4m = trigger;
+                bestLookDistSq = distSq;
+            }
+
+            float radius = trigger.InteractionRadius;
+            if (distSq <= radius * radius)
+            {
+                // The current mission objective must always be usable: an NPC or prop standing on top of it
+                // must neither hide it (LOS) nor steal the prompt.
+                bool isMissionTarget = trigger.IsPriorityTarget || (missionMgr != null && missionMgr.IsCurrentStepInteractTarget(trigger));
+                // Prevent selecting triggers behind solid walls (except doors, vehicles & outdoor sports arenas)
+                bool checkLos = trigger.Kind != InteractableKind.Door &&
+                                trigger.Kind != InteractableKind.PlayerVehicle &&
+                                trigger.Kind != InteractableKind.TownVehicle &&
+                                trigger.Kind != InteractableKind.PaintableHouse &&
+                                trigger.Kind != InteractableKind.Tennis &&
+                                trigger.Kind != InteractableKind.SportsArena &&
+                                trigger.Kind != InteractableKind.FarmPlot &&
+                                trigger.Kind != InteractableKind.FarmAnimal &&
+                                trigger.Kind != InteractableKind.FarmMarket &&
+                                trigger.Kind != InteractableKind.FarmBoard &&
+                                trigger.Kind != InteractableKind.FarmMachine &&
+                                trigger.Kind != InteractableKind.FarmOrderBoard &&
+                                trigger.Kind != InteractableKind.HouseLoot &&
+                                trigger.Kind != InteractableKind.StreetGig &&
+                                trigger.Kind != InteractableKind.FishingPier &&
+                                trigger.Kind != InteractableKind.CarWashStation &&
+                                trigger.Kind != InteractableKind.HomeDecorBoard &&
+                                trigger.Kind != InteractableKind.HomeMangal;
+                if (checkLos && !isMissionTarget && distSq > 0.45f)
+                {
+                    float probeUp = trigger.Kind == InteractableKind.ShopItem ? 0.12f : 0.85f;
+                    Vector3 trigProbe = trigPos + Vector3.up * probeUp;
+                    if (IsBehindWall(playerChest, trigProbe, playerPos.y, trigger.transform)) return;
+                }
+
+                // Facing-weighted score: prefers interactables in front of player when two overlap
+                Vector3 flatDir = new Vector3(delta.x, 0f, delta.z);
+                float facingBonus = 0f;
+                if (flatDir.sqrMagnitude > 0.04f)
+                {
+                    float dot = Vector3.Dot(playerFwd, flatDir.normalized);
+                    // Facing must win over a slightly closer neighbour: with 0.55 an NPC standing beside a vending
+                    // machine / shelf item / sink always took the prompt, so those objects could never be used.
+                    float weight = trigger.Kind == InteractableKind.ShopItem ? 1.4f : 1.1f;
+                    facingBonus = (1f - dot) * weight;
+                }
+                float score = Mathf.Sqrt(distSq) + facingBonus - (isMissionTarget ? 1.5f : 0f);
+                // A passer-by who happens to stand at a kiosk must not take its button
+                if (trigger.InteractableId != null && trigger.InteractableId.StartsWith("diverse_npc_", System.StringComparison.Ordinal)) score += 1.2f;
+                if (score < bestScore)
+                {
+                    best = trigger;
+                    bestScore = score;
+                }
+            }
         }
 
         /// <summary>
@@ -890,7 +1025,11 @@ namespace OurWorld.Player
                 return;
             }
 
-            Quaternion rotation = _currentBicycle.transform.rotation;
+            Vector3 bikeFwd = _currentBicycle.transform.forward;
+            bikeFwd.y = 0f;
+            Quaternion rotation = bikeFwd.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(bikeFwd.normalized, Vector3.up)
+                : Quaternion.Euler(0f, _currentBicycle.transform.eulerAngles.y, 0f);
             _currentBicycle.Dismount(position, rotation, () => FinishBicycleExit(position, rotation));
         }
 
@@ -1252,7 +1391,11 @@ namespace OurWorld.Player
             if (carRb != null) carVel = carRb.linearVelocity;
 
             Vector3 exitPos = activeVeh.GetSafeExitPosition();
-            Quaternion exitRot = Quaternion.LookRotation(activeVeh.transform.forward, Vector3.up);
+            Vector3 flatFwd = activeVeh.transform.forward;
+            flatFwd.y = 0f;
+            Quaternion exitRot = flatFwd.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(flatFwd.normalized, Vector3.up)
+                : Quaternion.Euler(0f, activeVeh.transform.eulerAngles.y, 0f);
 
             activeVeh.SetPlayerDriving(false);
             // Preserve forward coasting momentum when player bails out of a speeding car GTA-style!

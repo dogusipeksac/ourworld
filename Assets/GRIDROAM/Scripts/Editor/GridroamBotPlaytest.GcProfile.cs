@@ -33,22 +33,54 @@ namespace OurWorld.EditorTools
             yield return 5f;
 
             string raw = System.IO.Path.GetFullPath("Logs/ai_overnight/gcprofile.raw");
+            string rawDir = System.IO.Path.GetDirectoryName(raw);
+            if (!string.IsNullOrEmpty(rawDir)) System.IO.Directory.CreateDirectory(rawDir);
             if (System.IO.File.Exists(raw)) System.IO.File.Delete(raw);
+
+            UnityEngine.Profiling.Profiler.maxUsedMemory = System.Math.Max(
+                UnityEngine.Profiling.Profiler.maxUsedMemory,
+                512 * 1024 * 1024);
             ProfilerDriver.ClearAllFrames();
             ProfilerDriver.profileEditor = false;
             ProfilerDriver.enabled = true;
             UnityEngine.Profiling.Profiler.logFile = raw;
             UnityEngine.Profiling.Profiler.enableBinaryLog = true;
             UnityEngine.Profiling.Profiler.enabled = true;
-            int frames = 0;
-            while (frames < 240) { frames++; yield return null; }
+
+            // GridroamBotPlaytest.Step runs on EditorApplication.update (which ticks many times per rendered frame).
+            // Count actual PlayerLoop frames via Time.frameCount instead of EditorApplication.update iterations.
+            const int targetFrames = 240;
+            int capturedFrames = 0;
+            int lastRenderedFrame = Time.frameCount;
+            double captureDeadline = UnityEditor.EditorApplication.timeSinceStartup + 120.0;
+            while (capturedFrames < targetFrames && UnityEditor.EditorApplication.timeSinceStartup < captureDeadline)
+            {
+                int curFrame = Time.frameCount;
+                if (curFrame != lastRenderedFrame)
+                {
+                    capturedFrames += Mathf.Max(1, curFrame - lastRenderedFrame);
+                    lastRenderedFrame = curFrame;
+                }
+                yield return null;
+            }
+
             UnityEngine.Profiling.Profiler.enabled = false;
             UnityEngine.Profiling.Profiler.enableBinaryLog = false;
             UnityEngine.Profiling.Profiler.logFile = "";
             ProfilerDriver.enabled = false;
             yield return 1f;
-            Note($"raw log {(System.IO.File.Exists(raw) ? new System.IO.FileInfo(raw).Length / 1024 : -1)} KB; frames in driver {ProfilerDriver.firstFrameIndex}..{ProfilerDriver.lastFrameIndex}");
-            if (System.IO.File.Exists(raw)) { ProfilerDriver.ClearAllFrames(); bool ok = ProfilerDriver.LoadProfile(raw, false); Note($"loaded raw={ok} frames {ProfilerDriver.firstFrameIndex}..{ProfilerDriver.lastFrameIndex}"); }
+
+            int memFirst = ProfilerDriver.firstFrameIndex;
+            int memLast = ProfilerDriver.lastFrameIndex;
+            int memCount = (memFirst >= 0 && memLast >= memFirst) ? (memLast - memFirst + 1) : 0;
+            long rawKb = System.IO.File.Exists(raw) ? new System.IO.FileInfo(raw).Length / 1024 : -1;
+            Note($"capturedTimeFrames={capturedFrames}; raw log {rawKb} KB; frames in driver {memFirst}..{memLast} (count={memCount})");
+            if (memCount < 60 && System.IO.File.Exists(raw) && new System.IO.FileInfo(raw).Length > 0)
+            {
+                ProfilerDriver.ClearAllFrames();
+                bool ok = ProfilerDriver.LoadProfile(raw, false);
+                Note($"loaded raw={ok} frames {ProfilerDriver.firstFrameIndex}..{ProfilerDriver.lastFrameIndex}");
+            }
 
             int first = ProfilerDriver.firstFrameIndex, last = ProfilerDriver.lastFrameIndex;
             if (first < 0 || last < first) { Note("INCONCLUSIVE: profiler recorded no frames"); yield break; }

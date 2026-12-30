@@ -214,46 +214,101 @@ namespace OurWorld.World
         {
             Vector3 c = zoneBox.center;
             Vector3 s = zoneBox.size;
-            float hx = s.x * 0.5f - 0.45f;
-            float hz = s.z * 0.5f - 0.45f;
+            float hx = s.x * 0.5f - 0.55f;
+            float hxCorner = Mathf.Max(0.4f, s.x * 0.5f - 0.85f);
+            float hz = s.z * 0.5f - 0.55f;
             if (hx < 0.4f || hz < 0.4f) return;
 
-            Vector3[] spots =
+            // Candidate wall-side spots with inward facing direction so stashes never wedge the player between a bed and a wall.
+            (Vector3 pos, Vector3 inward)[] candidates =
             {
-                new Vector3(c.x - hx, 0f, c.z - hz),  // back-left
-                new Vector3(c.x + hx, 0f, c.z - hz),  // back-right
-                new Vector3(c.x - hx, 0f, c.z),       // left wall middle
+                (new Vector3(c.x - hxCorner, 0f, c.z - hz), Vector3.forward),
+                (new Vector3(c.x + hxCorner, 0f, c.z - hz), Vector3.forward),
+                (new Vector3(c.x - hx, 0f, c.z),            Vector3.right),
+                (new Vector3(c.x + hx, 0f, c.z),            Vector3.left),
+                (new Vector3(c.x,      0f, c.z - hz),       Vector3.forward),
+                (new Vector3(c.x - hx * 0.5f, 0f, c.z - hz), Vector3.forward),
+                (new Vector3(c.x + hx * 0.5f, 0f, c.z - hz), Vector3.forward),
+                (new Vector3(c.x - hx, 0f, c.z + hz * 0.45f), Vector3.right),
+                (new Vector3(c.x + hx, 0f, c.z + hz * 0.45f), Vector3.left),
             };
-            int n = s.x * s.z > 30f ? 3 : 2;
-            for (int i = 0; i < n; i++)
+            bool[] usedCandidate = new bool[candidates.Length];
+            int targetCount = s.x * s.z > 30f ? 3 : 2;
+            int placed = 0;
+
+            for (int i = 0; i < targetCount; i++)
             {
                 HouseLootStash.Kind kind = (HouseLootStash.Kind)((hash / 7 + i) % 3);
-                GameObject root = new GameObject("HouseStash_" + i);
+                Vector3 bodySize = kind == HouseLootStash.Kind.Wardrobe
+                    ? new Vector3(0.75f, 1.7f, 0.45f)
+                    : kind == HouseLootStash.Kind.Drawer
+                        ? new Vector3(0.55f, 0.76f, 0.42f)
+                        : new Vector3(0.5f, 0.34f, 0.36f);
+
+                int chosen = -1;
+                Vector3 chosenWorldPos = Vector3.zero;
+                Quaternion chosenWorldRot = Quaternion.identity;
+
+                for (int ci = 0; ci < candidates.Length; ci++)
+                {
+                    if (usedCandidate[ci]) continue;
+                    Vector3 worldPos = host.TransformPoint(candidates[ci].pos);
+                    if (Physics.Raycast(worldPos + Vector3.up * 1.2f, Vector3.down, out RaycastHit floorHit, 1.35f, ~0, QueryTriggerInteraction.Ignore)
+                        && floorHit.point.y - worldPos.y < 0.45f && floorHit.point.y > worldPos.y - 0.2f)
+                    {
+                        worldPos = floorHit.point;
+                    }
+
+                    Vector3 worldInward = host.TransformDirection(candidates[ci].inward);
+                    worldInward.y = 0f;
+                    if (worldInward.sqrMagnitude < 0.001f) worldInward = Vector3.forward;
+                    worldInward.Normalize();
+                    Quaternion worldRot = Quaternion.LookRotation(worldInward, Vector3.up);
+
+                    // 1. Stash footprint must not intersect existing beds, wardrobes, desks or partition walls.
+                    Vector3 bodyHalf = new Vector3(bodySize.x * 0.5f + 0.14f, 0.70f, bodySize.z * 0.5f + 0.10f);
+                    if (Physics.CheckBox(worldPos + Vector3.up * 0.90f, bodyHalf, worldRot, ~0, QueryTriggerInteraction.Ignore))
+                        continue;
+
+                    // 2. Front access pocket must give the player >= 1.0 m clear walking/exit space so they can never get wedged.
+                    Vector3 frontCenter = worldPos + worldInward * (bodySize.z * 0.5f + 0.62f) + Vector3.up * 0.90f;
+                    Vector3 frontHalf = new Vector3(0.50f, 0.70f, 0.52f);
+                    if (Physics.CheckBox(frontCenter, frontHalf, worldRot, ~0, QueryTriggerInteraction.Ignore))
+                        continue;
+
+                    chosen = ci;
+                    chosenWorldPos = worldPos;
+                    chosenWorldRot = worldRot;
+                    break;
+                }
+
+                if (chosen < 0) continue;
+                usedCandidate[chosen] = true;
+
+                GameObject root = new GameObject("HouseStash_" + placed);
                 root.transform.SetParent(host, false);
-                root.transform.localPosition = spots[i];
-                // Stand on the floor boards of the room when they lie higher than the plot.
-                Vector3 foot = root.transform.position;
-                if (Physics.Raycast(foot + Vector3.up * 1.2f, Vector3.down, out RaycastHit floor, 1.25f, ~0, QueryTriggerInteraction.Ignore) && floor.point.y - foot.y < 0.45f && floor.point.y > foot.y)
-                    root.transform.position = floor.point;
+                root.transform.SetPositionAndRotation(chosenWorldPos, chosenWorldRot);
                 switch (kind)
                 {
                     case HouseLootStash.Kind.Drawer:
-                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.38f, 0f), new Vector3(0.55f, 0.76f, 0.42f));
+                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.38f, 0f), bodySize);
                         WorldKit.Place("Home_Drawer", root.transform, Vector3.zero);
                         break;
                     case HouseLootStash.Kind.Wardrobe:
-                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.85f, 0f), new Vector3(0.75f, 1.7f, 0.45f));
+                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.85f, 0f), bodySize);
                         WorldKit.Place("Home_Wardrobe", root.transform, Vector3.zero);
                         break;
                     default:
-                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.17f, 0f), new Vector3(0.5f, 0.34f, 0.36f));
+                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.17f, 0f), bodySize);
                         WorldKit.Place("Home_Chest", root.transform, Vector3.zero);
                         break;
                 }
+                Physics.SyncTransforms();
                 InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
-                trig.Configure(InteractableKind.HouseLoot, house.HouseId + "_stash" + i, "ui.btn.talk", 1.6f);
+                trig.Configure(InteractableKind.HouseLoot, house.HouseId + "_stash" + placed, "ui.btn.talk", 1.6f);
                 HouseLootStash stash = root.AddComponent<HouseLootStash>();
-                stash.Initialize(house, house.HouseId + "_stash" + i, kind, trig);
+                stash.Initialize(house, house.HouseId + "_stash" + placed, kind, trig);
+                placed++;
             }
         }
 

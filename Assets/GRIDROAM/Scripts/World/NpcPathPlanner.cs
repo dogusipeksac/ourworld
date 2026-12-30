@@ -23,7 +23,7 @@ namespace OurWorld.World
         private const float Cell = .6f;
         private const int Half = 46, Side = Half * 2 + 1;                    // 27 m to every side of the walker
         private const int ProbesPerFrame = 48, StepsPerFrame = 160, MaxSteps = 2600;
-        private const float BodyRadius = .3f, BodyCentre = .76f, ClimbUp = .30f, ClimbDown = .75f;
+        private const float BodyRadius = .3f, BodyCentre = .62f, ClimbUp = .30f, ClimbDown = .75f;
         private const float RoadCost = 2.6f;
 
         private sealed class Track
@@ -32,8 +32,8 @@ namespace OurWorld.World
             public Vector3 Goal, Mark, Velocity, LastPos;
             public readonly List<Vector3> Path = new List<Vector3>(16);
             public int Next, Failures;
-            public bool Searching, Clear;
-            public float NextLook, NextMark, BlockedUntil, LastCall;
+            public bool Searching, Clear, ShowingWalk;
+            public float NextLook, NextMark, BlockedUntil, LastCall, LastShown;
         }
 
         private struct Probe { public float Y, Until; public bool Free, Road; }
@@ -71,7 +71,7 @@ namespace OurWorld.World
             if (!Tracks.TryGetValue(id, out Track t))
             {
                 if (Tracks.Count > 400) Forget(now);
-                Tracks[id] = t = new Track { Self = self, Goal = goal, Mark = pos, LastPos = pos, NextMark = now + 2.4f };
+                Tracks[id] = t = new Track { Self = self, Goal = goal, Mark = pos, LastPos = pos, NextMark = now + 1.4f };
             }
             if (Flat(goal - t.Goal).sqrMagnitude > .36f)
             {
@@ -80,7 +80,7 @@ namespace OurWorld.World
                 t.Goal = goal; t.NextLook = 0f; t.BlockedUntil = 0f;
                 if (far) { t.Path.Clear(); t.Failures = 0; }
             }
-            if (now - t.LastCall > .6f) { t.Mark = t.LastPos = pos; t.NextMark = now + 2.4f; t.Velocity = Vector3.zero; t.NextLook = 0f; }
+            if (now - t.LastCall > .6f) { t.Mark = t.LastPos = pos; t.NextMark = now + 1.4f; t.Velocity = Vector3.zero; t.NextLook = 0f; t.LastShown = 0f; t.ShowingWalk = false; }
             t.LastCall = now;
 
             Vector3 to = Flat(goal - pos);
@@ -92,14 +92,16 @@ namespace OurWorld.World
             // No headway for a while: forget what the ground here looked like and look for another way.
             if (now >= t.NextMark)
             {
-                bool still = Flat(pos - t.Mark).sqrMagnitude < .5f && !t.Searching && left > 1f;
-                t.Mark = pos; t.NextMark = now + 2.4f;
+                bool still = Flat(pos - t.Mark).sqrMagnitude < .20f && !t.Searching && left > .45f;
+                t.Mark = pos; t.NextMark = now + 1.4f;
                 if (still)
                 {
                     ForgetAround(pos);
                     t.Path.Clear();
-                    if (++t.Failures >= 3) { t.Failures = 0; t.BlockedUntil = now + 4f; return NpcWay.Blocked; }
+                    t.Clear = false;
+                    if (++t.Failures >= 2) { t.Failures = 0; t.BlockedUntil = now + 3.5f; return NpcWay.Blocked; }
                     Ask(t);
+                    return NpcWay.Thinking;
                 }
                 else if (t.Failures > 0 && t.Path.Count == 0) t.Failures--;
             }
@@ -126,7 +128,7 @@ namespace OurWorld.World
                     if (free < .55f) return NpcWay.Thinking;
                 }
             }
-            if (!t.Clear && t.Searching && !LineFree(self, pos, pos + dir * .8f, out _)) return NpcWay.Thinking;
+            if (!t.Clear && t.Searching && (t.Path.Count == 0 || !LineFree(self, pos, pos + dir * .8f, out _))) return NpcWay.Thinking;
             return NpcWay.Go;
         }
 
@@ -176,17 +178,76 @@ namespace OurWorld.World
             self.position = p;
         }
 
+        /// <summary>Called when an actor waits legally (e.g. at a red crosswalk) so waiting never counts as a stall or plays a walk cycle.</summary>
+        public static void NotifyWaiting(Transform self)
+        {
+            if (self == null) return;
+            if (Tracks.TryGetValue(self.GetInstanceID(), out Track t))
+            {
+                Vector3 pos = self.position;
+                t.Mark = pos;
+                t.LastPos = pos;
+                t.NextMark = Time.time + 1.4f;
+                t.Velocity = Vector3.zero;
+                t.LastShown = 0f;
+                t.ShowingWalk = false;
+            }
+        }
+
+        /// <summary>Zeros smoothed locomotion speed immediately when an actor stops or cannot advance.</summary>
+        public static void ResetMotion(Transform self)
+        {
+            if (self == null) return;
+            if (Tracks.TryGetValue(self.GetInstanceID(), out Track t))
+            {
+                t.LastPos = self.position;
+                t.Velocity = Vector3.zero;
+                t.LastShown = 0f;
+                t.ShowingWalk = false;
+            }
+        }
+
         /// <summary>The speed the legs should show: what the body really covers, so nobody marches on the spot against a wall.</summary>
         public static float ShownSpeed(Transform self, float wanted, float dt)
         {
-            if (!Tracks.TryGetValue(self.GetInstanceID(), out Track t) || dt <= 0f) return wanted;
-            Vector3 v = Flat(self.position - t.LastPos) / dt;
+            if (self == null || dt <= 0f || wanted <= .01f) return 0f;
+            float now = Time.time;
+            int id = self.GetInstanceID();
+            if (!Tracks.TryGetValue(id, out Track t))
+            {
+                if (Tracks.Count > 400) Forget(now);
+                Vector3 pos = self.position;
+                Tracks[id] = t = new Track { Self = self, Goal = pos, Mark = pos, LastPos = pos, NextMark = now + 1.4f, LastCall = now, LastShown = now };
+                return 0f;
+            }
+            float sampleDt = dt;
+            if (t.LastShown > 0f)
+            {
+                float elapsed = now - t.LastShown;
+                if (elapsed >= .6f)
+                {
+                    t.LastPos = self.position;
+                    t.Velocity = Vector3.zero;
+                    t.LastShown = now;
+                    t.LastCall = now;
+                    t.ShowingWalk = false;
+                    return 0f;
+                }
+                if (elapsed > sampleDt) sampleDt = elapsed;
+            }
+            t.LastShown = now;
+            t.LastCall = now;
+            Vector3 v = Flat(self.position - t.LastPos) / sampleDt;
             t.LastPos = self.position;
             if (v.sqrMagnitude > 64f) v = Vector3.zero;                    // moved by something else
+            float tau = v.sqrMagnitude < .01f ? .08f : .22f;
             if (t.Velocity == Vector3.zero) t.Velocity = v;
-            t.Velocity = Vector3.Lerp(t.Velocity, v, 1f - Mathf.Exp(-dt / .3f)); // a vector: going to and fro adds up to nothing
+            else t.Velocity = Vector3.Lerp(t.Velocity, v, 1f - Mathf.Exp(-sampleDt / tau)); // a vector: going to and fro adds up to nothing
             float real = t.Velocity.magnitude;
-            return real > wanted * .6f ? wanted : real;
+            float cut = t.ShowingWalk ? .11f : .18f;
+            if (real < cut) { t.ShowingWalk = false; return 0f; }
+            t.ShowingWalk = true;
+            return Mathf.Min(wanted, real);
         }
 
         /// <summary>True when a body can walk straight from one place to the other.</summary>

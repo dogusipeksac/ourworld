@@ -185,6 +185,9 @@ namespace OurWorld.Diving
         /// <summary>The swimmer climbs out: the dive ends here.</summary>
         public void LeaveWater() { if (IsDiving) End(true); }
 
+        /// <summary>Silently restores diver state (capsule height, pose, harpoon, camera ceiling) before fast travel.</summary>
+        public void AbortForTeleport() { if (IsDiving) End(false); }
+
         // --- Movement (called by the foot controller every frame it swims) ----------
 
         public bool Drive(PlayerFootController foot, CharacterController cc, float yaw, float pitch, float surfaceY, float floorY, bool canMove, bool sprint, float dt, out float speed)

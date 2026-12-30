@@ -1,3 +1,4 @@
+using System.Text;
 using OurWorld.CameraSystem;
 using OurWorld.Core;
 using OurWorld.Input;
@@ -2019,21 +2020,99 @@ namespace OurWorld.World
             return p;
         }
 
+        private static readonly string[] QuarterLabels = { "Q1", "Q2", "Q3", "Q4", "OT1", "OT2", "OT3", "OT4" };
+        private readonly StringBuilder _scoreboardSb = new StringBuilder(96);
+        private bool _scoreboardDeferred;
+
         private void UpdateScoreboard(bool force)
         {
             if (_scoreboard == null) return;
+            // Skip 3D TextMesh string formatting while the player is away from the ambient court;
+            // flush immediately once the player walks within viewing range or joins the match.
+            if (_player == null && !IsPlayerNear(45f))
+            {
+                _scoreboardDeferred = true;
+                return;
+            }
+            if (_scoreboardDeferred)
+            {
+                force = true;
+                _scoreboardDeferred = false;
+            }
+
+            bool isEn = LocalizationService.IsEnglish;
             int sec = Mathf.CeilToInt(Mathf.Max(0f, _quarterClock));
             int sc = Mathf.CeilToInt(Mathf.Max(0f, _shotClock));
-            int hash = _goldScore * 10000 + _navyScore * 100 + _quarter * 10 + sec * 3 + sc;
+            int hash = ((_goldScore * 10000 + _navyScore * 100 + _quarter * 10 + sec * 3 + sc) << 1) | (isEn ? 1 : 0);
             if (!force && hash == _lastScoreboardHash) return;
             _lastScoreboardHash = hash;
 
-            string qLbl = _quarter <= 4 ? $"Q{_quarter}" : $"OT{_quarter - 4}";
             int mm = sec / 60;
             int ss = sec % 60;
-            _scoreboard.text = SportLoc.L(
-                $"HAMİDİYE BASKETBOL · {qLbl} {mm}:{ss:00} · 24s:{sc:00}\nSARI {_goldScore} - {_navyScore} LACİVERT",
-                $"HAMIDIYE BASKETBALL · {qLbl} {mm}:{ss:00} · 24s:{sc:00}\nGOLD {_goldScore} - {_navyScore} NAVY");
+            _scoreboardSb.Length = 0;
+            _scoreboardSb.Append(isEn ? "HAMIDIYE BASKETBALL · " : "HAMİDİYE BASKETBOL · ");
+            if (_quarter >= 1 && _quarter <= QuarterLabels.Length)
+            {
+                _scoreboardSb.Append(QuarterLabels[_quarter - 1]);
+            }
+            else if (_quarter <= 4)
+            {
+                _scoreboardSb.Append('Q');
+                AppendIntNoAlloc(_scoreboardSb, _quarter);
+            }
+            else
+            {
+                _scoreboardSb.Append("OT");
+                AppendIntNoAlloc(_scoreboardSb, _quarter - 4);
+            }
+            _scoreboardSb.Append(' ');
+            AppendIntNoAlloc(_scoreboardSb, mm);
+            _scoreboardSb.Append(':');
+            AppendTwoDigitsNoAlloc(_scoreboardSb, ss);
+            _scoreboardSb.Append(" · 24s:");
+            AppendTwoDigitsNoAlloc(_scoreboardSb, sc);
+            _scoreboardSb.Append(isEn ? "\nGOLD " : "\nSARI ");
+            AppendIntNoAlloc(_scoreboardSb, _goldScore);
+            _scoreboardSb.Append(" - ");
+            AppendIntNoAlloc(_scoreboardSb, _navyScore);
+            _scoreboardSb.Append(isEn ? " NAVY" : " LACİVERT");
+            _scoreboard.text = _scoreboardSb.ToString();
+        }
+
+        private static void AppendTwoDigitsNoAlloc(StringBuilder sb, int value)
+        {
+            if (value < 0) value = 0;
+            if (value < 10) sb.Append('0');
+            AppendIntNoAlloc(sb, value);
+        }
+
+        private static void AppendIntNoAlloc(StringBuilder sb, int value)
+        {
+            if (value == 0)
+            {
+                sb.Append('0');
+                return;
+            }
+            if (value < 0)
+            {
+                sb.Append('-');
+                value = -value;
+            }
+            int start = sb.Length;
+            while (value > 0)
+            {
+                sb.Append((char)('0' + (value % 10)));
+                value /= 10;
+            }
+            int end = sb.Length - 1;
+            while (start < end)
+            {
+                char tmp = sb[start];
+                sb[start] = sb[end];
+                sb[end] = tmp;
+                start++;
+                end--;
+            }
         }
 
         private void PlayBounce(float vol, bool alwaysHear = false)

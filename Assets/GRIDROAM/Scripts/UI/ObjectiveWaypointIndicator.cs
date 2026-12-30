@@ -23,6 +23,13 @@ namespace OurWorld.UI
         private static readonly Color AccentTealTint = new Color(0.31f, 0.70f, 0.66f, 1f);
 
         private Camera _cachedMainCam;
+        private bool _hasArrowTint;
+        private bool _lastArrowIsAccent;
+        private int _lastDisplayedMeters = -1;
+        private string _lastDisplayedUnit;
+        private string _cachedUnitLang;
+        private string _cachedUnitValue = "m";
+        private readonly string[] _distanceStringCache = new string[1024];
 
         public void Configure(GameObject root, RectTransform arrow, Text distLabel)
         {
@@ -111,8 +118,10 @@ namespace OurWorld.UI
             {
                 arrowGraphic = arrowRect.GetComponent<Graphic>();
             }
-            if (arrowGraphic != null)
+            if (arrowGraphic != null && (!_hasArrowTint || _lastArrowIsAccent != isAccent))
             {
+                _hasArrowTint = true;
+                _lastArrowIsAccent = isAccent;
                 arrowGraphic.color = isAccent ? AccentTealTint : MissionTint;
             }
 
@@ -131,8 +140,34 @@ namespace OurWorld.UI
 
             if (distanceText != null)
             {
-                string unit = LocalizationService.Tr("ui.hud.distance_unit", "m");
-                distanceText.text = $"{Mathf.RoundToInt(distance)} {unit}";
+                string curLang = LocalizationService.Instance != null ? LocalizationService.Instance.CurrentLanguage : string.Empty;
+                if (!string.Equals(curLang, _cachedUnitLang, System.StringComparison.Ordinal))
+                {
+                    _cachedUnitLang = curLang;
+                    _cachedUnitValue = LocalizationService.Tr("ui.hud.distance_unit", "m");
+                    System.Array.Clear(_distanceStringCache, 0, _distanceStringCache.Length);
+                }
+
+                int meters = Mathf.Max(0, Mathf.RoundToInt(distance));
+                if (meters != _lastDisplayedMeters || !string.Equals(_cachedUnitValue, _lastDisplayedUnit, System.StringComparison.Ordinal))
+                {
+                    _lastDisplayedMeters = meters;
+                    _lastDisplayedUnit = _cachedUnitValue;
+                    if (meters < _distanceStringCache.Length)
+                    {
+                        string cached = _distanceStringCache[meters];
+                        if (cached == null)
+                        {
+                            cached = $"{meters} {_cachedUnitValue}";
+                            _distanceStringCache[meters] = cached;
+                        }
+                        distanceText.text = cached;
+                    }
+                    else
+                    {
+                        distanceText.text = $"{meters} {_cachedUnitValue}";
+                    }
+                }
             }
         }
     }

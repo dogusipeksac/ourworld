@@ -44,6 +44,7 @@ namespace OurWorld.Agro
         private sealed class WorkerAgent
         {
             public string SiteId;
+            public SiteInfo Site;
             public WorkerRole Role;
             public GameObject Root;
             public ProceduralHumanoid Hum;
@@ -56,6 +57,7 @@ namespace OurWorld.Agro
             public int TargetStationIdx;
             public bool Walking;
             public bool CarryingLoaded;
+            public bool NearPlayer;
             public float StateTimer;
             public float SwingPhase;
             public float LastStrikeFrac;
@@ -86,7 +88,12 @@ namespace OurWorld.Agro
 
         private readonly Dictionary<string, SiteInfo> _sites = new Dictionary<string, SiteInfo>();
         private readonly List<WorkerAgent> _allWorkers = new List<WorkerAgent>();
+        private readonly List<SiteInfo> _orderedSitesScratch = new List<SiteInfo>(16);
+        private readonly List<float> _orderedDistSqScratch = new List<float>(16);
+        private readonly List<int> _desiredCountsScratch = new List<int>(16);
         private AudioSource _audio;
+        private AudioClip _hammerClip;
+        private Camera _cachedMainCam;
         private Transform _crewRoot;
         private float _rebalanceTimer;
         private float _nextAudioTime;
@@ -191,7 +198,11 @@ namespace OurWorld.Agro
             {
                 if (Mathf.Abs(raw[i].Pos.z) >= 2.45f) safe.Add(raw[i]);
             }
-            if (safe.Count < 2) safe.AddRange(raw.Take(4));
+            if (safe.Count < 2)
+            {
+                int fallbackCount = Mathf.Min(4, raw.Count);
+                for (int i = 0; i < fallbackCount; i++) safe.Add(raw[i]);
+            }
             return safe;
         }
 
@@ -214,31 +225,40 @@ namespace OurWorld.Agro
 
             // Prioritize sites closest to the player so nearby sites get 2 workers (Hammer + Carry/Inspect)
             // while remaining sites still get at least 1 active builder within the mobile budget.
-            List<SiteInfo> ordered = _sites.Values
-                .OrderBy(s => (s.Center - refPos).sqrMagnitude)
-                .ToList();
+            _orderedSitesScratch.Clear();
+            _orderedDistSqScratch.Clear();
+            _desiredCountsScratch.Clear();
+            foreach (SiteInfo s in _sites.Values)
+            {
+                float dSq = (s.Center - refPos).sqrMagnitude;
+                int insertAt = _orderedSitesScratch.Count;
+                while (insertAt > 0 && _orderedDistSqScratch[insertAt - 1] > dSq) insertAt--;
+                _orderedSitesScratch.Insert(insertAt, s);
+                _orderedDistSqScratch.Insert(insertAt, dSq);
+                _desiredCountsScratch.Add(0);
+            }
 
-            var desired = new Dictionary<SiteInfo, int>(ordered.Count);
             int assigned = 0;
 
             // Pass 1: give every site at least 1 builder up to budget
-            for (int i = 0; i < ordered.Count; i++)
+            for (int i = 0; i < _orderedSitesScratch.Count; i++)
             {
                 int count = assigned < budget ? 1 : 0;
-                desired[ordered[i]] = count;
+                _desiredCountsScratch[i] = count;
                 assigned += count;
             }
 
             // Pass 2: upgrade nearest sites to 2 builders (and largest nearby buildings up to 3 if budget allows)
-            for (int i = 0; i < ordered.Count && assigned < budget; i++)
+            for (int i = 0; i < _orderedSitesScratch.Count && assigned < budget; i++)
             {
-                desired[ordered[i]]++;
+                _desiredCountsScratch[i]++;
                 assigned++;
             }
 
-            foreach (SiteInfo site in ordered)
+            for (int i = 0; i < _orderedSitesScratch.Count; i++)
             {
-                int want = desired[site];
+                SiteInfo site = _orderedSitesScratch[i];
+                int want = _desiredCountsScratch[i];
                 while (site.Workers.Count > want)
                 {
                     int last = site.Workers.Count - 1;
@@ -253,6 +273,7 @@ namespace OurWorld.Agro
                     WorkerRole role = PickRole(site.Workers.Count, site.Def.id);
                     WorkerAgent spawned = SpawnWorker(site, role, site.Workers.Count);
                     if (spawned == null) break;
+                    spawned.Site = site;
                     site.Workers.Add(spawned);
                     _allWorkers.Add(spawned);
                 }
@@ -440,19 +461,28 @@ namespace OurWorld.Agro
                 if (_sites.Count > 8) RebalanceBudget();
             }
 
-            Vector3 playerPos = PlayerModeController.Instance != null
-                ? PlayerModeController.Instance.ActiveWorldPosition
-                : (Camera.main != null ? Camera.main.transform.position : AgroYard.Office);
+            Vector3 playerPos;
+            if (PlayerModeController.Instance != null)
+            {
+                playerPos = PlayerModeController.Instance.ActiveWorldPosition;
+            }
+            else
+            {
+                if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+                playerPos = _cachedMainCam != null ? _cachedMainCam.transform.position : AgroYard.Office;
+            }
 
             for (int i = 0; i < _allWorkers.Count; i++)
             {
                 WorkerAgent w = _allWorkers[i];
-                if (w.Root == null || w.Hum == null) continue;
-                if (!_sites.TryGetValue(w.SiteId, out SiteInfo site)) continue;
+                if (w.Root == null || w.Hum == null) { w.NearPlayer = false; continue; }
+                SiteInfo site = w.Site;
+                if (site == null && !_sites.TryGetValue(w.SiteId, out site)) { w.NearPlayer = false; continue; }
 
                 // Keep far workers lightweight (Animator is already paused by MixamoNpcSkin > 44m)
                 float distSq = (w.Root.transform.position - playerPos).sqrMagnitude;
-                if (distSq > 58f * 58f) continue;
+                w.NearPlayer = distSq <= 58f * 58f;
+                if (!w.NearPlayer) continue;
 
                 TickWorker(w, site, dt, distSq);
             }
@@ -552,7 +582,8 @@ namespace OurWorld.Agro
                         _nextAudioTime = Time.time + 0.42f;
                         float vol = Mathf.Clamp01(1f - Mathf.Sqrt(playerDistSq) / 18f) * 0.11f;
                         _audio.transform.position = o + Vector3.up * 1.2f;
-                        _audio.PlayOneShot(SimAudio.Noise("agro_hammer", 0.72f), vol);
+                        if (_hammerClip == null) _hammerClip = SimAudio.Noise("agro_hammer", 0.72f);
+                        _audio.PlayOneShot(_hammerClip, vol);
                     }
                 }
             }
@@ -659,7 +690,7 @@ namespace OurWorld.Agro
             for (int i = 0; i < _allWorkers.Count; i++)
             {
                 WorkerAgent w = _allWorkers[i];
-                if (w.Root == null || w.Prop == null || !w.Prop.gameObject.activeSelf) continue;
+                if (!w.NearPlayer || w.Root == null || w.Prop == null || !w.Prop.gameObject.activeSelf) continue;
 
                 Transform tf = w.Root.transform;
                 Vector3 rPalm = GetPalmPos(w, left: false);

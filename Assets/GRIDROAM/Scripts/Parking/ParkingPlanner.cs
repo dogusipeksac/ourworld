@@ -18,7 +18,7 @@ namespace OurWorld.Parking
         private const int Heads = 48;
         private sealed class Node { public float X, Z, H, G, F; public bool Reverse; public int Steer; public Node From; public bool Closed; }
 
-        private readonly float _radius; private readonly Func<float, float, float, bool> _free;
+        private readonly float _radius; private readonly Func<float, float, float, bool> _free; private readonly Func<float, float, float, float> _penalty;
         private readonly Dictionary<long, Node> _seen = new Dictionary<long, Node>();
         private readonly SortedSet<(float f, int n)> _open = new SortedSet<(float, int)>();
         private readonly List<Node> _nodes = new List<Node>();
@@ -29,9 +29,9 @@ namespace OurWorld.Parking
 
         /// <param name="radius">Turning radius of the rear axle.</param>
         /// <param name="free">Whether the car body fits at rear axle x, z, heading.</param>
-        public ParkingPlanner(PathPoint start, PathPoint goal, float radius, Func<float, float, float, bool> free)
+        public ParkingPlanner(PathPoint start, PathPoint goal, float radius, Func<float, float, float, bool> free, Func<float, float, float, float> penalty = null)
         {
-            _start = start; _radius = radius; _free = free;
+            _start = start; _radius = radius; _free = free; _penalty = penalty;
             _bound = Mathf.Max(18f, 2.2f * new Vector2(start.X - goal.X, start.Z - goal.Z).magnitude);
             _goal = goal;
             Push(new Node { X = goal.X, Z = goal.Z, H = goal.H, Steer = 0 });
@@ -66,10 +66,10 @@ namespace OurWorld.Parking
                 for (int gear = 0; gear < 2; gear++)
                     for (int s = -2; s <= 2; s++)
                     {
-                        bool rev = gear == 1; float len = rev ? Step : -Step, k = s * .5f / _radius, x = at.X, z = at.Z, h = at.H; bool ok = true;
-                        for (int i = 0; i < 4 && ok; i++) { float dh = len * .25f * k; x += Mathf.Sin(h + dh * .5f) * len * .25f; z += Mathf.Cos(h + dh * .5f) * len * .25f; h += dh; ok = _free(x, z, h); }
+                        bool rev = gear == 1; float len = rev ? Step : -Step, k = s * .5f / _radius, x = at.X, z = at.Z, h = at.H; bool ok = true; float extra = 0f;
+                        for (int i = 0; i < 4 && ok; i++) { float dh = len * .25f * k; x += Mathf.Sin(h + dh * .5f) * len * .25f; z += Mathf.Cos(h + dh * .5f) * len * .25f; h += dh; ok = _free(x, z, h); if (ok && _penalty != null) extra += _penalty(x, z, h); }
                         if (!ok || Mathf.Abs(x - _goal.X) > _bound || Mathf.Abs(z - _goal.Z) > _bound) continue;
-                        float cost = Step * (rev ? 1.25f : 1f) + Mathf.Abs(s) * .03f + Mathf.Abs(s - at.Steer) * .05f + (at.From != null && at.Reverse != rev ? 3.2f : 0f);
+                        float cost = Step * (rev ? 1.25f : 1f) + Mathf.Abs(s) * .03f + Mathf.Abs(s - at.Steer) * .05f + (at.From != null && at.Reverse != rev ? 3.2f : 0f) + extra;
                         Push(new Node { X = x, Z = z, H = h, Reverse = rev, Steer = s, From = at, G = at.G + cost });
                     }
             }

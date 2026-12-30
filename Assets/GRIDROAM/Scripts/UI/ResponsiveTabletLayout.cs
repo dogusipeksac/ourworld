@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace OurWorld.UI
@@ -75,6 +76,14 @@ namespace OurWorld.UI
         private Rect _lastSafeArea;
         private float _nextRuntimeCanvasSweepAt;
         private int _lastScalerCount = -1;
+        private Transform _onFootRoot;
+        private Transform _drivingRoot;
+        private int _lastScopeChildCount = -1;
+        private int _lastOnFootChildCount = -1;
+        private int _lastDrivingChildCount = -1;
+        private int _lastSceneRootCount = -1;
+        private int _seenScalerSyncVersion = -1;
+        private static int _scalerSyncVersion;
 
         public static bool IsTabletLayoutActive { get; private set; }
         public static float CurrentRefWidth { get; private set; } = BaseRefWidth;
@@ -90,7 +99,7 @@ namespace OurWorld.UI
         public static event System.Action LayoutChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { LayoutChanged = null; _missionCovered = false; }
+        private static void ResetStatics() { LayoutChanged = null; _missionCovered = false; _scalerSyncVersion = 0; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoAttach()
@@ -155,28 +164,59 @@ namespace OurWorld.UI
 
         private void SweepLateRuntimeCanvasesAndWidgets()
         {
-            // Catch late-injected HUD widgets (e.g. NextGoalCard, Btn_OpenWorldCityHub, MobileGtaTacticalBar)
+            // Zero-allocation steady-state check: only scan when HUD child counts, scene root count,
+            // or SyncScalerNow version actually changes.
             Transform scope = _safeRoot != null ? _safeRoot : (_hudScaler != null ? _hudScaler.transform : null);
             bool needHudFix = false;
             if (scope != null)
             {
-                if (_cityHubBtn == null) { _cityHubBtn = FindChildRect(scope, "Btn_OpenWorldCityHub"); needHudFix |= _cityHubBtn != null; }
-                if (_photoBtn == null) { _photoBtn = FindChildRect(scope, "Btn_PhotoMode"); needHudFix |= _photoBtn != null; }
-                if (_nextGoalCard == null) { _nextGoalCard = FindChildRect(scope, "NextGoalCard"); needHudFix |= _nextGoalCard != null; }
-                if (_drivingUtilBar == null) { _drivingUtilBar = FindChildRect(scope, "MobileDrivingUtilityBar"); needHudFix |= _drivingUtilBar != null; }
-                if (_onFootTacticalBar == null) { _onFootTacticalBar = FindChildRect(scope, "MobileGtaTacticalBar"); needHudFix |= _onFootTacticalBar != null; }
+                if (_onFootRoot == null) _onFootRoot = scope.Find("OnFootControls");
+                if (_drivingRoot == null) _drivingRoot = scope.Find("DrivingControls");
+
+                int scopeCount = scope.childCount;
+                int footCount = _onFootRoot != null ? _onFootRoot.childCount : -1;
+                int driveCount = _drivingRoot != null ? _drivingRoot.childCount : -1;
+
+                if (scopeCount != _lastScopeChildCount || footCount != _lastOnFootChildCount || driveCount != _lastDrivingChildCount)
+                {
+                    _lastScopeChildCount = scopeCount;
+                    _lastOnFootChildCount = footCount;
+                    _lastDrivingChildCount = driveCount;
+
+                    if (_cityHubBtn == null) { _cityHubBtn = scope.Find("Btn_OpenWorldCityHub") as RectTransform; needHudFix |= _cityHubBtn != null; }
+                    if (_photoBtn == null) { _photoBtn = scope.Find("Btn_PhotoMode") as RectTransform; needHudFix |= _photoBtn != null; }
+                    if (_nextGoalCard == null) { _nextGoalCard = scope.Find("NextGoalCard") as RectTransform; needHudFix |= _nextGoalCard != null; }
+                    if (_drivingUtilBar == null)
+                    {
+                        Transform t = (_drivingRoot != null ? _drivingRoot.Find("MobileDrivingUtilityBar") : null) ?? scope.Find("MobileDrivingUtilityBar");
+                        _drivingUtilBar = t as RectTransform;
+                        needHudFix |= _drivingUtilBar != null;
+                    }
+                    if (_onFootTacticalBar == null)
+                    {
+                        Transform t = (_onFootRoot != null ? _onFootRoot.Find("MobileGtaTacticalBar") : null) ?? scope.Find("MobileGtaTacticalBar");
+                        _onFootTacticalBar = t as RectTransform;
+                        needHudFix |= _onFootTacticalBar != null;
+                    }
+                }
             }
             if (needHudFix)
             {
                 ApplyMobileTouchControlErgonomics(IsTabletLayoutActive);
             }
 
-            CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include);
-            if (scalers.Length != _lastScalerCount)
+            int sceneRootCount = SceneManager.GetActiveScene().rootCount;
+            if (sceneRootCount != _lastSceneRootCount || _seenScalerSyncVersion != _scalerSyncVersion)
             {
-                _lastScalerCount = scalers.Length;
-                ApplyToAllCanvasScalers(scalers, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
-                FitAllRuntimeModalCards(scalers);
+                _lastSceneRootCount = sceneRootCount;
+                _seenScalerSyncVersion = _scalerSyncVersion;
+                CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include);
+                if (scalers.Length != _lastScalerCount)
+                {
+                    _lastScalerCount = scalers.Length;
+                    ApplyToAllCanvasScalers(scalers, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
+                    FitAllRuntimeModalCards(scalers);
+                }
             }
         }
 
@@ -186,6 +226,7 @@ namespace OurWorld.UI
             if (sc == null) return;
             ComputeCurrentProfile();
             ApplySingleScaler(sc, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
+            _scalerSyncVersion++;
         }
 
         /// <summary>
@@ -432,6 +473,8 @@ namespace OurWorld.UI
             bool tabletMode = IsTabletLayoutActive;
             CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include);
             _lastScalerCount = scalers.Length;
+            _lastSceneRootCount = SceneManager.GetActiveScene().rootCount;
+            _seenScalerSyncVersion = _scalerSyncVersion;
             ApplyToAllCanvasScalers(scalers, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
             ApplyMobileTouchControlErgonomics(tabletMode);
             ApplyTopQuadrantResponsiveWidths(tabletMode);
@@ -458,57 +501,69 @@ namespace OurWorld.UI
             {
                 float maxSafeRight = (safeW * 0.5f) - 108f;
                 float missionLeft = 182f;
-                float allowedW = Mathf.Clamp(maxSafeRight - missionLeft, 296f, tabletMode ? 396f : 368f);
+                float allowedW = Mathf.Clamp(maxSafeRight - missionLeft, 296f, tabletMode ? 460f : 440f);
                 float missionH = tabletMode ? 108f : 104f;
                 _missionBox.anchoredPosition = new Vector2(missionLeft, -14f);
                 _missionBox.sizeDelta = new Vector2(allowedW, missionH);
 
-                // Keep internal texts and Cancel button neatly bounded inside the compact MissionBox!
-                RectTransform titleRt = FindChildRect(_missionBox, "MissionTitle");
-                if (titleRt != null)
-                {
-                    titleRt.anchoredPosition = new Vector2(16f, -8f);
-                    titleRt.sizeDelta = new Vector2(allowedW - 32f, 40f);
-                    Text t = titleRt.GetComponent<Text>();
-                    if (t != null)
-                    {
-                        t.resizeTextForBestFit = true;
-                        t.resizeTextMinSize = 14;
-                        t.resizeTextMaxSize = 19;
-                    }
-                }
-                RectTransform objRt = FindChildRect(_missionBox, "MissionObjective");
-                if (objRt != null)
-                {
-                    objRt.anchoredPosition = new Vector2(16f, -50f);
-                    objRt.sizeDelta = new Vector2(allowedW - 138f, 48f);
-                    Text t = objRt.GetComponent<Text>();
-                    if (t != null)
-                    {
-                        t.resizeTextForBestFit = true;
-                        t.resizeTextMinSize = 13;
-                        t.resizeTextMaxSize = 16;
-                    }
-                }
-                RectTransform jobRt = FindChildRect(_missionBox, "JobObjective");
-                if (jobRt != null)
-                {
-                    jobRt.sizeDelta = new Vector2(allowedW - 138f, 22f);
-                    PlaceJobLine(jobRt, alone: objRt != null && !objRt.gameObject.activeSelf);
-                    Text t = jobRt.GetComponent<Text>();
-                    if (t != null)
-                    {
-                        t.resizeTextForBestFit = true;
-                        t.resizeTextMinSize = 12;
-                        t.resizeTextMaxSize = 15;
-                    }
-                }
                 RectTransform cancelRt = FindChildRect(_missionBox, "Btn_CancelJob");
                 if (cancelRt != null)
                 {
                     cancelRt.anchoredPosition = new Vector2(-10f, 8f);
                     cancelRt.sizeDelta = new Vector2(104f, 46f);
                     ExpandTouchHitArea(cancelRt, 8f);
+                }
+
+                if (_hudController != null)
+                {
+                    _hudController.RefreshMissionBoxLayout();
+                }
+                else
+                {
+                    RectTransform titleRt = FindChildRect(_missionBox, "MissionTitle");
+                    if (titleRt != null)
+                    {
+                        titleRt.anchoredPosition = new Vector2(16f, -8f);
+                        titleRt.sizeDelta = new Vector2(allowedW - 32f, 34f);
+                        Text t = titleRt.GetComponent<Text>();
+                        if (t != null)
+                        {
+                            t.resizeTextForBestFit = true;
+                            t.resizeTextMinSize = 14;
+                            t.resizeTextMaxSize = 19;
+                            t.verticalOverflow = VerticalWrapMode.Truncate;
+                        }
+                    }
+                    bool cancelActive = cancelRt != null && cancelRt.gameObject.activeSelf;
+                    float bodyW = allowedW - (cancelActive ? 140f : 32f);
+                    RectTransform objRt = FindChildRect(_missionBox, "MissionObjective");
+                    if (objRt != null)
+                    {
+                        objRt.anchoredPosition = new Vector2(16f, -44f);
+                        objRt.sizeDelta = new Vector2(bodyW, 48f);
+                        Text t = objRt.GetComponent<Text>();
+                        if (t != null)
+                        {
+                            t.resizeTextForBestFit = true;
+                            t.resizeTextMinSize = 13;
+                            t.resizeTextMaxSize = 16;
+                            t.verticalOverflow = VerticalWrapMode.Truncate;
+                        }
+                    }
+                    RectTransform jobRt = FindChildRect(_missionBox, "JobObjective");
+                    if (jobRt != null)
+                    {
+                        jobRt.sizeDelta = new Vector2(bodyW, 24f);
+                        PlaceJobLine(jobRt, alone: objRt != null && !objRt.gameObject.activeSelf);
+                        Text t = jobRt.GetComponent<Text>();
+                        if (t != null)
+                        {
+                            t.resizeTextForBestFit = true;
+                            t.resizeTextMinSize = 12;
+                            t.resizeTextMaxSize = 15;
+                            t.verticalOverflow = VerticalWrapMode.Truncate;
+                        }
+                    }
                 }
             }
 
@@ -706,24 +761,23 @@ namespace OurWorld.UI
                 _speedGroup.offsetMax = new Vector2(halfW, 30f + height);
             }
 
-            // 5. Shared Interact Pill ("Kedi Sev", "Konuş", "Otur") — tall, easy-to-tap dark-glass pill!
+            // 5. Shared Interact Pill ("Kedi Sev", "Konuş", "Otur") — auto-sized up to 2 lines without overlapping touch controls
             if (_interactBtn != null)
             {
                 float baseY = tabletMode ? 84f : 92f;
-                float pillH = tabletMode ? 64f : 70f;
-                float curW = _interactBtn.sizeDelta.x > 40f ? _interactBtn.sizeDelta.x : 210f;
                 _interactBtn.anchoredPosition = new Vector2(0f, baseY);
-                _interactBtn.sizeDelta = new Vector2(Mathf.Clamp(curW, 184f, 336f), pillH);
                 ExpandTouchHitArea(_interactBtn, 10f);
-                Text lbl = _interactBtn.GetComponentInChildren<Text>(true);
-                if (lbl != null)
+                if (_hudController != null)
                 {
-                    lbl.fontSize = tabletMode ? 20 : 22;
-                    lbl.resizeTextForBestFit = true;
-                    lbl.resizeTextMinSize = 15;
-                    lbl.resizeTextMaxSize = lbl.fontSize;
+                    _hudController.SetInteractBaseY(baseY);
+                    _hudController.RefreshInteractPillLayout();
                 }
-                if (_hudController != null) _hudController.SetInteractBaseY(baseY);
+                else
+                {
+                    float pillH = tabletMode ? 64f : 58f;
+                    float curW = _interactBtn.sizeDelta.x > 40f ? _interactBtn.sizeDelta.x : 210f;
+                    _interactBtn.sizeDelta = new Vector2(Mathf.Clamp(curW, 184f, 640f), pillH);
+                }
             }
 
             if (_statusToast != null)

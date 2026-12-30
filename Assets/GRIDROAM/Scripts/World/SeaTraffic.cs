@@ -102,14 +102,23 @@ namespace OurWorld.World
             WorldPhysicsSolidifier.EnsureKinematicRigidbody(s.Tr.gameObject);
         }
 
+        private Camera _cachedMainCam;
+
+        private Camera GetMainCamera()
+        {
+            if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+            return _cachedMainCam;
+        }
+
         private void Update()
         {
-            Camera cam = Camera.main;
+            Camera cam = GetMainCamera();
             if (cam == null) return;
             Vector3 eye = cam.transform.position;
             float t = Time.time, dt = Time.deltaTime;
-            foreach (Ship s in _ships)
+            for (int i = 0; i < _ships.Count; i++)
             {
+                Ship s = _ships[i];
                 if (s.Tr == null || NavalFleetManager.IsTrafficPausedFor(s.Tr)) continue;
                 if (s.Speed != 0f)
                 {

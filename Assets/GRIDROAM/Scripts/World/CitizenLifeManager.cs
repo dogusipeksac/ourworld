@@ -125,6 +125,14 @@ namespace OurWorld.World
 
         private static bool InRange(float h, float start, float end) => start <= end ? h >= start && h < end : h >= start || h < end;
 
+        private Camera _cachedMainCam;
+
+        private Camera GetMainCamera()
+        {
+            if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+            return _cachedMainCam;
+        }
+
         private void Update()
         {
             _tick -= Time.deltaTime;
@@ -134,7 +142,7 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
             Vector3 player = mode.ActiveWorldPosition;
-            Camera cam = Camera.main;
+            Camera cam = GetMainCamera();
             float hour = Hour;
             bool en = LocalizationService.IsEnglish;
 

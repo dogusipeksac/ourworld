@@ -175,7 +175,7 @@ namespace OurWorld.World
             HudRevision++;
         }
 
-        private bool IsPlayerAttackSet => _player != null && _targetTeam == 0 && _targetIdx == 1 && _teamTouches >= 2;
+        public bool IsPlayerAttackSet => _player != null && _targetTeam == 0 && _targetIdx == 1 && _teamTouches >= 2;
         private bool IsRivalAboutToSpike => _player != null && _targetTeam == 1 && _teamTouches >= 1 && _pauseTimer <= 0f && !_awaitingPlayerServe;
         private bool CanPlayerNetBlock => IsRivalAboutToSpike && _playerLocalPos.z >= -3.15f && _blockCooldown <= 0f;
 
@@ -775,12 +775,14 @@ namespace OurWorld.World
 
             float remaining = Mathf.Max(0f, _flightDuration - _flightElapsed);
             float goldWindow = 0.28f + _careerTechBonus * 0.22f;
-            if (remaining <= PlayerHitWindow)
+            // Inside the real contact window (<= 0.56s): lock in immediately (Gold / Good / Late).
+            // Tapping earlier (> 0.56s) buffers cleanly instead of prematurely locking a weak/late quality=0 shot.
+            if (remaining <= 0.56f)
             {
-                int quality = (remaining >= 0.03f && remaining <= goldWindow) ? 2 : (remaining <= 0.56f ? 1 : 0);
+                int quality = (remaining >= 0.03f && remaining <= goldWindow) ? 2 : (remaining >= 0.02f ? 1 : 0);
                 LockInPlayerVolley(wantTip, quality);
             }
-            else
+            else if (!_playerEarlyBuffered || wantTip != _playerQueuedTip)
             {
                 _playerEarlyBuffered = true;
                 _playerQueuedTip = wantTip;
@@ -956,9 +958,9 @@ namespace OurWorld.World
             _flightArc = arc;
 
             float baseDur = isFloat
-                ? Mathf.Lerp(1.36f, 1.12f, charge)
-                : (isGolden ? (0.90f / _careerPowerMul) : (Mathf.Lerp(1.24f, 1.00f, charge) / _careerPowerMul));
-            _flightDuration = Mathf.Clamp(baseDur, 0.62f, 1.42f);
+                ? Mathf.Lerp(1.16f, 0.96f, charge)
+                : (isGolden ? (0.82f / _careerPowerMul) : (Mathf.Lerp(1.08f, 0.88f, charge) / _careerPowerMul));
+            _flightDuration = Mathf.Clamp(baseDur, 0.60f, 1.24f);
             _flightElapsed = 0f;
 
             // Float serve adds genuine mid-air lateral knuckleball drift!
@@ -1092,7 +1094,7 @@ namespace OurWorld.World
 
             // Realistic AI serve fault risk (higher on Jump serves, lower on Float serves)
             float aiFaultChance = _player != null
-                ? (_difficulty.AiServeFaultRisk * (aiServeType == VolleyballServeType.Jump ? 1.25f : 0.45f))
+                ? (_difficulty.AiServeFaultRisk * (aiServeType == VolleyballServeType.Jump ? 1.25f : 0.55f))
                 : 0.05f;
             if (Random.value < aiFaultChance)
             {
@@ -1126,10 +1128,10 @@ namespace OurWorld.World
                 float d1 = Vector2.Distance(new Vector2(p1.x, p1.z), new Vector2(_flightEnd.x, _flightEnd.z));
                 _targetIdx = (_player != null && _playerIdleTimer >= 1.8f) || d0 <= d1 + 0.45f ? 0 : 1;
             }
-            float baseDur = aiServeType == VolleyballServeType.Jump ? 1.18f : 1.36f;
+            float baseDur = aiServeType == VolleyballServeType.Jump ? 1.02f : 1.16f;
             _flightDuration = _player != null
-                ? Mathf.Max(0.92f, baseDur / _difficulty.AiSpikeSpeedScale)
-                : 1.22f;
+                ? Mathf.Max(0.84f, baseDur / _difficulty.AiSpikeSpeedScale)
+                : 1.08f;
             _flightElapsed = 0f;
             _flightArc = aiServeType == VolleyballServeType.Jump ? 2.15f : 2.65f;
             _flightFloatAmp = aiServeType == VolleyballServeType.Float ? 0.42f : 0f;
@@ -1598,21 +1600,16 @@ namespace OurWorld.World
                 {
                     if (_flightIsServe)
                     {
-                        float shankRisk = _queuedTimingQuality == 0
-                            ? Mathf.Clamp01(0.11f + (_flightSpeedKmh - 70f) * 0.0025f)
-                            : (_queuedTimingQuality == 1 ? 0.05f : 0f);
+                        float shankRisk = VolleyballRules.ComputeServeAceChance(_flightSpeedKmh, _queuedTimingQuality);
                         playerOverpowered = shankRisk > 0f && Random.value < shankRisk;
                     }
                     else
                     {
-                        float fatigue = Mathf.Max(0, _rallyCount - 5) * 0.045f;
-                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
-                        float killChance = _queuedTimingQuality == 2
-                            ? (0.09f + fatigue * 0.5f)
-                            : (_queuedTimingQuality == 1
-                                ? (0.20f + speedFactor * 0.07f + fatigue)
-                                : (0.32f + speedFactor * 0.09f + fatigue));
-                        playerOverpowered = Random.value < Mathf.Clamp(killChance, 0.06f, 0.78f);
+                        bool attackerIsReceiving = _servingTeam == 0; // Burgundy attacked while Teal served
+                        float distRatio = dp.magnitude / Mathf.Max(0.4f, maxReach);
+                        float killChance = VolleyballRules.ComputeAttackKillChance(
+                            _rallyCount, attackerIsReceiving, _flightSpeedKmh, distRatio, _queuedTimingQuality, _flightIsTip);
+                        playerOverpowered = Random.value < killChance;
                     }
                 }
 
@@ -1678,7 +1675,7 @@ namespace OurWorld.World
                     _targetIdx = 0;
                     _flightStart = ballPos;
                     _flightEnd = new Vector3(-1.25f, quality == 2 ? 2.25f : 1.92f, -1.95f);
-                    _flightDuration = quality == 2 ? 0.84f : 0.98f;
+                    _flightDuration = quality == 2 ? 0.72f : 0.82f;
                     _flightElapsed = 0f;
                     _flightArc = quality == 2 ? 1.95f : 1.50f;
                     _flightIsServe = false;
@@ -1704,7 +1701,7 @@ namespace OurWorld.World
                     : Mathf.Clamp(_aimTargetLocal.y + Random.Range(-scatter, scatter), 3.4f, 7.15f);
 
                 // Poorly timed (Late) spike has a small realistic net/out error chance
-                if (!doTip && quality == 0 && Random.value < Mathf.Max(0.06f, 0.18f - _careerTechBonus * 0.4f))
+                if (!doTip && quality == 0 && Random.value < Mathf.Max(0.05f, 0.12f - _careerTechBonus * 0.35f))
                 {
                     _stats.NetFaults++;
                     RecordTeamError(team: 0, byPlayer: true);
@@ -1724,8 +1721,10 @@ namespace OurWorld.World
 
                     if (blockDist < _difficulty.BlockerReachX)
                     {
+                        bool attackerIsReceiving = _servingTeam == 1; // Teal attacking while Burgundy served
+                        VolleyballRules.ComputeBlockerRates(_rallyCount, attackerIsReceiving, out float stuffChance, out float roofRatio, out float softChance);
                         bool blockerBeatsHeight = _difficulty.BlockerHeightMeters >= spikeContactHeight - 0.10f;
-                        if (blockerBeatsHeight && quality < 2 && blockDist < _difficulty.BlockerReachX * 0.58f && Random.value < 0.30f)
+                        if (blockerBeatsHeight && quality < 2 && blockDist < _difficulty.BlockerReachX * 0.58f && Random.value < stuffChance)
                         {
                             // STUFF / ROOF BLOCK by rival!
                             _burgundy[0].PlaySportAnim(SportAnimKind.VolleyballBlock, 0.62f);
@@ -1733,7 +1732,7 @@ namespace OurWorld.World
                             GameFeelAudio.SpawnBurst(transform.TransformPoint(new Vector3(netCrossX, 2.48f, 0.1f)), new Color(0.95f, 0.34f, 0.32f), count: 12, spread: 0.45f);
                             _cameraRig?.AddShake(0.14f, 0.18f);
 
-                            if (spikePowerScore < 0.95f && Random.value < 0.36f)
+                            if (spikePowerScore < 0.95f && Random.value < roofRatio)
                             {
                                 // Straight roof block point for Burgundy
                                 _stats.BurgundyBlocks++;
@@ -1748,7 +1747,7 @@ namespace OurWorld.World
                             _teamTouches = 0;
                             _flightStart = new Vector3(netCrossX, 2.45f, 0.0f);
                             _flightEnd = new Vector3(Mathf.Clamp(netCrossX + Random.Range(-1.4f, 1.4f), -3.2f, 3.2f), 1.0f, Random.Range(-4.5f, -2.6f));
-                            _flightDuration = 1.05f;
+                            _flightDuration = 0.88f;
                             _flightElapsed = 0f;
                             _flightArc = 1.85f;
                             _flightSpeedKmh = 46f;
@@ -1759,7 +1758,7 @@ namespace OurWorld.World
                             MarkHudDirty();
                             return;
                         }
-                        else if (blockDist < _difficulty.BlockerReachX * 0.82f && Random.value < 0.30f)
+                        else if (blockDist < _difficulty.BlockerReachX * 0.82f && Random.value < softChance)
                         {
                             // SOFT BLOCK DEFLECTION: slows the spike & pops it up for Burgundy's Libero (0 touches used!)
                             _stats.SoftBlocks++;
@@ -1770,7 +1769,7 @@ namespace OurWorld.World
                             _teamTouches = 0; // Block touch does NOT count as one of Burgundy's 3 touches!
                             _flightStart = new Vector3(netCrossX, 2.52f, 0.12f);
                             _flightEnd = new Vector3(Mathf.Clamp(targetX * 0.65f, -3.1f, 3.1f), 1.05f, Random.Range(3.8f, 5.6f));
-                            _flightDuration = 1.18f;
+                            _flightDuration = 0.96f;
                             _flightElapsed = 0f;
                             _flightArc = 2.25f;
                             _flightSpeedKmh = 48f;
@@ -1811,7 +1810,7 @@ namespace OurWorld.World
 
                 if (doTip)
                 {
-                    _flightDuration = 0.84f;
+                    _flightDuration = 0.74f;
                     _flightSpeedKmh = 46f;
                     SetTrailColor(new Color(0.40f, 0.95f, 0.82f, 0.82f));
                     if (_ballTrail != null) _ballTrail.emitting = true;
@@ -1820,8 +1819,8 @@ namespace OurWorld.World
                 }
                 else
                 {
-                    float rawDur = quality == 2 ? 0.66f : (quality == 1 ? 0.86f : 1.06f);
-                    _flightDuration = Mathf.Clamp(rawDur / _careerPowerMul, 0.48f, 1.12f);
+                    float rawDur = quality == 2 ? 0.58f : (quality == 1 ? 0.76f : 0.92f);
+                    _flightDuration = Mathf.Clamp(rawDur / _careerPowerMul, 0.46f, 0.98f);
                     float dist = Vector3.Distance(_flightStart, _flightEnd);
                     _flightSpeedKmh = Mathf.Clamp((dist / _flightDuration) * 6.5f * _careerPowerMul, 54f, 122f);
                     _lastHitKmh = _flightSpeedKmh;
@@ -1852,23 +1851,23 @@ namespace OurWorld.World
                 Vector3 dMate = hitter.transform.localPosition - _flightEnd;
                 dMate.y = 0f;
                 float speedPen = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.012f, 0f, 0.35f);
-                float baseReach = _flightIsServe ? (_difficulty.LiberoDigReach + 0.55f) : (_difficulty.LiberoDigReach + 0.12f);
+                float baseReach = _flightIsServe ? (_difficulty.LiberoDigReach + 0.75f) : (_difficulty.LiberoDigReach + 0.14f);
                 float mateReach = Mathf.Max(1.25f, baseReach - speedPen);
                 bool mateMissed = dMate.magnitude > mateReach;
                 if (!mateMissed)
                 {
                     if (_flightIsServe)
                     {
-                        float serveAceChance = Mathf.Clamp(0.06f + (_flightSpeedKmh - 72f) * 0.002f, 0.05f, 0.11f);
+                        float serveAceChance = VolleyballRules.ComputeServeAceChance(_flightSpeedKmh, defenderTimingQuality: 1);
                         mateMissed = Random.value < serveAceChance;
                     }
                     else
                     {
-                        float fatigue = Mathf.Max(0, _rallyCount - 5) * 0.045f;
-                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
-                        float distFactor = Mathf.Clamp01(dMate.magnitude / Mathf.Max(0.4f, mateReach)) * 0.08f;
-                        float killChance = (_flightIsTip ? 0.20f : 0.21f) + speedFactor * 0.07f + distFactor + fatigue;
-                        mateMissed = Random.value < Mathf.Clamp(killChance, 0.16f, 0.76f);
+                        bool attackerIsReceiving = _servingTeam == 0; // Burgundy attacked while Teal served
+                        float distRatio = dMate.magnitude / Mathf.Max(0.4f, mateReach);
+                        float killChance = VolleyballRules.ComputeAttackKillChance(
+                            _rallyCount, attackerIsReceiving, _flightSpeedKmh, distRatio, defenderTimingQuality: 1, _flightIsTip);
+                        mateMissed = Random.value < killChance;
                     }
                 }
                 if (mateMissed)
@@ -1889,25 +1888,25 @@ namespace OurWorld.World
                 dHitter.y = 0f;
                 float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.012f, 0f, 0.35f);
                 float baseReach = _flightIsServe
-                    ? (_difficulty.LiberoDigReach + 0.55f)
-                    : (_targetIdx == 1 ? _difficulty.LiberoDigReach : 1.35f);
-                float effectiveReach = Mathf.Max(1.15f, baseReach - speedPenalty);
+                    ? (_difficulty.LiberoDigReach + 0.75f)
+                    : (_targetIdx == 1 ? (_difficulty.LiberoDigReach + 0.10f) : 1.40f);
+                float effectiveReach = Mathf.Max(1.20f, baseReach - speedPenalty);
                 bool rivalMissed = dHitter.magnitude > effectiveReach;
 
                 if (!rivalMissed)
                 {
                     if (_flightIsServe)
                     {
-                        float serveAceChance = Mathf.Clamp(0.06f + (_flightSpeedKmh - 72f) * 0.002f, 0.05f, 0.11f);
+                        float serveAceChance = VolleyballRules.ComputeServeAceChance(_flightSpeedKmh, defenderTimingQuality: 1);
                         rivalMissed = Random.value < serveAceChance;
                     }
                     else
                     {
-                        float fatigue = Mathf.Max(0, _rallyCount - 5) * 0.045f;
-                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
-                        float distFactor = Mathf.Clamp01(dHitter.magnitude / Mathf.Max(0.4f, effectiveReach)) * 0.08f;
-                        float killChance = (_flightIsTip ? 0.21f : 0.22f) + speedFactor * 0.08f + distFactor + fatigue;
-                        rivalMissed = Random.value < Mathf.Clamp(killChance, 0.18f, 0.78f);
+                        bool attackerIsReceiving = _servingTeam == 1; // Teal attacked while Burgundy served
+                        float distRatio = dHitter.magnitude / Mathf.Max(0.4f, effectiveReach);
+                        float killChance = VolleyballRules.ComputeAttackKillChance(
+                            _rallyCount, attackerIsReceiving, _flightSpeedKmh, distRatio, defenderTimingQuality: 1, _flightIsTip);
+                        rivalMissed = Random.value < killChance;
                     }
                 }
 
@@ -1980,7 +1979,7 @@ namespace OurWorld.World
                     _playerAnimPending = false;
                     _flightStart = ballPos;
                     _flightEnd = new Vector3(Mathf.Clamp(_playerLocalPos.x * 0.45f + 0.55f, -2.1f, 2.2f), 2.15f, -2.05f);
-                    _flightDuration = 1.12f;
+                    _flightDuration = 0.90f;
                     _flightElapsed = 0f;
                     _flightArc = 2.05f;
                     _flightIsServe = false;
@@ -1999,7 +1998,7 @@ namespace OurWorld.World
                         Mathf.Clamp(ballPos.x * 0.4f + Random.Range(-1.3f, 1.3f), -2.4f, 2.4f),
                         _teamTouches == 1 ? 2.10f : 2.35f,
                         _teamTouches == 1 ? -2.35f : -1.85f);
-                    _flightDuration = _teamTouches == 1 ? 0.78f : 0.74f;
+                    _flightDuration = _teamTouches == 1 ? 0.68f : 0.66f;
                     _flightElapsed = 0f;
                     _flightArc = 1.75f;
                     _flightIsServe = false;
@@ -2019,9 +2018,9 @@ namespace OurWorld.World
                 float frontZ = _targetTeam == 0 ? -1.85f : 1.85f;
                 _flightStart = ballPos;
                 _flightEnd = new Vector3(Random.Range(-2.1f, 2.1f), 2.12f, frontZ);
-                _flightDuration = 0.86f;
+                _flightDuration = 0.74f;
                 _flightElapsed = 0f;
-                _flightArc = 1.72f;
+                _flightArc = 1.65f;
                 _flightIsServe = false;
                 _flightIsTip = false;
                 _flightByPlayer = false;
@@ -2035,9 +2034,9 @@ namespace OurWorld.World
                 float atkZ = _targetTeam == 0 ? -2.25f : 2.25f;
                 _flightStart = ballPos;
                 _flightEnd = new Vector3(Random.Range(-2.5f, 2.5f), 2.20f, atkZ);
-                _flightDuration = 0.84f;
+                _flightDuration = 0.72f;
                 _flightElapsed = 0f;
-                _flightArc = 1.85f;
+                _flightArc = 1.75f;
                 _flightIsServe = false;
                 _flightIsTip = false;
                 _flightByPlayer = false;
@@ -2051,7 +2050,9 @@ namespace OurWorld.World
                 if (_rallyCount > _stats.LongestRally) _stats.LongestRally = _rallyCount;
 
                 // AI Attack Error risk (Net / Out / Antenna) — symmetric for both Burgundy and Teal AI!
-                if (_player != null && Random.value < _difficulty.AiAttackErrorRisk * 0.65f)
+                bool aiAttackerIsReceiving = _targetTeam != _servingTeam;
+                float aiErrChance = VolleyballRules.ComputeAiAttackErrorChance(in _difficulty, _rallyCount, aiAttackerIsReceiving);
+                if (_player != null && Random.value < aiErrChance)
                 {
                     bool isNetErr = Random.value < 0.55f;
                     bool isAntennaErr = !isNetErr && Random.value < 0.35f;
@@ -2156,12 +2157,13 @@ namespace OurWorld.World
                         float blockDist = Mathf.Abs(t0Pos.x - netCrossX);
                         if (blockDist < _difficulty.BlockerReachX)
                         {
-                            if (blockDist < _difficulty.BlockerReachX * 0.58f && Random.value < 0.30f)
+                            VolleyballRules.ComputeBlockerRates(_rallyCount, aiAttackerIsReceiving, out float stuffChance, out float roofRatio, out float softChance);
+                            if (blockDist < _difficulty.BlockerReachX * 0.58f && Random.value < stuffChance)
                             {
                                 _teal[0].PlaySportAnim(SportAnimKind.VolleyballBlock, 0.62f);
                                 GameFeelAudio.PlayVolleyBlockThud();
                                 GameFeelAudio.SpawnBurst(transform.TransformPoint(new Vector3(netCrossX, 2.48f, -0.1f)), new Color(0.24f, 0.96f, 0.84f), count: 12, spread: 0.45f);
-                                if (Random.value < 0.36f)
+                                if (Random.value < roofRatio)
                                 {
                                     _stats.TealBlocks++;
                                     SetCallout(SportLoc.L("TAKIM DUVAR BLOĞU!", "TEAMMATE ROOF BLOCK!"), new Color(0.24f, 0.96f, 0.84f), 1.4f);
@@ -2174,7 +2176,7 @@ namespace OurWorld.World
                                 _teamTouches = 0;
                                 _flightStart = new Vector3(netCrossX, 2.45f, 0.0f);
                                 _flightEnd = new Vector3(Mathf.Clamp(netCrossX + Random.Range(-1.4f, 1.4f), -3.2f, 3.2f), 1.0f, Random.Range(2.6f, 4.5f));
-                                _flightDuration = 1.05f;
+                                _flightDuration = 0.88f;
                                 _flightElapsed = 0f;
                                 _flightArc = 1.85f;
                                 _flightSpeedKmh = 46f;
@@ -2185,7 +2187,7 @@ namespace OurWorld.World
                                 MarkHudDirty();
                                 return;
                             }
-                            else if (blockDist < _difficulty.BlockerReachX * 0.82f && Random.value < 0.30f)
+                            else if (blockDist < _difficulty.BlockerReachX * 0.82f && Random.value < softChance)
                             {
                                 _stats.SoftBlocks++;
                                 _teal[0].PlaySportAnim(SportAnimKind.VolleyballBlock, 0.56f);
@@ -2197,7 +2199,7 @@ namespace OurWorld.World
                                 _playerEarlyBuffered = false;
                                 _flightStart = new Vector3(netCrossX, 2.52f, -0.12f);
                                 _flightEnd = new Vector3(Mathf.Clamp(atkEnd.x * 0.65f, -3.0f, 3.0f), 1.05f, Random.Range(-5.2f, -3.6f));
-                                _flightDuration = 1.18f;
+                                _flightDuration = 0.96f;
                                 _flightElapsed = 0f;
                                 _flightArc = 2.25f;
                                 _flightSpeedKmh = 48f;
@@ -2236,8 +2238,8 @@ namespace OurWorld.World
                 _flightEnd = atkEnd;
                 // Symmetric attack speed for both Burgundy and Teal AI attacks!
                 _flightDuration = _player != null
-                    ? Mathf.Max(0.76f, (aiTip ? 0.96f : 0.98f) / _difficulty.AiSpikeSpeedScale)
-                    : 1.02f;
+                    ? Mathf.Max(0.70f, (aiTip ? 0.84f : 0.86f) / _difficulty.AiSpikeSpeedScale)
+                    : 0.92f;
                 _flightElapsed = 0f;
                 _flightArc = aiTip ? 1.55f : 1.72f;
                 _flightIsServe = false;
@@ -2407,7 +2409,7 @@ namespace OurWorld.World
                     count: 16, spread: 0.60f);
             }
 
-            _pauseTimer = _matchOver ? 1.0f : (setFinished ? 1.35f : 0.75f);
+            _pauseTimer = _matchOver ? 0.85f : (setFinished ? 1.05f : 0.55f);
         }
 
         private void UpdateBallAndShadow(Vector3 ballPos, float dt)

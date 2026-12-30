@@ -45,6 +45,8 @@ namespace OurWorld.World
         private readonly List<int> _nearby = new List<int>(64);
         private static readonly Collider[] CapsuleHits = new Collider[12];
         private float _refreshTimer;
+        private int _lastHumanoidVersion = -1;
+        private ProceduralHumanoid _lastPlayerHum;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -88,14 +90,18 @@ namespace OurWorld.World
 
         private void RefreshRegistry()
         {
+            PlayerModeController mode = PlayerModeController.Instance;
+            ProceduralHumanoid playerHum = mode != null && mode.FootController != null ? mode.FootController.Humanoid : null;
+            int ver = ProceduralHumanoid.ActiveListVersion;
+            if (ver == _lastHumanoidVersion && playerHum == _lastPlayerHum && _all.Count > 0) return;
+            _lastHumanoidVersion = ver;
+            _lastPlayerHum = playerHum;
+
             _all.Clear();
             _seenRoots.Clear();
 
-            PlayerModeController mode = PlayerModeController.Instance;
-            ProceduralHumanoid playerHum = mode != null && mode.FootController != null ? mode.FootController.Humanoid : null;
-
-            ProceduralHumanoid[] allHums = FindObjectsByType<ProceduralHumanoid>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            for (int i = 0; i < allHums.Length; i++)
+            List<ProceduralHumanoid> allHums = ProceduralHumanoid.ActiveInstances;
+            for (int i = 0; i < allHums.Count; i++)
             {
                 ProceduralHumanoid h = allHums[i];
                 if (h == null || h == playerHum) continue;

@@ -1033,7 +1033,9 @@ namespace OurWorld.World
             Vector3 c = ModaShoreCenter;
             WorldKit.Place("Plaza_32x64", t, c + new Vector3(4f, PlazaY, 0f));
             WorldKit.Place("Pier_36x7", t, c + new Vector3(-24f, 0.07f, 0f));
-            AddSolid(t, "ModaPierDeck", c + new Vector3(-24f, 0.20f, 0f), new Vector3(36f, 0.34f, 7.5f));
+            // Keep the pier deck collider on the always-active root (like Bosphorus_Seawalls & _modaTrigger)
+            // so Moda Yacht pier boarding/disembarking never loses walkable deck while Zone_ModaSahil is distance-culled.
+            AddSolid(transform, "ModaPierDeck", c + new Vector3(-24f, 0.20f, 0f), new Vector3(36f, 0.34f, 7.5f));
 
             Vector3 pv = c + new Vector3(-40f, 0.36f, 0f);
             WorldKit.Place("Land_PierPavilion", t, pv, 90f);

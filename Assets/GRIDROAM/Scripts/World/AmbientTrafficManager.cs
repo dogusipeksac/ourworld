@@ -73,10 +73,32 @@ namespace OurWorld.World
 
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private MaterialPropertyBlock _lightMpb;
-        public IReadOnlyList<TrafficStopLine> StopLines => stopLines;
-        private static bool IsInView(Vector3 p)
+        private Camera _cachedMainCam;
+
+        private struct ColliderMeta
         {
-            Camera cam = Camera.main;
+            public bool IsGroundOrRoadName;
+            public bool IsVehicle;
+            public Transform VehicleTransform;
+            public bool IsPedestrian;
+            public bool IsPlayerOrCyclist;
+            public bool IsAnimalOrPed;
+            public SedanVehicleController Sedan;
+        }
+
+        private static readonly Dictionary<int, ColliderMeta> _colliderMetaCache = new Dictionary<int, ColliderMeta>(512);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticTrafficCaches()
+        {
+            _colliderMetaCache.Clear();
+        }
+
+        public IReadOnlyList<TrafficStopLine> StopLines => stopLines;
+        private bool IsInView(Vector3 p)
+        {
+            if (_cachedMainCam == null) _cachedMainCam = Camera.main;
+            Camera cam = _cachedMainCam;
             if (cam == null) return false;
             Vector3 v = cam.WorldToViewportPoint(p + Vector3.up * 0.8f);
             return v.z > -3f && v.x > -0.2f && v.x < 1.2f && v.y > -0.2f && v.y < 1.2f;
@@ -878,7 +900,7 @@ namespace OurWorld.World
 
                 immediateBumperBlock = true;
                 _lastObstacle = c;
-                ClassifyObstacleCollider(c.transform, ref blockedByPlayer, ref blockedByPedOrAnimal);
+                ClassifyObstacleCollider(c, ref blockedByPlayer, ref blockedByPedOrAnimal);
                 return true;
             }
 
@@ -910,20 +932,23 @@ namespace OurWorld.World
                 anyBlocked = true;
                 _lastObstacle = hit.collider;
                 if (hit.distance < 2.45f) immediateBumperBlock = true;
-                ClassifyObstacleCollider(hit.transform, ref blockedByPlayer, ref blockedByPedOrAnimal);
+                ClassifyObstacleCollider(hit.collider, ref blockedByPlayer, ref blockedByPedOrAnimal);
             }
 
             return anyBlocked;
         }
 
-        private static bool ShouldIgnoreObstacleCollider(Transform selfTr, Vector3 dir, Vector3 right, Collider c, Vector3 hitPoint, bool isImmediateBumper)
+        private static ColliderMeta GetColliderMeta(Collider c)
         {
-            if (c == null || c.transform == selfTr || c.transform.IsChildOf(selfTr)) return true;
-
-            if (c.bounds.max.y <= selfTr.position.y + 0.16f) return true;
+            int id = c.GetInstanceID();
+            if (_colliderMetaCache.TryGetValue(id, out ColliderMeta cached))
+            {
+                return cached;
+            }
 
             string cn = c.name;
-            if (cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            bool isGroundName =
+                cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 cn.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 cn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 cn.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -935,7 +960,49 @@ namespace OurWorld.World
                 cn.IndexOf("Walkway", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 cn.IndexOf("Apron", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 cn.IndexOf("Ring_", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Connector_", StringComparison.OrdinalIgnoreCase) >= 0)
+                cn.IndexOf("Connector_", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            ColliderMeta meta = new ColliderMeta { IsGroundOrRoadName = isGroundName };
+            if (!isGroundName)
+            {
+                Transform rootTr = c.transform;
+                SedanVehicleController sedan = rootTr.GetComponentInParent<SedanVehicleController>();
+                meta.Sedan = sedan;
+                meta.IsVehicle = sedan != null ||
+                                 rootTr.GetComponentInParent<VehicleRig>() != null ||
+                                 rootTr.GetComponentInParent<IslandBusSystem>() != null;
+                if (meta.IsVehicle)
+                {
+                    Rigidbody rb = rootTr.GetComponentInParent<Rigidbody>();
+                    meta.VehicleTransform = rb != null ? rb.transform : rootTr.root;
+                }
+
+                bool hasPedComp = rootTr.GetComponentInParent<TownPedestrian>() != null ||
+                                  rootTr.GetComponentInParent<LivingNpcColliderBridge>() != null;
+                meta.IsPedestrian = hasPedComp || rootTr.GetComponentInParent<CrosswalkCitizenActor>() != null;
+                meta.IsPlayerOrCyclist = rootTr.GetComponentInParent<PlayerFootController>() != null ||
+                                         rootTr.GetComponentInParent<BicycleController>() != null;
+                meta.IsAnimalOrPed = hasPedComp ||
+                                     rootTr.GetComponentInParent<StreetCatController>() != null ||
+                                     rootTr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null;
+            }
+
+            if (_colliderMetaCache.Count > 4096)
+            {
+                _colliderMetaCache.Clear();
+            }
+            _colliderMetaCache[id] = meta;
+            return meta;
+        }
+
+        private static bool ShouldIgnoreObstacleCollider(Transform selfTr, Vector3 dir, Vector3 right, Collider c, Vector3 hitPoint, bool isImmediateBumper)
+        {
+            if (c == null || c.transform == selfTr || c.transform.IsChildOf(selfTr)) return true;
+
+            if (c.bounds.max.y <= selfTr.position.y + 0.16f) return true;
+
+            ColliderMeta meta = GetColliderMeta(c);
+            if (meta.IsGroundOrRoadName)
             {
                 return true;
             }
@@ -946,11 +1013,9 @@ namespace OurWorld.World
             float lateralCenter = Mathf.Abs(Vector3.Dot(relCenter, right));
 
             // Ignore opposing-lane traffic cars/buses passing safely in the opposite lane!
-            if (rootTr.GetComponentInParent<VehicleRig>() != null ||
-                rootTr.GetComponentInParent<SedanVehicleController>() != null ||
-                rootTr.GetComponentInParent<IslandBusSystem>() != null)
+            if (meta.IsVehicle)
             {
-                Transform vehTr = rootTr.GetComponentInParent<Rigidbody>()?.transform ?? rootTr.root;
+                Transform vehTr = meta.VehicleTransform != null ? meta.VehicleTransform : rootTr.root;
                 Vector3 otherFwd = vehTr.forward;
                 otherFwd.y = 0f;
                 if (otherFwd.sqrMagnitude > 0.01f)
@@ -971,10 +1036,7 @@ namespace OurWorld.World
             }
 
             // Ignore pedestrians standing safely on the sidewalk (outside roadway & laterally clear of lane)!
-            bool isPed = rootTr.GetComponentInParent<TownPedestrian>() != null ||
-                         rootTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                         rootTr.GetComponentInParent<CrosswalkCitizenActor>() != null;
-            if (isPed)
+            if (meta.IsPedestrian)
             {
                 Vector3 pedPos = c.bounds.center;
                 if (!isImmediateBumper && lateralCenter > 1.25f && !NpcSmartNavigation.IsOnVehicleRoadway(pedPos, out _, out _))
@@ -985,8 +1047,7 @@ namespace OurWorld.World
             }
 
             // Player & cyclists always get full safety priority
-            if (rootTr.GetComponentInParent<PlayerFootController>() != null ||
-                rootTr.GetComponentInParent<BicycleController>() != null)
+            if (meta.IsPlayerOrCyclist)
             {
                 return false;
             }
@@ -1006,28 +1067,22 @@ namespace OurWorld.World
             return false;
         }
 
-        private static void ClassifyObstacleCollider(Transform hitTr, ref bool blockedByPlayer, ref bool blockedByPedOrAnimal)
+        private static void ClassifyObstacleCollider(Collider c, ref bool blockedByPlayer, ref bool blockedByPedOrAnimal)
         {
-            if (hitTr.GetComponentInParent<PlayerFootController>() != null ||
-                hitTr.GetComponentInParent<BicycleController>() != null)
+            if (c == null) return;
+            ColliderMeta meta = GetColliderMeta(c);
+            if (meta.IsPlayerOrCyclist)
             {
                 blockedByPlayer = true;
                 blockedByPedOrAnimal = true;
             }
-            else if (hitTr.GetComponentInParent<TownPedestrian>() != null ||
-                     hitTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                     hitTr.GetComponentInParent<StreetCatController>() != null ||
-                     hitTr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null)
+            else if (meta.IsAnimalOrPed)
             {
                 blockedByPedOrAnimal = true;
             }
-            else
+            else if (meta.Sedan != null && meta.Sedan.IsPlayerDriving)
             {
-                SedanVehicleController veh = hitTr.GetComponentInParent<SedanVehicleController>();
-                if (veh != null && veh.IsPlayerDriving)
-                {
-                    blockedByPlayer = true;
-                }
+                blockedByPlayer = true;
             }
         }
 
@@ -1101,8 +1156,9 @@ namespace OurWorld.World
 
         private bool IsSpaceOccupied(Vector3 pos)
         {
-            foreach (ActiveAgent agent in _activeAgents)
+            for (int i = 0; i < _activeAgents.Count; i++)
             {
+                ActiveAgent agent = _activeAgents[i];
                 if (agent.Go != null && (agent.Go.transform.position - pos).sqrMagnitude < 144f)
                 {
                     return true;

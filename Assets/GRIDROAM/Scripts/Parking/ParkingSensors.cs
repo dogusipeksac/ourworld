@@ -24,6 +24,7 @@ namespace OurWorld.Parking
 
         private static readonly float[] ScanLateralOffsets = { -0.78f, -0.28f, 0.28f, 0.78f };
         private static readonly float[] ScanYawAngles = { -24f, -5f, 5f, 24f };
+        private static readonly float[] GuideMarks = { .5f, 1.2f, 2.4f };
         private static Material _sharedGuideMat;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -151,8 +152,7 @@ namespace OurWorld.Parking
                 (float x, float z, float h) p = Arc(dir * reach * i / (n - 1f), k);
                 for (int s = 0; s < 2; s++) _lines[s].SetPosition(i, At(p, s == 0 ? -Half.x : Half.x, bumper));
             }
-            float[] marks = { .5f, 1.2f, 2.4f };
-            for (int m = 0; m < 3; m++) { (float x, float z, float h) p = Arc(dir * marks[m], k); _lines[2 + m].positionCount = 2; _lines[2 + m].SetPosition(0, At(p, -Half.x, bumper)); _lines[2 + m].SetPosition(1, At(p, Half.x, bumper)); }
+            for (int m = 0; m < 3; m++) { (float x, float z, float h) p = Arc(dir * GuideMarks[m], k); _lines[2 + m].positionCount = 2; _lines[2 + m].SetPosition(0, At(p, -Half.x, bumper)); _lines[2 + m].SetPosition(1, At(p, Half.x, bumper)); }
         }
 
         private static (float, float, float) Arc(float s, float k) { float h = s * k; return Mathf.Abs(k) < .001f ? (0f, s, 0f) : ((1f - Mathf.Cos(h)) / k, Mathf.Sin(h) / k, h); }
@@ -174,14 +174,18 @@ namespace OurWorld.Parking
         public readonly System.Collections.Generic.List<string> Log = new System.Collections.Generic.List<string>();
         public event System.Action<BumpKind, bool> OnBump;
         private readonly System.Collections.Generic.Dictionary<Collider, float> _last = new System.Collections.Generic.Dictionary<Collider, float>();
+        private readonly System.Collections.Generic.Dictionary<int, bool> _kerbCache = new System.Collections.Generic.Dictionary<int, bool>(32);
         private SedanVehicleController _car; private float _kerb;
 
         private void Awake() => _car = GetComponent<SedanVehicleController>();
-        public void Clear() { System.Array.Clear(Hits, 0, 5); Hard = 0; _last.Clear(); Log.Clear(); }
+        public void Clear() { System.Array.Clear(Hits, 0, 5); Hard = 0; _last.Clear(); _kerbCache.Clear(); Log.Clear(); }
 
         public static BumpKind Kind(Collider c)
         {
-            if (c.GetComponentInParent<ParkingWalker>() != null || c.GetComponentInParent<TownPedestrian>() != null) return BumpKind.Pedestrian;
+            if (c.GetComponentInParent<ParkingWalker>() != null ||
+                c.GetComponentInParent<TownPedestrian>() != null ||
+                (c.GetComponentInParent<OurWorld.Player.ProceduralHumanoid>() != null && c.GetComponentInParent<SedanVehicleController>() == null))
+                return BumpKind.Pedestrian;
             string n = c.name;
             if (n.StartsWith("Kerb") || n.Contains("Curb") || n.Contains("Stop")) return BumpKind.Curb;
             if (n.StartsWith("ParkedCar") || c.GetComponentInParent<SedanVehicleController>() != null || n.Contains("Car_") || n.Contains("Vehicle")) return BumpKind.Vehicle;
@@ -201,11 +205,35 @@ namespace OurWorld.Parking
             OnBump?.Invoke(kind, hard);
         }
 
+        private bool IsKerbCollider(Collider c)
+        {
+            int id = c.GetInstanceID();
+            if (_kerbCache.TryGetValue(id, out bool isKerb)) return isKerb;
+            if (_kerbCache.Count > 256) _kerbCache.Clear();
+            isKerb = c.name.StartsWith("Kerb", System.StringComparison.Ordinal);
+            _kerbCache[id] = isKerb;
+            return isKerb;
+        }
+
+        private bool CheckKerbWheel(WheelCollider w)
+        {
+            if (w == null || !w.GetGroundHit(out WheelHit h) || h.collider == null) return false;
+            if (!IsKerbCollider(h.collider)) return false;
+            _kerb = Time.time + .4f;
+            Add(h.collider, BumpKind.Curb, 0f);
+            return true;
+        }
+
         private void FixedUpdate()
         {
-            if (Time.time < _kerb) return;
-            foreach (AxleInfo a in _car.AxleInfos) foreach (WheelCollider w in new[] { a.leftWheel, a.rightWheel })
-                if (w != null && w.GetGroundHit(out WheelHit h) && h.collider != null && h.collider.name.StartsWith("Kerb")) { _kerb = Time.time + .4f; Add(h.collider, BumpKind.Curb, 0f); return; }
+            if (Time.time < _kerb || _car == null) return;
+            var axles = _car.AxleInfos;
+            if (axles == null) return;
+            for (int i = 0; i < axles.Count; i++)
+            {
+                AxleInfo a = axles[i];
+                if (CheckKerbWheel(a.leftWheel) || CheckKerbWheel(a.rightWheel)) return;
+            }
         }
     }
 }

@@ -182,13 +182,22 @@ namespace OurWorld.EditorTools
         {
             yield return FishBoot();
             SaveData d = SaveManager.Instance.Data;
-            MethodInfo travel = typeof(MainMenuController).GetMethod("TeleportPlayerToDistrict", BindingFlags.NonPublic | BindingFlags.Static);
             var districts = (Array)typeof(MainMenuController).GetField("Districts", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
             object far = districts.GetValue(1);
             Vector3 dest = (Vector3)far.GetType().GetField("SpawnPos").GetValue(far);
+            float destYaw = (float)far.GetType().GetField("SpawnYaw").GetValue(far);
             string only = Environment.GetEnvironmentVariable("ABUSE_ONLY"); // e.g. "bus,gig"
             _abuse = AbuseCases().Where(c => string.IsNullOrEmpty(only) || only.Split(',').Any(o => c.Name.Contains(o))).ToList();
             Note($"{_abuse.Count} activities");
+            // Isolate activity start-cost checks from unrelated ambient discovery / net-worth rewards.
+            LandmarkDiscoverySystem discovery = UnityEngine.Object.FindAnyObjectByType<LandmarkDiscoverySystem>();
+            bool discoveryEnabled = discovery != null && discovery.enabled;
+            ProgressionGoalsRunner goals = UnityEngine.Object.FindAnyObjectByType<ProgressionGoalsRunner>();
+            bool goalsEnabled = goals != null && goals.enabled;
+            if (discovery != null) discovery.enabled = false;
+            if (goals != null) goals.enabled = false;
+            try
+            {
             yield return AbuseReset(_abuseHome);
             d.money = 5000;
             yield return 4f;
@@ -220,19 +229,41 @@ namespace OurWorld.EditorTools
                 yield return 3.5f;
                 foreach (string h in VisibleHud().Except(calm)) Note("left-over UI after quitting: " + h);
 
-                // 2. start and leave by a menu teleport
+                // 2. start and leave by fast travel (phone/map TryValidateFastTravel + ExecuteFastTravelLanding;
+                //    if map fast travel intentionally refuses an arena/tennis mode, also exercise menu TeleportFreeFromMenu)
                 yield return AbuseReset(at); CameraNear("reset 2");
                 d.money = 5000;
                 c.Start(); yield return 2.5f;
                 if (c.Active())
                 {
-                    travel.Invoke(null, new[] { far }); yield return 2.5f;
-                    float off = Vector3.Distance(Mode.ActiveWorldPosition, dest);
-                    if (off > 15f) Note($"BUG: pulled back {off:0} m from the travel target");
-                    if (c.Active() && !c.SurvivesTeleport) Note("BUG: still active after travelling away");
-                    if (Mode.IsModalLocked) { Back(); yield return .7f; }
-                    yield return ExpectFree("after travelling away");
-                    foreach (string h in VisibleHud().Except(calm)) if (!c.SurvivesTeleport) Note("left-over UI after travelling: " + h);
+                    bool travelled = false;
+                    if (PhonePanelController.TryValidateFastTravel(dest, out string travelErr, out bool travelDriving, out Vector3 safeDest))
+                    {
+                        PhonePanelController.ExecuteFastTravelLanding(safeDest, dest, destYaw, travelDriving);
+                        travelled = true;
+                    }
+                    else if (Mode.CurrentMode == ControlMode.ArenaSport || Mode.CurrentMode == ControlMode.Tennis)
+                    {
+                        // Phone map intentionally requires exiting live sports first; verify Pause Menu fast travel cleans up the match.
+                        travelled = PhonePanelController.TeleportFreeFromMenu(dest, destYaw);
+                        if (!travelled) Note($"BUG: menu fast travel failed after map refusal ({travelErr})");
+                    }
+                    else
+                    {
+                        Note($"BUG: fast travel unexpectedly refused: {travelErr}");
+                    }
+
+                    if (travelled)
+                    {
+                        yield return 2.5f;
+                        float off = Vector3.Distance(Mode.ActiveWorldPosition, dest);
+                        if (off > 15f) Note($"BUG: pulled back {off:0} m from the travel target");
+                        if (c.Active() && !c.SurvivesTeleport) Note("BUG: still active after travelling away");
+                        if (Mode.IsModalLocked) { Back(); yield return .7f; }
+                        if (c.SurvivesTeleport && Mode.IsDriving) { Mode.TryExitVehicle(); yield return 1.5f; }
+                        yield return ExpectFree("after travelling away");
+                        foreach (string h in VisibleHud().Except(calm)) if (!c.SurvivesTeleport) Note("left-over UI after travelling: " + h);
+                    }
                 }
                 else Note("info: did not restart: " + PlayerDiag(at));
 
@@ -254,6 +285,12 @@ namespace OurWorld.EditorTools
             Expect(ValetParkingJob.Instance.IsShiftActive && !JobManager.Instance.HasActiveJob, "a second shift is refused");
             yield return AbuseReset(_abuseHome);
             Note("abuse complete");
+            }
+            finally
+            {
+                if (discovery != null) discovery.enabled = discoveryEnabled;
+                if (goals != null) goals.enabled = goalsEnabled;
+            }
         }
     }
 }

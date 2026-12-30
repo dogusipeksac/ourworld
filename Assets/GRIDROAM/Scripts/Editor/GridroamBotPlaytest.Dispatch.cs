@@ -102,17 +102,21 @@ namespace OurWorld.EditorTools
             else
             {
                 int fixed0 = d.roadsideCarsFixed;
+                SedanVehicleController prevBroken = null;
                 for (int call = 1; call <= 2; call++)
                 {
                     _context = $"roadside call {call}";
                     SedanVehicleController broken = null;
                     for (int i = 0; i < 20 && broken == null; i++)
                     {
-                        broken = Object.FindObjectsByType<SedanVehicleController>(FindObjectsInactive.Exclude).FirstOrDefault(c => c.name == "RoadsideBrokenCar");
+                        broken = Object.FindObjectsByType<SedanVehicleController>(FindObjectsInactive.Exclude)
+                            .FirstOrDefault(c => c.name == "RoadsideBrokenCar" && c != prevBroken);
                         if (broken == null) yield return 1f;
                     }
                     if (broken == null) { Note($"BUG: no broken car for call {call}"); break; }
+                    prevBroken = broken;
                     yield return 2f;
+                    if (broken == null) { Note($"BUG: broken car for call {call} disappeared before inspection"); break; }
                     Note($"call {call}: car @ {broken.transform.position:F1} tilt={Vector3.Angle(broken.transform.up, Vector3.up):F0}°");
                     if (Vector3.Angle(broken.transform.up, Vector3.up) > 20f) Note("BUG: broken car spawned tilted/flipped");
                     yield return WalkInto(TargetPos(jobs));
@@ -220,7 +224,15 @@ namespace OurWorld.EditorTools
             if (Mode.CurrentMode != ControlMode.OnFoot) { Mode.TryExitVehicle(); yield return 1.5f; }
             InteractableTrigger k = FindTrigger(id);
             if (k == null) { Note($"BUG: kiosk {id} missing"); yield break; }
-            yield return CloseEverything(); // a neighbour's chat from the kiosk before may still be open
+            if (!OpenWorldDispatchJobs.IsBusy)
+            {
+                yield return CloseEverything(); // a neighbour's chat from the kiosk before may still be open
+            }
+            else if (Mode.IsModalLocked && MainMenuController.Instance != null)
+            {
+                InvokePrivate(MainMenuController.Instance, "HandleEscapePressed");
+                yield return 0.3f;
+            }
             yield return WalkInto(k.transform.position + (Mode.ActiveWorldPosition - k.transform.position).normalized * 1.4f);
             Vector3 face = k.transform.position - Mode.ActiveWorldPosition; face.y = 0f;
             if (Mode.CurrentMode == ControlMode.OnFoot && face.sqrMagnitude > 0.01f) Mode.FootController.transform.rotation = Quaternion.LookRotation(face);

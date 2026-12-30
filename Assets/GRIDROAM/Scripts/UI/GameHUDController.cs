@@ -668,6 +668,8 @@ namespace OurWorld.UI
             {
                 LocalizationService.Instance.OnLanguageChanged += HandleLanguageChanged;
             }
+
+            ResponsiveTabletLayout.LayoutChanged += HandleResponsiveLayoutChanged;
         }
 
         private void UnsubscribeEvents()
@@ -733,6 +735,8 @@ namespace OurWorld.UI
             {
                 LocalizationService.Instance.OnLanguageChanged -= HandleLanguageChanged;
             }
+
+            ResponsiveTabletLayout.LayoutChanged -= HandleResponsiveLayoutChanged;
         }
 
         private void HandleCycleGraphicsShortcut()
@@ -1501,6 +1505,7 @@ namespace OurWorld.UI
             }
 
             RefreshCancelButtonState();
+            RefreshMissionBoxLayout();
             _objectiveUnchangedSeconds = 0f;
         }
 
@@ -1542,6 +1547,8 @@ namespace OurWorld.UI
                     ? (en ? "Cancel Job" : "İşi İptal")
                     : (en ? "Cancel" : "Görevi İptal");
             }
+
+            RefreshMissionBoxLayout();
         }
 
         private Button _cycleStyle;
@@ -2009,25 +2016,569 @@ namespace OurWorld.UI
             UpdateInteractPromptLabel(trigger);
         }
 
-        private static string StripKeyboardPrefix(string s)
+        public const int InteractMinFontSize = 22;
+        public const int InteractPhoneMaxFontSize = 26;
+        public const int InteractTabletMaxFontSize = 24;
+        public const int InteractMaxLines = 2;
+
+        public struct InteractPillLayout
+        {
+            public float Width;
+            public float Height;
+            public int FontSize;
+            public int LineCount;
+            public float MaxAllowedWidth;
+            public bool FitsWithinTwoLines;
+        }
+
+        public struct MissionBoxLayout
+        {
+            public float Width;
+            public float Height;
+            public float TitleWidth;
+            public float BodyWidth;
+            public float ObjectiveY;
+            public float ObjectiveHeight;
+            public int ObjectiveFontSize;
+            public int ObjectiveLineCount;
+            public float JobY;
+            public float JobHeight;
+            public int JobFontSize;
+            public int JobLineCount;
+            public bool FitsWithoutOverflow;
+        }
+
+        private static readonly TextGenerator SharedTextGenerator = new TextGenerator();
+
+        public static string StripKeyboardPrefix(string s)
         {
             if (string.IsNullOrEmpty(s)) return string.Empty;
-            if (s.StartsWith("E · ")) s = s.Substring(4);
-            else if (s.StartsWith("[E] ")) s = s.Substring(4);
+            if (s.StartsWith("E · ", System.StringComparison.Ordinal)) s = s.Substring(4);
+            else if (s.StartsWith("[E] ", System.StringComparison.Ordinal)) s = s.Substring(4);
             return s.Trim();
+        }
+
+        private void HandleResponsiveLayoutChanged()
+        {
+            RefreshInteractPillLayout();
+            RefreshMissionBoxLayout();
+        }
+
+        public void RefreshInteractPillLayout()
+        {
+            FitInteractPillWidth();
+        }
+
+        public void RefreshMissionBoxLayout()
+        {
+            FitMissionBoxLayout();
+        }
+
+        public static InteractPillLayout ComputeInteractPillLayout(
+            string rawText,
+            Font font,
+            FontStyle fontStyle,
+            float lineSpacing,
+            float safeAreaWidth,
+            bool tablet,
+            bool driving,
+            float leftTouchReserve = -1f,
+            float rightTouchReserve = -1f,
+            float horizontalChrome = 62f,
+            bool richText = false)
+        {
+            string clean = StripKeyboardPrefix(rawText);
+            float safeW = safeAreaWidth > 320f ? safeAreaWidth : 1459f;
+            float leftRes = leftTouchReserve >= 0f ? leftTouchReserve : (driving ? (tablet ? 462f : 482f) : (tablet ? 318f : 336f));
+            float rightRes = rightTouchReserve >= 0f ? rightTouchReserve : (driving ? (tablet ? 430f : 448f) : (tablet ? 358f : 378f));
+            float sideReserve = Mathf.Max(leftRes, rightRes);
+
+            float maxBySafeArea = Mathf.Max(220f, safeW - 48f);
+            float maxByTouchClearance = Mathf.Max(240f, safeW - 2f * sideReserve);
+            float maxAllowedW = Mathf.Clamp(Mathf.Min(maxBySafeArea, maxByTouchClearance), 240f, tablet ? 680f : 640f);
+
+            float minW = tablet ? 184f : 172f;
+            float singleLineH = tablet ? 64f : 56f;
+            float maxPillH = tablet ? 82f : 76f;
+            float chromeW = Mathf.Max(58f, horizontalChrome);
+            const float verticalChrome = 12f;
+            float innerMaxW = Mathf.Max(120f, maxAllowedW - chromeW);
+            float minInnerW = Mathf.Max(80f, minW - chromeW);
+            int maxFs = tablet ? InteractTabletMaxFontSize : InteractPhoneMaxFontSize;
+            float spacing = lineSpacing > 0.5f ? lineSpacing : 1.0f;
+
+            if (string.IsNullOrEmpty(clean))
+            {
+                return new InteractPillLayout
+                {
+                    Width = minW,
+                    Height = singleLineH,
+                    FontSize = maxFs,
+                    LineCount = 1,
+                    MaxAllowedWidth = maxAllowedW,
+                    FitsWithinTwoLines = true
+                };
+            }
+
+            // Pass 1: prefer a crisp 1-line pill at readable font sizes (maxFs down to 24px) if it fits inside safe width.
+            int singleLineFloor = Mathf.Max(InteractMinFontSize, 24);
+            for (int fs = maxFs; fs >= singleLineFloor; fs--)
+            {
+                float singleW = MeasureSingleLineWidth(clean, font, fontStyle, fs, spacing, richText);
+                if (singleW <= innerMaxW)
+                {
+                    MeasureWrapped(clean, font, fontStyle, fs, spacing, richText, Mathf.Max(minInnerW, singleW + 4f), out int lines, out float h);
+                    if (lines <= 1 && h + verticalChrome <= maxPillH)
+                    {
+                        float pillW = Mathf.Clamp(Mathf.Ceil(singleW + chromeW), minW, maxAllowedW);
+                        float pillH = Mathf.Clamp(Mathf.Ceil(Mathf.Max(singleLineH, h + verticalChrome)), singleLineH, maxPillH);
+                        return new InteractPillLayout
+                        {
+                            Width = pillW,
+                            Height = pillH,
+                            FontSize = fs,
+                            LineCount = 1,
+                            MaxAllowedWidth = maxAllowedW,
+                            FitsWithinTwoLines = true
+                        };
+                    }
+                }
+            }
+
+            // Pass 2: allow up to 2 lines and auto-shrink font size down to InteractMinFontSize (22px).
+            for (int fs = maxFs; fs >= InteractMinFontSize; fs--)
+            {
+                MeasureWrapped(clean, font, fontStyle, fs, spacing, richText, innerMaxW, out int linesAtMax, out float hAtMax);
+                if (linesAtMax <= InteractMaxLines && hAtMax + verticalChrome <= maxPillH)
+                {
+                    // Tighten width so a 2-line pill hugs its wrapped lines symmetrically without wasted empty margins.
+                    float lo = minInnerW;
+                    float hi = innerMaxW;
+                    float bestInnerW = innerMaxW;
+                    float bestH = hAtMax;
+                    int bestLines = linesAtMax;
+                    for (int iter = 0; iter < 7; iter++)
+                    {
+                        float mid = 0.5f * (lo + hi);
+                        MeasureWrapped(clean, font, fontStyle, fs, spacing, richText, mid, out int midLines, out float midH);
+                        if (midLines <= linesAtMax && midH + verticalChrome <= maxPillH)
+                        {
+                            bestInnerW = mid;
+                            bestH = midH;
+                            bestLines = midLines;
+                            hi = mid;
+                        }
+                        else
+                        {
+                            lo = mid;
+                        }
+                    }
+
+                    float pillW = Mathf.Clamp(Mathf.Ceil(bestInnerW + chromeW + 4f), minW, maxAllowedW);
+                    float pillH = Mathf.Clamp(Mathf.Ceil(Mathf.Max(singleLineH, bestH + verticalChrome)), singleLineH, maxPillH);
+                    return new InteractPillLayout
+                    {
+                        Width = pillW,
+                        Height = pillH,
+                        FontSize = fs,
+                        LineCount = bestLines,
+                        MaxAllowedWidth = maxAllowedW,
+                        FitsWithinTwoLines = true
+                    };
+                }
+            }
+
+            // Pass 3: extreme fallback — clamp at min font size (22px) and max safe width/height (Text truncates cleanly).
+            MeasureWrapped(clean, font, fontStyle, InteractMinFontSize, spacing, richText, innerMaxW, out int fallbackLines, out _);
+            return new InteractPillLayout
+            {
+                Width = maxAllowedW,
+                Height = maxPillH,
+                FontSize = InteractMinFontSize,
+                LineCount = fallbackLines,
+                MaxAllowedWidth = maxAllowedW,
+                FitsWithinTwoLines = fallbackLines <= InteractMaxLines
+            };
+        }
+
+        public static MissionBoxLayout ComputeMissionBoxLayout(
+            string titleText,
+            string objectiveText,
+            bool objectiveActive,
+            string jobText,
+            bool jobActive,
+            bool cancelButtonVisible,
+            Font bodyFont,
+            FontStyle bodyFontStyle,
+            float safeAreaWidth,
+            bool tablet,
+            bool richText = false)
+        {
+            float safeW = safeAreaWidth > 320f ? safeAreaWidth : 1459f;
+            float maxSafeRight = (safeW * 0.5f) - 108f;
+            const float missionLeft = 182f;
+            float boxW = Mathf.Clamp(maxSafeRight - missionLeft, 296f, tablet ? 460f : 440f);
+            float baseH = tablet ? 108f : 104f;
+            const float maxH = 160f;
+
+            float titleW = Mathf.Max(140f, boxW - 32f);
+            float rightReserve = cancelButtonVisible ? 124f : 16f;
+            float bodyW = Mathf.Max(140f, boxW - 16f - rightReserve);
+
+            float cursorY = 44f; // below MissionTitle (y=-8, h=32) + 4px gap
+            float objY = -cursorY;
+            float objH = 0f;
+            int objFs = 16;
+            int objLines = 0;
+            bool fits = true;
+
+            if (objectiveActive && !string.IsNullOrEmpty(objectiveText))
+            {
+                float maxObjH = jobActive ? 54f : 100f;
+                int maxObjLines = jobActive ? 2 : 5;
+                bool objFit = false;
+                for (int fs = 16; fs >= 12; fs--)
+                {
+                    MeasureWrapped(objectiveText, bodyFont, bodyFontStyle, fs, 1.0f, richText, bodyW, out int lines, out float h);
+                    objFs = fs;
+                    objLines = lines;
+                    objH = Mathf.Ceil(Mathf.Max(34f, h + 6f));
+                    if (lines <= maxObjLines && objH <= maxObjH)
+                    {
+                        objFit = true;
+                        break;
+                    }
+                }
+                if (!objFit)
+                {
+                    fits = false;
+                    objH = Mathf.Min(objH, maxObjH);
+                }
+                cursorY += objH + 4f;
+            }
+
+            float jobY = -cursorY;
+            float jobH = 0f;
+            int jobFs = 15;
+            int jobLines = 0;
+
+            if (jobActive && !string.IsNullOrEmpty(jobText))
+            {
+                float maxJobH = objectiveActive ? 44f : 96f;
+                int maxJobLines = objectiveActive ? 2 : 4;
+                bool jobFit = false;
+                for (int fs = 15; fs >= 12; fs--)
+                {
+                    MeasureWrapped(jobText, bodyFont, bodyFontStyle, fs, 1.0f, richText, bodyW, out int lines, out float h);
+                    jobFs = fs;
+                    jobLines = lines;
+                    jobH = Mathf.Ceil(Mathf.Max(objectiveActive ? 24f : 44f, h + 6f));
+                    if (lines <= maxJobLines && jobH <= maxJobH)
+                    {
+                        jobFit = true;
+                        break;
+                    }
+                }
+                if (!jobFit)
+                {
+                    fits = false;
+                    jobH = Mathf.Min(jobH, maxJobH);
+                }
+                cursorY += jobH + 4f;
+            }
+
+            float minBottom = cancelButtonVisible ? 104f : baseH;
+            float boxH = Mathf.Clamp(Mathf.Max(minBottom, cursorY + 8f), baseH, maxH);
+            if (cursorY + 8f > maxH + 0.5f) fits = false;
+
+            return new MissionBoxLayout
+            {
+                Width = boxW,
+                Height = boxH,
+                TitleWidth = titleW,
+                BodyWidth = bodyW,
+                ObjectiveY = objY,
+                ObjectiveHeight = objH > 0f ? objH : 48f,
+                ObjectiveFontSize = objFs,
+                ObjectiveLineCount = objLines,
+                JobY = jobY,
+                JobHeight = jobH > 0f ? jobH : 24f,
+                JobFontSize = jobFs,
+                JobLineCount = jobLines,
+                FitsWithoutOverflow = fits
+            };
+        }
+
+        private static float MeasureSingleLineWidth(
+            string text,
+            Font font,
+            FontStyle style,
+            int fontSize,
+            float lineSpacing,
+            bool richText)
+        {
+            if (string.IsNullOrEmpty(text)) return 0f;
+            if (font != null)
+            {
+                TextGenerationSettings s = new TextGenerationSettings
+                {
+                    font = font,
+                    fontSize = fontSize,
+                    fontStyle = style,
+                    scaleFactor = 1f,
+                    lineSpacing = lineSpacing,
+                    richText = richText,
+                    resizeTextForBestFit = false,
+                    horizontalOverflow = HorizontalWrapMode.Overflow,
+                    verticalOverflow = VerticalWrapMode.Overflow,
+                    textAnchor = TextAnchor.MiddleCenter,
+                    alignByGeometry = false,
+                    updateBounds = false,
+                    generationExtents = new Vector2(4096f, 256f),
+                    pivot = new Vector2(0.5f, 0.5f)
+                };
+                float w = SharedTextGenerator.GetPreferredWidth(text, s);
+                if (w > 0.5f) return w;
+            }
+
+            return EstimateStringWidth(text, fontSize, style);
+        }
+
+        private static void MeasureWrapped(
+            string text,
+            Font font,
+            FontStyle style,
+            int fontSize,
+            float lineSpacing,
+            bool richText,
+            float maxWidth,
+            out int lineCount,
+            out float preferredHeight)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                lineCount = 1;
+                preferredHeight = fontSize * 1.25f;
+                return;
+            }
+
+            if (font != null)
+            {
+                TextGenerationSettings s = new TextGenerationSettings
+                {
+                    font = font,
+                    fontSize = fontSize,
+                    fontStyle = style,
+                    scaleFactor = 1f,
+                    lineSpacing = lineSpacing,
+                    richText = richText,
+                    resizeTextForBestFit = false,
+                    horizontalOverflow = HorizontalWrapMode.Wrap,
+                    verticalOverflow = VerticalWrapMode.Overflow,
+                    textAnchor = TextAnchor.MiddleCenter,
+                    alignByGeometry = false,
+                    updateBounds = false,
+                    generationExtents = new Vector2(Mathf.Max(20f, maxWidth), 2048f),
+                    pivot = new Vector2(0.5f, 0.5f)
+                };
+                float singleW = MeasureSingleLineWidth(text, font, style, fontSize, lineSpacing, richText);
+                if (singleW > 0.5f && SharedTextGenerator.Populate(text, s) && SharedTextGenerator.lineCount > 0)
+                {
+                    lineCount = SharedTextGenerator.lineCount;
+                    float prefH = SharedTextGenerator.GetPreferredHeight(text, s);
+                    preferredHeight = prefH > 0.5f ? prefH : lineCount * fontSize * 1.30f * lineSpacing;
+                    return;
+                }
+            }
+
+            EstimateWrappedLayout(text, fontSize, style, lineSpacing, maxWidth, out lineCount, out preferredHeight);
+        }
+
+        private static float EstimateStringWidth(string text, int fontSize, FontStyle style)
+        {
+            float boldFactor = (style == FontStyle.Bold || style == FontStyle.BoldAndItalic) ? 1.05f : 1.0f;
+            float sum = 0f;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (char.IsSurrogate(c)) { sum += fontSize * 0.55f; continue; }
+                if (c == ' ') sum += fontSize * 0.28f;
+                else if (c == 'i' || c == 'ı' || c == 'l' || c == 'I' || c == 'İ' || c == '.' || c == ',' || c == ':' || c == ';' || c == '!' || c == '|' || c == '·' || c == '\'' || c == '(' || c == ')')
+                    sum += fontSize * 0.30f;
+                else if (c == 'm' || c == 'w' || c == 'M' || c == 'W' || c == '₺' || c == '&' || c == '%')
+                    sum += fontSize * 0.78f;
+                else if (char.IsUpper(c))
+                    sum += fontSize * 0.62f;
+                else
+                    sum += fontSize * 0.52f;
+            }
+            return sum * boldFactor;
+        }
+
+        private static void EstimateWrappedLayout(
+            string text,
+            int fontSize,
+            FontStyle style,
+            float lineSpacing,
+            float maxWidth,
+            out int lineCount,
+            out float preferredHeight)
+        {
+            float spaceW = fontSize * 0.28f;
+            float curW = 0f;
+            int lines = 1;
+            int i = 0;
+            int n = text.Length;
+
+            while (i < n)
+            {
+                if (text[i] == '\n')
+                {
+                    lines++;
+                    curW = 0f;
+                    i++;
+                    continue;
+                }
+
+                while (i < n && text[i] == ' ') i++;
+                if (i >= n) break;
+
+                int start = i;
+                while (i < n && text[i] != ' ' && text[i] != '\n') i++;
+                string word = text.Substring(start, i - start);
+                float wordW = EstimateStringWidth(word, fontSize, style);
+
+                if (curW > 0f && curW + spaceW + wordW > maxWidth)
+                {
+                    lines++;
+                    curW = wordW;
+                }
+                else
+                {
+                    curW = curW > 0f ? curW + spaceW + wordW : wordW;
+                }
+
+                while (curW > maxWidth && maxWidth > 1f)
+                {
+                    curW -= maxWidth;
+                    lines++;
+                }
+            }
+
+            lineCount = Mathf.Max(1, lines);
+            preferredHeight = lineCount * fontSize * 1.30f * lineSpacing;
         }
 
         private void FitInteractPillWidth()
         {
             if (_interactRect == null || interactButtonLabel == null) return;
             string clean = StripKeyboardPrefix(interactButtonLabel.text);
-            if (interactButtonLabel.text != clean) interactButtonLabel.text = clean;
-            float textW = interactButtonLabel.preferredWidth;
-            if (textW < 24f) textW = clean.Length * 10.5f;
+            if (!string.Equals(interactButtonLabel.text, clean, System.StringComparison.Ordinal))
+            {
+                interactButtonLabel.text = clean;
+            }
+
+            RectTransform lrt = interactButtonLabel.rectTransform;
+            float horizontalChrome = 62f;
+            if (lrt != null)
+            {
+                // Keep clean vertical padding inside the pill border; preserve leading-icon left inset.
+                lrt.offsetMin = new Vector2(lrt.offsetMin.x, 5f);
+                lrt.offsetMax = new Vector2(lrt.offsetMax.x, -5f);
+                float insetW = Mathf.Max(0f, lrt.offsetMin.x) + Mathf.Max(0f, -lrt.offsetMax.x);
+                horizontalChrome = Mathf.Max(58f, insetW + 6f);
+            }
+
             bool tablet = ResponsiveTabletLayout.IsTabletLayoutActive;
-            float desiredW = Mathf.Clamp(textW + (tablet ? 90f : 68f), 162f, tablet ? 336f : 316f);
-            float pillH = tablet ? 64f : 54f;
-            _interactRect.sizeDelta = new Vector2(desiredW, pillH);
+            bool driving = PlayerModeController.Instance != null &&
+                           PlayerModeController.Instance.CurrentMode == ControlMode.Driving;
+            float safeW = ResponsiveTabletLayout.EffectiveSafeWidth;
+
+            InteractPillLayout layout = ComputeInteractPillLayout(
+                clean,
+                interactButtonLabel.font,
+                interactButtonLabel.fontStyle,
+                1.0f,
+                safeW,
+                tablet,
+                driving,
+                horizontalChrome: horizontalChrome,
+                richText: interactButtonLabel.supportRichText);
+
+            interactButtonLabel.resizeTextForBestFit = false;
+            interactButtonLabel.fontSize = layout.FontSize;
+            interactButtonLabel.lineSpacing = 1.0f;
+            interactButtonLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            interactButtonLabel.verticalOverflow = VerticalWrapMode.Truncate;
+            _interactRect.sizeDelta = new Vector2(layout.Width, layout.Height);
+        }
+
+        private void FitMissionBoxLayout()
+        {
+            if (objectiveCardCanvasGroup == null) return;
+            RectTransform boxRt = objectiveCardCanvasGroup.transform as RectTransform;
+            if (boxRt == null) return;
+
+            bool tablet = ResponsiveTabletLayout.IsTabletLayoutActive;
+            float safeW = ResponsiveTabletLayout.EffectiveSafeWidth;
+            bool objActive = missionObjectiveText != null && missionObjectiveText.gameObject.activeSelf;
+            bool jobActive = jobObjectiveText != null && jobObjectiveText.gameObject.activeSelf;
+            bool cancelVisible = cancelJobButton != null && cancelJobButton.gameObject.activeSelf;
+
+            Font bodyFont = missionObjectiveText != null ? missionObjectiveText.font : (jobObjectiveText != null ? jobObjectiveText.font : null);
+            FontStyle bodyStyle = missionObjectiveText != null ? missionObjectiveText.fontStyle : FontStyle.Normal;
+            bool richText = missionObjectiveText != null && missionObjectiveText.supportRichText;
+
+            MissionBoxLayout layout = ComputeMissionBoxLayout(
+                missionTitleText != null ? missionTitleText.text : string.Empty,
+                missionObjectiveText != null ? missionObjectiveText.text : string.Empty,
+                objActive,
+                jobObjectiveText != null ? jobObjectiveText.text : string.Empty,
+                jobActive,
+                cancelVisible,
+                bodyFont,
+                bodyStyle,
+                safeW,
+                tablet,
+                richText);
+
+            boxRt.sizeDelta = new Vector2(layout.Width, layout.Height);
+
+            if (missionTitleText != null)
+            {
+                RectTransform titleRt = missionTitleText.rectTransform;
+                titleRt.anchoredPosition = new Vector2(16f, -8f);
+                titleRt.sizeDelta = new Vector2(layout.TitleWidth, 34f);
+                missionTitleText.resizeTextForBestFit = true;
+                missionTitleText.resizeTextMinSize = 14;
+                missionTitleText.resizeTextMaxSize = 19;
+                missionTitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                missionTitleText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+
+            if (missionObjectiveText != null && objActive)
+            {
+                RectTransform objRt = missionObjectiveText.rectTransform;
+                objRt.anchoredPosition = new Vector2(16f, layout.ObjectiveY);
+                objRt.sizeDelta = new Vector2(layout.BodyWidth, layout.ObjectiveHeight);
+                missionObjectiveText.resizeTextForBestFit = false;
+                missionObjectiveText.fontSize = layout.ObjectiveFontSize;
+                missionObjectiveText.lineSpacing = 1.0f;
+                missionObjectiveText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                missionObjectiveText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+
+            if (jobObjectiveText != null && jobActive)
+            {
+                RectTransform jobRt = jobObjectiveText.rectTransform;
+                jobRt.anchoredPosition = new Vector2(16f, layout.JobY);
+                jobRt.sizeDelta = new Vector2(layout.BodyWidth, layout.JobHeight);
+                jobObjectiveText.resizeTextForBestFit = false;
+                jobObjectiveText.fontSize = layout.JobFontSize;
+                jobObjectiveText.lineSpacing = 1.0f;
+                jobObjectiveText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                jobObjectiveText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
         }
 
         private void UpdateInteractPromptLabel(InteractableTrigger trigger)
@@ -2117,6 +2668,7 @@ namespace OurWorld.UI
                     if (missionTitleText != null) missionTitleText.text = en ? "Free Roam · 🎯 Missions" : "Serbest Dolaşım · 🎯 Görevler";
                     if (missionObjectiveText != null) missionObjectiveText.text = en ? "Tap to choose from 38 missions" : "38 görevden seçmek için buraya dokun";
                 }
+                RefreshMissionBoxLayout();
                 return;
             }
 
@@ -2152,6 +2704,8 @@ namespace OurWorld.UI
                     missionObjectiveText.text = rawObj;
                 }
             }
+
+            RefreshMissionBoxLayout();
         }
 
         private void HandleDialogueLineShown(string speaker, string body)

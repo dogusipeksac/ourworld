@@ -206,7 +206,7 @@ namespace OurWorld.World
 
             // Traditional Turkish striped shopfront awnings along south & north shopfronts
             AddShopAwning(iron, foliage, new Vector3( 25.0f, 2.95f, -6.2f), 5.2f, 1.45f, facingNorth: true,  new Color(0.84f, 0.18f, 0.16f));
-            AddShopAwning(iron, foliage, new Vector3( -8.5f, 2.95f, -6.2f), 4.8f, 1.45f, facingNorth: true,  new Color(0.12f, 0.56f, 0.62f));
+            AddShopAwning(iron, foliage, new Vector3( -8.9f, 2.95f, -6.2f), 4.2f, 1.45f, facingNorth: true,  new Color(0.12f, 0.56f, 0.62f));
             AddShopAwning(iron, foliage, new Vector3( 16.0f, 2.95f,  6.2f), 4.8f, 1.45f, facingNorth: false, new Color(0.18f, 0.48f, 0.28f));
 
             FinishZone(root, timber, stone, iron, foliage);

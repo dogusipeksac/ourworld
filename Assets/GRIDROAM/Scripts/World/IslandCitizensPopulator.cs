@@ -1510,12 +1510,13 @@ namespace OurWorld.World
                 float frac = Mathf.Clamp01(c.SidestepTimer / Mathf.Max(0.1f, c.SidestepDuration));
                 float spd = c.SidestepPeakSpeed * Mathf.Sin(frac * Mathf.PI);
                 Vector3 stepDir = c.SidestepDir;
-                NpcSmartNavigation.MoveActorSafely(tr, c.Rb, stepDir * (spd * dt), ref stepDir, false, c.IsChild ? 0.24f : 0.30f);
-                if (stepDir.sqrMagnitude > 0.01f)
+                bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, stepDir * (spd * dt), ref stepDir, false, c.IsChild ? 0.24f : 0.30f);
+                if (moved && stepDir.sqrMagnitude > 0.01f)
                 {
                     tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(stepDir, Vector3.up), 1f - Mathf.Exp(-10f * dt));
                 }
-                c.Humanoid?.SetLocomotion(spd, true, 0f, stepDir);
+                if (!moved) NpcPathPlanner.ResetMotion(tr);
+                c.Humanoid?.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(tr, spd, dt) : 0f, true, 0f, stepDir);
                 return;
             }
 
@@ -1525,9 +1526,17 @@ namespace OurWorld.World
                 c.FleeTimer -= dt;
                 float fleeSpeed = c.IsChild ? 3.55f : 3.95f;
                 Vector3 dir = NpcSmartNavigation.ComputeSmartSteering(tr, c.FleeDir, 2.0f, c.IsChild ? 0.24f : 0.30f, avoidPlayer: false);
-                NpcSmartNavigation.MoveActorSafely(tr, c.Rb, dir * (fleeSpeed * dt), ref c.FleeDir, true, c.IsChild ? 0.24f : 0.30f);
-                tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-11f * dt));
-                c.Humanoid?.SetLocomotion(fleeSpeed, true, 0f, dir);
+                bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, dir * (fleeSpeed * dt), ref c.FleeDir, true, c.IsChild ? 0.24f : 0.30f);
+                if (moved)
+                {
+                    tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-11f * dt));
+                    c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, fleeSpeed, dt), true, 0f, dir);
+                }
+                else
+                {
+                    NpcPathPlanner.ResetMotion(tr);
+                    c.Humanoid?.SetLocomotion(0f, true, 0f);
+                }
                 return;
             }
 
@@ -1548,6 +1557,7 @@ namespace OurWorld.World
             if (c.PauseTimer > 0f)
             {
                 c.PauseTimer -= dt;
+                NpcPathPlanner.ResetMotion(tr);
                 c.Humanoid?.SetLocomotion(0f, true, 0f);
                 if (c.Archetype == CitizenArchetype.Sweeper && c.Humanoid != null && distSq < 30f * 30f)
                 {
@@ -1591,6 +1601,7 @@ namespace OurWorld.World
             NpcWay way = NpcPathPlanner.Steer(tr, goalPos, out Vector3 steerDir);
             if (way != NpcWay.Go)
             {
+                NpcPathPlanner.ResetMotion(tr);
                 c.Humanoid?.SetLocomotion(0f, true, 0f);
                 if (way == NpcWay.Blocked && c.Archetype != CitizenArchetype.ChildWithParent && !c.RainShieldActive && c.Route != null && c.Route.Length > 1)
                 {
@@ -1611,11 +1622,18 @@ namespace OurWorld.World
             }
 
             Vector3 persistent = desiredDir;
-            NpcSmartNavigation.MoveActorSafely(
+            bool advanced = NpcSmartNavigation.MoveActorSafely(
                 tr, c.Rb, steerDir * (targetSpeed * dt), ref persistent, false,
                 bodyRadius: c.IsChild ? 0.23f : 0.30f,
                 lowHeight: c.IsChild ? 0.32f : 0.44f,
                 highHeight: c.IsChild ? 0.78f : 1.05f);
+
+            if (!advanced)
+            {
+                NpcPathPlanner.ResetMotion(tr);
+                c.Humanoid?.SetLocomotion(0f, true, 0f);
+                return;
+            }
 
             // Ground height alignment (critical for elevated hills like Turgut Reis / Aydos Castle!)
             float gY = SampleGroundY(tr.position,tr);
@@ -1826,8 +1844,9 @@ namespace OurWorld.World
                 float chaseSpd = c.IsAuthority ? 4.25f : 3.75f;
                 Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(c.Root.transform, dir, 1.8f, 0.30f, avoidPlayer: false);
                 Vector3 persistent = steer;
-                NpcSmartNavigation.MoveActorSafely(c.Root.transform, c.Rb, steer * (chaseSpd * dt), ref persistent, false, 0.30f);
-                c.Humanoid?.SetLocomotion(chaseSpd, true, 0f, steer);
+                bool chaseMoved = NpcSmartNavigation.MoveActorSafely(c.Root.transform, c.Rb, steer * (chaseSpd * dt), ref persistent, false, 0.30f);
+                if (!chaseMoved) NpcPathPlanner.ResetMotion(c.Root.transform);
+                c.Humanoid?.SetLocomotion(chaseMoved ? NpcPathPlanner.ShownSpeed(c.Root.transform, chaseSpd, dt) : 0f, true, 0f, steer);
             }
             else
             {

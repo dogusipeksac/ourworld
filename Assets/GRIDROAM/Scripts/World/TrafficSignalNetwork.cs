@@ -151,6 +151,7 @@ namespace OurWorld.World
 
         public IReadOnlyList<TrafficCrosswalkZone> Crosswalks => _crosswalks;
         public IReadOnlyList<TrafficStopLine> AllStopLines => _allStopLines;
+        public IReadOnlyList<CrosswalkCitizenActor> CrosswalkCitizens => _crosswalkCitizens;
 
         private Material _poleMetalMat;
         private Material _housingBlackMat;
@@ -451,10 +452,10 @@ namespace OurWorld.World
             // 9. Abdülkadir Udeh Cd. × Petrol Yolu Cd. (X=+99, Z=-79.5)
             BuildFourWayIntersection("Int_AbdulkadirUdeh_PetrolYolu", new Vector3(99.0f, 0.025f, -79.5f), 4.0f, 4.0f, baseOffset: 8f);
 
-            // 10. Istanbul Anadolu Sahil Yolu (Kadıköy <-> Üsküdar coastal crosswalk, X=-530, Z=+100)
+            // 10. Istanbul Anadolu Sahil Yolu (Kadıköy <-> Üsküdar coastal crosswalk, X=-530, Z=+56 — clear of StuntRamp_10 at Z=+110 and General Asım Gündüz Cd. at Z=+86)
             BuildMidBlockCrossing(
                 "Istanbul_AnadoluSahil_Crossing",
-                new Vector3(-530.0f, 0.055f, 100.0f),
+                new Vector3(-530.0f, 0.055f, 56.0f),
                 roadAxis: Vector3.forward,
                 halfRoadWidth: 5.5f,
                 phaseOffset: 1.5f,

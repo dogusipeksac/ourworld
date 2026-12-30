@@ -203,7 +203,8 @@ namespace OurWorld.World
                 if (IsOnAsphaltRoad(hit.point, hit.collider) || IsInOrNearWater(hit.point, hit.collider)) continue;
 
                 site = hit.point;
-                Collider[] blockers = Physics.OverlapBox(site + Vector3.up * 1.05f, new Vector3(1.1f, 0.85f, 0.85f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                // Keep >= 1.0 m walkable clearance around the entire cart + side table footprint so no narrow trap pocket forms beside poles, bollards, planters or walls.
+                Collider[] blockers = Physics.OverlapBox(site + Vector3.up * 0.95f, new Vector3(2.15f, 0.80f, 1.25f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
                 bool blocked = false;
                 for (int b = 0; b < blockers.Length; b++)
                 {
@@ -334,8 +335,17 @@ namespace OurWorld.World
         private static void AddTrigger(GameObject root, StreetGigKind kind, string tr, string en)
         {
             BoxCollider solid = root.AddComponent<BoxCollider>();
-            solid.center = new Vector3(0f, 0.6f, 0f);
-            solid.size = new Vector3(1.6f, 1.2f, 0.9f);
+            if (kind == StreetGigKind.SimitStand)
+            {
+                // Single unified collider across cart + side table so no narrow <0.6 m gap exists between them.
+                solid.center = new Vector3(0.22f, 0.6f, 0f);
+                solid.size = new Vector3(2.15f, 1.2f, 0.92f);
+            }
+            else
+            {
+                solid.center = new Vector3(0f, 0.6f, 0f);
+                solid.size = new Vector3(1.6f, 1.2f, 0.9f);
+            }
 
             GameObject trigGo = new GameObject("GigTrigger");
             trigGo.transform.SetParent(root.transform, false);
@@ -364,8 +374,8 @@ namespace OurWorld.World
                 Part(t, PrimitiveType.Cube, new Vector3(0f, 1.17f, 0f), new Vector3(1.36f, 0.46f, 0.66f), _glass);
                 Part(t, PrimitiveType.Cube, new Vector3(0f, 1.42f, 0f), new Vector3(1.46f, 0.05f, 0.74f), _red);
             }
-            // Cool Ayran & Çay side table beside the simit cart
-            WorldKit.Place("Street_SimitTable", t, new Vector3(1.05f, 0f, 0.1f));
+            // Cool Ayran & Çay side table tucked flush beside the simit cart (no narrow gap between them)
+            WorldKit.Place("Street_SimitTable", t, new Vector3(0.95f, 0f, 0f));
             Sign(t, new Vector3(0f, 2.25f, 0f), "SİMİT • AYRAN • ÇAY\n<size=40>Tezgaha geç, müşterilere sat!</size>", "SIMIT • AYRAN • TEA\n<size=40>Run the stand, serve customers!</size>", new Color(1f, 0.86f, 0.3f), 0.05f);
             AddTrigger(root, StreetGigKind.SimitStand, "Simit & Ayran tezgahında çalış (₺)", "Work the Simit & Ayran stand (₺)");
 

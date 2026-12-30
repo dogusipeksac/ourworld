@@ -68,13 +68,12 @@ namespace OurWorld.EditorTools
                 if (jobs != null && jobs.HasActiveJob) Note("BUG: job still active after taxi cleanup");
                 if (taxi.Meter.Active) Note("BUG: taxi meter still active after cleanup");
                 if (car != null && car.HasSeatedPassenger) Note("BUG: taxi passenger remains seated after cleanup");
-                // Teleporting directly onto crowded taxi destinations can injure the driver.
-                // Let any recovery/modal finish, then start the next independent shift on foot.
-                if (Mode.IsModalLocked)
-                {
-                    // Clinic recovery uses real-time delays even when game time is accelerated.
-                    for (int i = 0; i < 10 && Mode.IsModalLocked; i++) yield return 1f;
-                }
+                // Teleporting directly onto crowded taxi destinations can injure the driver or trigger wanted/arrest.
+                // Let any recovery/bust modal finish, then clear wanted/prison state before starting the next shift.
+                for (int i = 0; i < 12 && (Mode.IsModalLocked || (PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsBusting)); i++)
+                    yield return 1f;
+                PoliceWantedSystem.Instance?.ClearWantedQuietly();
+                PrisonSystem.Instance?.ReleaseQuietlyForMission(teleportToGate: false);
                 yield return CloseEverything();
                 Time.timeScale = 3f;
                 OurWorld.Player.PlayerNeedsController.Instance?.SetHealth(100f);
@@ -104,6 +103,10 @@ namespace OurWorld.EditorTools
                 dolmus.StopDolmusShift(false);
                 Note($"dolmus gross={dolmus.DolmusShift.Gross} fuel={dolmus.DolmusShift.FuelCost} net={dolmus.DolmusShift.Net} rating={dolmus.DolmusShift.Rating:F2}");
                 if (Mode.IsDriving) Mode.TryExitVehicle();
+                for (int i = 0; i < 12 && (Mode.IsModalLocked || (PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsBusting)); i++)
+                    yield return 1f;
+                PoliceWantedSystem.Instance?.ClearWantedQuietly();
+                PrisonSystem.Instance?.ReleaseQuietlyForMission(teleportToGate: false);
                 yield return CloseEverything();
                 Time.timeScale = 3f;
 
@@ -116,8 +119,9 @@ namespace OurWorld.EditorTools
                 SedanVehicleController customer = null;
                 for (int i = 0; i < 35 && customer == null; i++)
                 {
+                    // Wait until the customer car finishes approaching the valet stand and enters WaitingPark ("PARK").
                     customer = Object.FindObjectsByType<SedanVehicleController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                        .FirstOrDefault(c => c.name.StartsWith("ValetCustomerCar"));
+                        .FirstOrDefault(c => c.name.StartsWith("ValetCustomerCar") && (c.GetComponentInChildren<TextMesh>()?.text.Contains("PARK") == true));
                     if (customer == null) yield return 1f;
                 }
                 if (customer == null) { Note("BUG: valet customer missing"); valet.EndShift(); yield break; }

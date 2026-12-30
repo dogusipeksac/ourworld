@@ -53,6 +53,7 @@ namespace OurWorld.Core
         private AudioClip _bombBeepClip;
         private AudioClip _bombExplosionClip;
         private Coroutine _hitstopRoutine;
+        private float _preHitstopTimeScale = 1f;
         private Material _burstMat;
         private float _lastHornTime = -99f;
 
@@ -177,7 +178,7 @@ namespace OurWorld.Core
                 _hitstopRoutine = null;
                 if (!OurWorld.UI.MainMenuController.IsMenuActive)
                 {
-                    Time.timeScale = 1f;
+                    Time.timeScale = _preHitstopTimeScale > 0.001f ? _preHitstopTimeScale : 1f;
                 }
             }
             if (_burstMat != null) Destroy(_burstMat);
@@ -192,7 +193,7 @@ namespace OurWorld.Core
                 _hitstopRoutine = null;
                 if (!OurWorld.UI.MainMenuController.IsMenuActive)
                 {
-                    Time.timeScale = 1f;
+                    Time.timeScale = _preHitstopTimeScale > 0.001f ? _preHitstopTimeScale : 1f;
                 }
             }
         }
@@ -461,7 +462,14 @@ namespace OurWorld.Core
             if (!inst.isActiveAndEnabled) return;
             // Never clobber an external pause (Time.timeScale == 0)
             if (inst._hitstopRoutine == null && Time.timeScale <= 0.001f) return;
-            if (inst._hitstopRoutine != null) inst.StopCoroutine(inst._hitstopRoutine);
+            if (inst._hitstopRoutine == null)
+            {
+                inst._preHitstopTimeScale = Time.timeScale;
+            }
+            else
+            {
+                inst.StopCoroutine(inst._hitstopRoutine);
+            }
             inst._hitstopRoutine = inst.StartCoroutine(inst.HitstopRoutine(
                 Mathf.Clamp(unscaledSeconds, 0.015f, 0.075f),
                 Mathf.Clamp(slowScale, 0.05f, 0.45f)));
@@ -477,9 +485,9 @@ namespace OurWorld.Core
         {
             Time.timeScale = slowScale;
             yield return new WaitForSecondsRealtime(duration);
-            if (!OurWorld.UI.MainMenuController.IsMenuActive)
+            if (!OurWorld.UI.MainMenuController.IsMenuActive && Time.timeScale > 0.001f)
             {
-                Time.timeScale = 1f;
+                Time.timeScale = _preHitstopTimeScale > 0.001f ? _preHitstopTimeScale : 1f;
             }
             _hitstopRoutine = null;
         }

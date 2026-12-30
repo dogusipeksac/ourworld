@@ -43,6 +43,16 @@ namespace OurWorld.EditorTools
             _context = "rules-verify";
             VerifySwimAndShootingRules();
 
+            // Isolate sport payout checks from unrelated ambient bonuses (landmark discovery / net-worth milestones).
+            LandmarkDiscoverySystem discovery = Object.FindAnyObjectByType<LandmarkDiscoverySystem>();
+            bool discoveryEnabled = discovery != null && discovery.enabled;
+            ProgressionGoalsRunner goals = Object.FindAnyObjectByType<ProgressionGoalsRunner>();
+            bool goalsEnabled = goals != null && goals.enabled;
+            if (discovery != null) discovery.enabled = false;
+            if (goals != null) goals.enabled = false;
+
+            try
+            {
             // 3. Live 50m Swimming Race via public API
             _context = "swim-live";
             LiveSwimRace swim = SwimWorldInstaller.ActiveSwimRace != null
@@ -333,6 +343,12 @@ namespace OurWorld.EditorTools
                     Mode.SetOnFootMode(snapCamera: false);
                     yield return 0.4f;
                 }
+            }
+            }
+            finally
+            {
+                if (discovery != null) discovery.enabled = discoveryEnabled;
+                if (goals != null) goals.enabled = goalsEnabled;
             }
 
             _context = "done";

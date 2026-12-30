@@ -521,6 +521,7 @@ namespace OurWorld.World
         public void DropAnchorAndSwim() => LeaveVessel(toPier: false, intoWater: true);
 
         public void DockToNearestPier() => LeaveVessel(toPier: true, intoWater: false);
+        public void AbandonVesselForTeleport() => LeaveVessel(toPier: false, intoWater: false);
 
         private void LeaveVessel(bool toPier, bool intoWater)
         {

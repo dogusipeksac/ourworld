@@ -68,7 +68,8 @@ namespace OurWorld.World
             ignored = col.GetComponentInParent<PlayerFootController>() != null ||
                       col.GetComponentInParent<TownPedestrian>() != null ||
                       col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                      col.GetComponentInParent<MallShopperColliderBridge>() != null;
+                      col.GetComponentInParent<MallShopperColliderBridge>() != null ||
+                      col.GetComponentInParent<CrosswalkCitizenActor>() != null;
             if (IgnoredActorColliders.Count > 4096) IgnoredActorColliders.Clear();
             IgnoredActorColliders[id] = ignored;
             return ignored;
@@ -227,6 +228,9 @@ namespace OurWorld.World
 
             Vector3 steer = bestDir;
 
+            Vector3 sep = Vector3.zero;
+            Vector3 passRight = Vector3.Cross(Vector3.up, bestDir);
+
             // 2. Polite personal-space separation around the player (with right-hand pass bias!)
             if (avoidPlayer)
             {
@@ -239,10 +243,9 @@ namespace OurWorld.World
                     if (pDistSq > 0.001f && pDistSq < 1.95f * 1.95f)
                     {
                         float pDist = Mathf.Sqrt(pDistSq);
-                        float w = Mathf.InverseLerp(1.95f, 0.58f, pDist) * 1.55f;
+                        float w = Mathf.InverseLerp(1.95f, 0.58f, pDist) * 1.25f;
                         Vector3 awayNorm = awayPlayer / pDist;
-                        Vector3 passRight = Vector3.Cross(Vector3.up, bestDir);
-                        steer += (awayNorm + passRight * 0.35f) * w;
+                        sep += (awayNorm + passRight * 0.45f) * w;
                     }
                 }
             }
@@ -262,11 +265,46 @@ namespace OurWorld.World
                     if (dSq > 0.001f && dSq < 1.38f * 1.38f)
                     {
                         float d = Mathf.Sqrt(dSq);
-                        float w = Mathf.InverseLerp(1.38f, 0.48f, d) * 1.30f;
-                        Vector3 rightStep = Vector3.Cross(Vector3.up, bestDir) * 0.32f;
-                        steer += ((away / d) + rightStep) * w;
+                        float w = Mathf.InverseLerp(1.38f, 0.48f, d) * 0.95f;
+                        sep += ((away / d) + passRight * 0.42f) * w;
                     }
                 }
+
+                TrafficSignalNetwork signalNet = TrafficSignalNetwork.Instance;
+                if (signalNet != null)
+                {
+                    IReadOnlyList<CrosswalkCitizenActor> crosswalkCitizens = signalNet.CrosswalkCitizens;
+                    for (int i = 0; i < crosswalkCitizens.Count; i++)
+                    {
+                        CrosswalkCitizenActor other = crosswalkCitizens[i];
+                        if (other == null || !other.gameObject.activeInHierarchy || other.transform == self) continue;
+                        Vector3 away = pos - other.transform.position;
+                        if (Mathf.Abs(away.y) > 1.8f) continue;
+                        away.y = 0f;
+                        float dSq = away.sqrMagnitude;
+                        if (dSq > 0.001f && dSq < 1.38f * 1.38f)
+                        {
+                            float d = Mathf.Sqrt(dSq);
+                            float w = Mathf.InverseLerp(1.38f, 0.48f, d) * 0.95f;
+                            sep += ((away / d) + passRight * 0.45f) * w;
+                        }
+                    }
+                }
+            }
+
+            // Never let separation reverse an NPC backwards against bestDir: redirect head-on push laterally
+            // so walkers curve cleanly around stationary neighbors instead of oscillating back and forth.
+            if (sep.sqrMagnitude > 0.0001f)
+            {
+                float backDot = Vector3.Dot(sep, bestDir);
+                if (backDot < -0.55f)
+                {
+                    float excess = -0.55f - backDot;
+                    sep += bestDir * excess;
+                    float sideSign = Vector3.Dot(sep, passRight) >= -0.05f ? 1f : -1f;
+                    sep += passRight * (sideSign * excess * 0.85f);
+                }
+                steer += sep;
             }
 
             steer.y = 0f;
@@ -283,8 +321,8 @@ namespace OurWorld.World
             float worst = 1f;
             float r = Mathf.Clamp(bodyRadius * 0.90f, 0.16f, 0.34f);
 
-            // Single mid-body sphere (Y=0.68 +- 0.27m -> 0.41..0.95m) catches both low planters/bumpers and walls/trunks
-            Vector3 origin = basePos + Vector3.up * 0.68f;
+            // Mid-low body sphere (Y=0.56 +- 0.27m -> 0.29..0.83m) catches low planters/benches and walls while clearing curbs
+            Vector3 origin = basePos + Vector3.up * 0.56f;
             int count = Physics.SphereCastNonAlloc(origin, r, dir, SweepHits, probeDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -329,10 +367,28 @@ namespace OurWorld.World
                 {
                     self.rotation = Quaternion.Slerp(self.rotation, Quaternion.LookRotation(faceAcross, Vector3.up), 0.16f);
                 }
+                NpcPathPlanner.NotifyWaiting(self);
                 return false;
             }
 
-            float checkDist = dist + bodyRadius + 0.14f;
+            // Never walk into a moving or maneuvering vehicle (including slow parking maneuvers):
+            // yield outside its swept corridor, or sidestep laterally if caught inside it.
+            if (TryAvoidManeuveringVehicle(self, dir, out Vector3 evadeDir))
+            {
+                if (evadeDir.sqrMagnitude < 0.001f)
+                {
+                    NpcPathPlanner.NotifyWaiting(self);
+                    return false;
+                }
+                if (Vector3.Dot(dir, evadeDir) < 0.35f)
+                {
+                    dir = evadeDir;
+                    displacement = evadeDir * dist;
+                }
+            }
+
+            // SphereCast already reaches bodyRadius ahead of origin, so maxDistance only needs step + clearance skin.
+            float checkDist = dist + 0.10f;
 
             bool blocked = FindClosestBlockingHit(self, dir, checkDist, bodyRadius, lowHeight, highHeight, out RaycastHit closest);
 
@@ -366,7 +422,7 @@ namespace OurWorld.World
                         slideDir.Normalize();
                     }
 
-                    bool slideBlocked = FindClosestBlockingHit(self, slideDir, dist + bodyRadius + 0.08f, bodyRadius * 0.9f, lowHeight, highHeight, out _);
+                    bool slideBlocked = FindClosestBlockingHit(self, slideDir, dist + 0.08f, bodyRadius * 0.9f, lowHeight, highHeight, out _);
                     if (!slideBlocked)
                     {
                         finalMove = slideDir * (dist * 0.92f);
@@ -377,7 +433,7 @@ namespace OurWorld.World
                     {
                         // Try opposite tangent before backing out of a tight corner
                         Vector3 altSlide = -slideDir;
-                        bool altBlocked = FindClosestBlockingHit(self, altSlide, dist + bodyRadius + 0.08f, bodyRadius * 0.9f, lowHeight, highHeight, out _);
+                        bool altBlocked = FindClosestBlockingHit(self, altSlide, dist + 0.08f, bodyRadius * 0.9f, lowHeight, highHeight, out _);
                         if (!altBlocked)
                         {
                             finalMove = altSlide * (dist * 0.85f);
@@ -386,9 +442,10 @@ namespace OurWorld.World
                         }
                         else
                         {
-                            // Cornered: gently push away from wall normal so actor never gets pinned
-                            finalMove = flatNormal * (dist * 0.55f);
-                            slid = true;
+                            // Cornered: only nudge out if physically overlapping, and report blocked so the walker stops
+                            // marching in place and lets the path planner reroute instead of oscillating against the corner.
+                            finalMove = closest.distance <= 0.01f ? flatNormal * Mathf.Min(dist * 0.35f, 0.04f) : Vector3.zero;
+                            slid = false;
                             if (steerPersistentDir) persistentDir = flatNormal;
                         }
                     }
@@ -424,7 +481,7 @@ namespace OurWorld.World
             float bestDist = float.MaxValue;
             bool blocked = false;
 
-            int passes = highY > lowY + 0.72f ? 2 : 1;
+            int passes = highY > lowY + 0.45f ? 2 : 1;
             for (int p = 0; p < passes; p++)
             {
                 float cy = passes == 1 ? (lowY + highY) * 0.5f : (p == 0 ? lowY : highY);
@@ -455,6 +512,99 @@ namespace OurWorld.World
         }
 
         /// <summary>
+        /// Keeps pedestrians from walking into a moving or maneuvering vehicle (including slow parking maneuvers).
+        /// Returns true when a nearby vehicle takes priority: a non-zero <paramref name="evadeDir"/> means step
+        /// laterally out of its swept corridor; Vector3.zero means stop and wait outside the corridor.
+        /// </summary>
+        public static bool TryAvoidManeuveringVehicle(Transform self, Vector3 intendedDir, out Vector3 evadeDir)
+        {
+            evadeDir = Vector3.zero;
+            if (self == null) return false;
+
+            Vector3 pos = self.position;
+            intendedDir.y = 0f;
+            if (intendedDir.sqrMagnitude > 0.0001f) intendedDir.Normalize();
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode != null && mode.CurrentVehicle != null)
+            {
+                SedanVehicleController car = mode.CurrentVehicle;
+                bool active = mode.IsDriving || car.ExternallyDriven || car.SpeedKmh > 0.45f || Mathf.Abs(car.ForwardSpeedMs) > 0.12f || car.IsReversing;
+                if (active && EvaluateManeuveringEnvelope(pos, intendedDir, car.transform.position, car.transform.forward, car.ForwardSpeedMs, car.SpeedKmh, car.ExternallyDriven || car.IsReversing, out evadeDir))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool EvaluateManeuveringEnvelope(
+            Vector3 pedPos,
+            Vector3 intendedDir,
+            Vector3 carPos,
+            Vector3 carFwd,
+            float signedSpeedMs,
+            float speedKmh,
+            bool forcedManeuver,
+            out Vector3 evadeDir)
+        {
+            evadeDir = Vector3.zero;
+            if (Mathf.Abs(pedPos.y - carPos.y) > 2.5f) return false;
+
+            Vector3 rel = pedPos - carPos;
+            rel.y = 0f;
+            if (rel.sqrMagnitude > 11f * 11f) return false;
+
+            // Parking speeds only: faster cars are DetectApproachingVehicle's business, and people can still be hit.
+            if (speedKmh > 9f) return false;
+            bool moving = forcedManeuver || speedKmh > 0.45f || Mathf.Abs(signedSpeedMs) > 0.12f;
+            if (!moving) return false;
+
+            carFwd.y = 0f;
+            if (carFwd.sqrMagnitude < 0.0001f) carFwd = Vector3.forward;
+            else carFwd.Normalize();
+            Vector3 carRight = Vector3.Cross(Vector3.up, carFwd).normalized;
+
+            float lx = Vector3.Dot(rel, carRight);
+            float lz = Vector3.Dot(rel, carFwd);
+
+            const float halfW = 1.05f;
+            const float halfL = 2.45f;
+            float moveSign = signedSpeedMs < -0.05f ? -1f : 1f;
+            float lead = 2.4f + Mathf.Clamp(speedKmh * 0.16f, 0f, 5.5f);
+            float tail = forcedManeuver ? 2.0f : 1.15f;
+            float zMin = moveSign > 0f ? -(halfL + tail) : -(halfL + lead);
+            float zMax = moveSign > 0f ? (halfL + lead) : (halfL + tail);
+
+            // Inside the vehicle's swept corridor: actively step aside laterally to clear the lane.
+            if (Mathf.Abs(lx) < halfW + 1.05f && lz >= zMin && lz <= zMax)
+            {
+                float sideSign = Mathf.Abs(lx) > 0.12f
+                    ? Mathf.Sign(lx)
+                    : (intendedDir.sqrMagnitude > 0.01f && Vector3.Dot(intendedDir, carRight) < 0f ? -1f : 1f);
+                evadeDir = carRight * sideSign;
+                return true;
+            }
+
+            // Outside the corridor, check if the intended walk direction enters the vehicle's safety envelope.
+            if (intendedDir.sqrMagnitude > 0.01f)
+            {
+                Vector3 nextRel = rel + intendedDir * 1.15f;
+                float nlx = Vector3.Dot(nextRel, carRight);
+                float nlz = Vector3.Dot(nextRel, carFwd);
+                bool entersBox = Mathf.Abs(nlx) < halfW + 1.15f && nlz >= zMin - 0.5f && nlz <= zMax + 0.5f;
+                if (entersBox && nextRel.sqrMagnitude < rel.sqrMagnitude + 0.6f)
+                {
+                    evadeDir = Vector3.zero; // Stop and wait outside until the car passes
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Checks ALL approaching vehicles threatening an actor:
         /// 1. Player's driven SedanVehicleController
         /// 2. Player's ridden BicycleController / Motorcycle
@@ -469,8 +619,9 @@ namespace OurWorld.World
             if (mode != null && mode.IsDriving && mode.CurrentVehicle != null)
             {
                 SedanVehicleController car = mode.CurrentVehicle;
-                Vector3 moveDir = car.ForwardSpeedMs < -0.5f ? -car.transform.forward : car.transform.forward;
-                EvaluateSingleVehicleThreat(actorPos, actorForward, car.transform.position, moveDir, car.SpeedKmh, 2.65f, ref best, ref bestThreatScore);
+                Vector3 moveDir = car.ForwardSpeedMs < -0.15f || car.IsReversing ? -car.transform.forward : car.transform.forward;
+                float effectiveKmh = car.ExternallyDriven ? Mathf.Max(car.SpeedKmh, 2.5f) : car.SpeedKmh;
+                EvaluateSingleVehicleThreat(actorPos, actorForward, car.transform.position, moveDir, effectiveKmh, 2.65f, ref best, ref bestThreatScore);
             }
             else if (mode != null && mode.CurrentMode == ControlMode.Cycling && mode.CurrentBicycle != null)
             {

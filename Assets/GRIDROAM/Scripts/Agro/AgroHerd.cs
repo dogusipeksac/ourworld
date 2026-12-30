@@ -13,6 +13,11 @@ namespace OurWorld.Agro
         public enum Mood { Idle, Walk, Graze, Eat, Drink, Sleep, Social, Held }
         public AgroAnimal Data; public AnimalDef Def; public Mood State { get; private set; } = Mood.Idle; public bool Hold;
         private SkeletalClipPlayer _skel; private Transform _body, _head, _tail; private readonly List<Transform> _legs = new List<Transform>(); private Vector3 _goal; private Mood _next; private float _timer, _phase, _size = -1f, _call, _height; private string _clip = ""; private FarmBuildingDef _home; private InteractableTrigger _prompt; private TextMesh _z; private AudioSource _voice; private float _greet;
+        private string _lastZText = ""; private Color _lastZColor = new Color(-1f, -1f, -1f, -1f); private string _lastPromptName; private string _lastPromptState;
+        private static Camera _cachedCam;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetAnimalStatics() => _cachedCam = null;
+        private static Camera MainCam() { if (_cachedCam == null || !_cachedCam.isActiveAndEnabled) _cachedCam = Camera.main; return _cachedCam; }
         private static bool En => LocalizationService.IsEnglish; private static Material M(float r, float g, float b, float s = .15f) => SimKit.Mat(new Color(r, g, b), s);
 
         public static AgroAnimalActor Create(AgroAnimal a, Transform parent)
@@ -84,7 +89,21 @@ namespace OurWorld.Agro
         private bool Friend(out AgroAnimalActor f)
         {
             f = null; AgroHerd herd = AgroManager.Instance.Herd; bool young = !AgroSim.Adult(Data); if (young && Data.mother > 0) f = herd.Actor(Data.mother); if (f != null && Random.value < .7f) return true; f = null; if (Random.value > (young ? .4f : .2f)) return false;
-            AgroAnimalActor[] near = herd.Actors.Where(x => x != null && x != this && x.Data.kind == Data.kind && !x.Hold && x.State != Mood.Sleep).ToArray(); if (near.Length == 0) return false; f = near[Random.Range(0, near.Length)]; return true;
+            List<AgroAnimalActor> actors = herd.Actors;
+            int count = 0;
+            for (int i = 0; i < actors.Count; i++)
+            {
+                AgroAnimalActor x = actors[i];
+                if (x != null && x != this && x.Data.kind == Data.kind && !x.Hold && x.State != Mood.Sleep) count++;
+            }
+            if (count == 0) return false;
+            int pick = Random.Range(0, count);
+            for (int i = 0; i < actors.Count; i++)
+            {
+                AgroAnimalActor x = actors[i];
+                if (x != null && x != this && x.Data.kind == Data.kind && !x.Hold && x.State != Mood.Sleep && pick-- == 0) { f = x; return true; }
+            }
+            return false;
         }
 
         private void Decide()
@@ -116,7 +135,16 @@ namespace OurWorld.Agro
                 default: if (near) { Turn(Flat(player - transform.position), dt * .5f); if (_greet <= 0f && Data.happy > .6f && !Data.sick) { _greet = Random.Range(9f, 18f); if (_skel != null) _skel.PlayClip("Happy", .2f, 1f); _clip = "Happy"; Call(); _timer = Mathf.Max(_timer, 2.2f); } } if (_timer <= 0f) Decide(); break;
             }
             if ((_call -= dt) <= 0f) { _call = Random.Range(14f, 45f) * (Data.hunger > .8f || Data.thirst > .8f ? .35f : 1f); if (State != Mood.Sleep && playerDist < 24f) Call(); }
-            Animate(dt, speed); _z.text = playerDist > 14f ? "" : State == Mood.Sleep ? "z z z" : Data.sick ? "+" : AgroSim.Ready(Data) ? "•" : Data.hunger > .8f || Data.thirst > .8f ? "!" : ""; _z.color = Data.sick ? new Color(1f, .3f, .25f) : AgroSim.Ready(Data) && State != Mood.Sleep ? new Color(1f, .85f, .3f) : new Color(.85f, .93f, 1f); if (_z.text != "" && Camera.main != null) _z.transform.rotation = Camera.main.transform.rotation;
+            Animate(dt, speed);
+            string zText = playerDist > 14f ? "" : State == Mood.Sleep ? "z z z" : Data.sick ? "+" : AgroSim.Ready(Data) ? "•" : Data.hunger > .8f || Data.thirst > .8f ? "!" : "";
+            if (zText != _lastZText) { _lastZText = zText; _z.text = zText; }
+            if (zText.Length > 0)
+            {
+                Color zCol = Data.sick ? new Color(1f, .3f, .25f) : AgroSim.Ready(Data) && State != Mood.Sleep ? new Color(1f, .85f, .3f) : new Color(.85f, .93f, 1f);
+                if (zCol != _lastZColor) { _lastZColor = zCol; _z.color = zCol; }
+                Camera cam = MainCam();
+                if (cam != null) _z.transform.rotation = cam.transform.rotation;
+            }
         }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
@@ -134,7 +162,15 @@ namespace OurWorld.Agro
         }
 
         public void Call() { if (_voice.clip != null && !_voice.isPlaying) _voice.Play(); }
-        public void Rename() { string state = AgroPanel.Condition(Data); _prompt.SetCustomPrompt($"{Data.name} · {state}", $"{Data.name} · {state}"); }
+        public void Rename()
+        {
+            string state = AgroPanel.Condition(Data);
+            if (_lastPromptName == Data.name && _lastPromptState == state) return;
+            _lastPromptName = Data.name;
+            _lastPromptState = state;
+            string label = $"{Data.name} · {state}";
+            _prompt.SetCustomPrompt(label, label);
+        }
 
         private static readonly Dictionary<string, AudioClip> Voices = new Dictionary<string, AudioClip>();
         /// <summary>Calls made from a gliding tone with overtones and breath.</summary>
@@ -149,21 +185,105 @@ namespace OurWorld.Agro
     /// <summary>Keeps the actors in step with the animals of the save, and the hired hands visible at their work.</summary>
     public sealed class AgroHerd : MonoBehaviour
     {
-        public readonly List<AgroAnimalActor> Actors = new List<AgroAnimalActor>(); private float _sync; private readonly Dictionary<int, (ProceduralHumanoid h, Vector3 goal, float wait)> _staff = new Dictionary<int, (ProceduralHumanoid, Vector3, float)>(); private float _far;
-        public void Clear() { foreach (AgroAnimalActor a in Actors) if (a != null) Destroy(a.gameObject); Actors.Clear(); foreach (var s in _staff.Values) if (s.h != null) Destroy(s.h.gameObject); _staff.Clear(); }
-        public AgroAnimalActor Actor(int uid) => Actors.Find(a => a != null && a.Data.uid == uid);
+        private sealed class StaffEntry { public int Id; public ProceduralHumanoid Hum; public Vector3 Goal; public float Wait; }
+        public readonly List<AgroAnimalActor> Actors = new List<AgroAnimalActor>(); private float _sync; private readonly List<StaffEntry> _staff = new List<StaffEntry>(8); private float _far;
+        private static readonly string[] MaintenanceBuildings = { "workshop", "water_tank" };
+        private static readonly string[] StorageBuildings = { "warehouse", "silo", "feed_store" };
+        private static readonly List<string> PastureBuildingsScratch = new List<string>(16);
+
+        public void Clear()
+        {
+            for (int i = 0; i < Actors.Count; i++) if (Actors[i] != null) Destroy(Actors[i].gameObject);
+            Actors.Clear();
+            for (int i = 0; i < _staff.Count; i++) if (_staff[i].Hum != null) Destroy(_staff[i].Hum.gameObject);
+            _staff.Clear();
+            _forks.Clear();
+        }
+        public AgroAnimalActor Actor(int uid)
+        {
+            for (int i = 0; i < Actors.Count; i++) if (Actors[i] != null && Actors[i].Data.uid == uid) return Actors[i];
+            return null;
+        }
+        private bool HasActorData(AgroAnimal data)
+        {
+            for (int i = 0; i < Actors.Count; i++) if (Actors[i] != null && Actors[i].Data == data) return true;
+            return false;
+        }
+        private bool HasStaffId(int uid)
+        {
+            for (int i = 0; i < _staff.Count; i++) if (_staff[i].Id == uid) return true;
+            return false;
+        }
+        private static AgroWorker FindWorker(List<AgroWorker> workers, int uid)
+        {
+            for (int i = 0; i < workers.Count; i++) if (workers[i].uid == uid) return workers[i];
+            return null;
+        }
         private static bool Shown(AgroWorker w) { float h = Mathf.Repeat(AgroManager.Now, 24f); return h >= 7f && h < 18f && !(AgroManager.Now - w.At < 1.2f && w.Mover != 0); }
 
         private void Update()
         {
-            AgroSave s = AgroManager.S; PlayerModeController m = PlayerModeController.Instance; if (s == null || m == null || !s.started) return; Vector3 p = m.ActiveWorldPosition; float away = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(180f, 10f)); bool here = away < 120f;
+            AgroSave s = AgroManager.S; PlayerModeController m = PlayerModeController.Instance; if (s == null || m == null || !s.started) return; Vector3 p = m.ActiveWorldPosition;
+            float ax = p.x - 180f, az = p.z - 10f; bool here = ax * ax + az * az < 120f * 120f;
             if (!here) { if (Actors.Count + _staff.Count > 0 && (_far += Time.deltaTime) > 8f) Clear(); return; } _far = 0f;
             if ((_sync -= Time.deltaTime) <= 0f)
             {
-                _sync = .5f; for (int i = Actors.Count - 1; i >= 0; i--) if (Actors[i] == null || !s.animals.Contains(Actors[i].Data)) { if (Actors[i] != null) Destroy(Actors[i].gameObject); Actors.RemoveAt(i); } int made = 0; foreach (AgroAnimal a in s.animals) { if (Actors.Count >= 48 || made >= 3) break; if (Actors.Exists(x => x.Data == a)) continue; Actors.Add(AgroAnimalActor.Create(a, transform)); made++; } foreach (AgroAnimalActor a in Actors) a.Rename();
-                foreach (int id in _staff.Keys.ToArray()) { AgroWorker w = s.workers.Find(x => x.uid == id); if (w == null || !Shown(w)) { if (_staff[id].h != null) Destroy(_staff[id].h.gameObject); _staff.Remove(id); } } foreach (AgroWorker w in s.workers) if (!_staff.ContainsKey(w.uid) && Shown(w)) { ProceduralHumanoid h = SimKit.Person("Worker_" + w.name, transform, w.uid, new Color(.25f, .38f, .3f)); if (h == null) break; h.transform.position = new Vector3(172f + w.uid % 5 * 5f, -.05f, .5f); _staff[w.uid] = (h, h.transform.position, 1f); break; }
+                _sync = .5f;
+                for (int i = Actors.Count - 1; i >= 0; i--)
+                {
+                    if (Actors[i] == null || !s.animals.Contains(Actors[i].Data))
+                    {
+                        if (Actors[i] != null) Destroy(Actors[i].gameObject);
+                        Actors.RemoveAt(i);
+                    }
+                }
+                int made = 0;
+                for (int i = 0; i < s.animals.Count; i++)
+                {
+                    if (Actors.Count >= 48 || made >= 3) break;
+                    AgroAnimal a = s.animals[i];
+                    if (HasActorData(a)) continue;
+                    Actors.Add(AgroAnimalActor.Create(a, transform));
+                    made++;
+                }
+                for (int i = 0; i < Actors.Count; i++) if (Actors[i] != null) Actors[i].Rename();
+                for (int i = _staff.Count - 1; i >= 0; i--)
+                {
+                    StaffEntry st = _staff[i];
+                    AgroWorker w = FindWorker(s.workers, st.Id);
+                    if (w == null || !Shown(w))
+                    {
+                        if (st.Hum != null) Destroy(st.Hum.gameObject);
+                        _forks.Remove(st.Id);
+                        _staff.RemoveAt(i);
+                    }
+                }
+                for (int i = 0; i < s.workers.Count; i++)
+                {
+                    AgroWorker w = s.workers[i];
+                    if (!HasStaffId(w.uid) && Shown(w))
+                    {
+                        ProceduralHumanoid h = SimKit.Person("Worker_" + w.name, transform, w.uid, new Color(.25f, .38f, .3f));
+                        if (h == null) break;
+                        h.transform.position = new Vector3(172f + w.uid % 5 * 5f, -.05f, .5f);
+                        _staff.Add(new StaffEntry { Id = w.uid, Hum = h, Goal = h.transform.position, Wait = 1f });
+                        break;
+                    }
+                }
             }
-            float dt = Time.deltaTime; bool swim = Time.frameCount % 2 == 0; foreach (AgroAnimalActor a in Actors) { if (a == null) continue; float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(a.transform.position.x, a.transform.position.z)); if (d > 45f) { if ((Time.frameCount + a.Data.uid) % 4 == 0) a.Tick(dt * 4f, d, p); } else a.Tick(dt, d, p); } Staff(dt);
+            float dt = Time.deltaTime;
+            int fc = Time.frameCount;
+            for (int i = 0; i < Actors.Count; i++)
+            {
+                AgroAnimalActor a = Actors[i];
+                if (a == null) continue;
+                Vector3 ap = a.transform.position;
+                float dx = p.x - ap.x, dz = p.z - ap.z;
+                float dSq = dx * dx + dz * dz;
+                if (dSq > 45f * 45f) { if ((fc + a.Data.uid) % 4 == 0) a.Tick(dt * 4f, Mathf.Sqrt(dSq), p); }
+                else a.Tick(dt, Mathf.Sqrt(dSq), p);
+            }
+            Staff(dt);
         }
 
         // Farm hands work the straw with a real hay fork; between spots it travels upright in the right hand.
@@ -195,23 +315,54 @@ namespace OurWorld.Agro
 
         private void Staff(float dt)
         {
-            foreach (int id in _staff.Keys.ToArray())
+            List<AgroWorker> workers = AgroManager.S.workers;
+            for (int i = 0; i < _staff.Count; i++)
             {
-                (ProceduralHumanoid h, Vector3 goal, float wait) = _staff[id]; AgroWorker w = AgroManager.S.workers.Find(x => x.uid == id); if (h == null || w == null) continue; Vector3 d = goal - h.transform.position; d.y = 0f;
-                if (d.magnitude > .4f) { h.transform.rotation = Quaternion.RotateTowards(h.transform.rotation, Quaternion.LookRotation(d), 240f * dt); h.transform.position += d.normalized * (1.35f * dt); h.SetKneel(0f); h.SetLocomotion(1.35f, true, 0f); CarryFork(h, id); }
+                StaffEntry st = _staff[i];
+                ProceduralHumanoid h = st.Hum;
+                AgroWorker w = FindWorker(workers, st.Id);
+                if (h == null || w == null) continue;
+                Vector3 d = st.Goal - h.transform.position; d.y = 0f;
+                if (d.sqrMagnitude > .4f * .4f)
+                {
+                    h.transform.rotation = Quaternion.RotateTowards(h.transform.rotation, Quaternion.LookRotation(d), 240f * dt);
+                    h.transform.position += d.normalized * (1.35f * dt);
+                    h.SetKneel(0f); h.SetLocomotion(1.35f, true, 0f); CarryFork(h, st.Id);
+                }
                 else
                 {
-                    h.SetLocomotion(0f, true, 0f); wait -= dt; WorkFork(h, id);
-                    if (wait <= 0f) { goal = Spot(w); wait = Random.Range(7f, 14f); }
+                    h.SetLocomotion(0f, true, 0f); st.Wait -= dt; WorkFork(h, st.Id);
+                    if (st.Wait <= 0f) { st.Goal = Spot(w); st.Wait = Random.Range(7f, 14f); }
                 }
-                _staff[id] = (h, goal, wait);
             }
         }
 
         /// <summary>Work places on the lanes in front of the buildings the role looks after.</summary>
         private static Vector3 Spot(AgroWorker w)
         {
-            string[] at = w.role == "caretaker" || w.role == "milker" ? AgroManager.S.buildings.Where(b => AgroCatalog.Building(b.def).pastureL > 0f && AgroCatalog.Building(b.def).z > 0f && AgroCatalog.Building(b.def).z < 40f).Select(b => b.def).ToArray() : w.role == "maintenance" ? new[] { "workshop", "water_tank" } : new[] { "warehouse", "silo", "feed_store" }; if (at.Length == 0) at = new[] { "warehouse" }; FarmBuildingDef d = AgroCatalog.Building(at[Random.Range(0, at.Length)]); Vector3 p = AgroYard.Door(d); return new Vector3(p.x + Random.Range(-1.2f, 1.2f), -.05f, p.z);
+            string picked;
+            if (w.role == "caretaker" || w.role == "milker")
+            {
+                PastureBuildingsScratch.Clear();
+                List<AgroBuilding> blds = AgroManager.S.buildings;
+                for (int i = 0; i < blds.Count; i++)
+                {
+                    FarmBuildingDef def = AgroCatalog.Building(blds[i].def);
+                    if (def.pastureL > 0f && def.z > 0f && def.z < 40f) PastureBuildingsScratch.Add(blds[i].def);
+                }
+                picked = PastureBuildingsScratch.Count > 0 ? PastureBuildingsScratch[Random.Range(0, PastureBuildingsScratch.Count)] : "warehouse";
+            }
+            else if (w.role == "maintenance")
+            {
+                picked = MaintenanceBuildings[Random.Range(0, MaintenanceBuildings.Length)];
+            }
+            else
+            {
+                picked = StorageBuildings[Random.Range(0, StorageBuildings.Length)];
+            }
+            FarmBuildingDef d = AgroCatalog.Building(picked);
+            Vector3 p = AgroYard.Door(d);
+            return new Vector3(p.x + Random.Range(-1.2f, 1.2f), -.05f, p.z);
         }
     }
 }

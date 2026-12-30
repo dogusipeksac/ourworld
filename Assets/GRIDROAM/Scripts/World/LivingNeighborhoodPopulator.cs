@@ -411,7 +411,7 @@ namespace OurWorld.World
                 (new Vector3(65.0f,  0.06f, -41.5f), -90f, "Voleybol İzleyicisi"),
                 // Tennis Court spectators
                 (new Vector3(-49.0f, 0.06f, -36.0f), 90f, "Tenis İzleyicisi"),
-                (new Vector3(-34.0f, 0.06f, -40.0f), -90f, "Kort Hakemi"),
+                (new Vector3(-34.5f, 0.06f, -36.8f), -90f, "Kort Hakemi"),
                 // Basketball fans
                 (new Vector3(33.5f,  0.06f, -38.5f), 90f, "Basketbol Taraftarı"),
                 (new Vector3(48.5f,  0.06f, -41.0f), -90f, "Sokak Basketbolcusu"),
@@ -1725,10 +1725,18 @@ namespace OurWorld.World
                     {
                         npc.FleeTimer -= stepDt;
                         Vector3 fDir = npc.FleeDir.sqrMagnitude > 0.01f ? npc.FleeDir : npc.Root.transform.forward;
-                        NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, fDir * (4.4f * stepDt), ref fDir, true, bodyRadius: 0.29f);
+                        bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, fDir * (4.4f * stepDt), ref fDir, true, bodyRadius: 0.29f);
                         npc.FleeDir = fDir;
-                        npc.Root.transform.rotation = Quaternion.Slerp(npc.Root.transform.rotation, Quaternion.LookRotation(fDir, Vector3.up), 1f - Mathf.Exp(-10f * stepDt));
-                        npc.Humanoid.SetLocomotion(4.4f, true, 0f, fDir, sampleGround: false);
+                        if (moved)
+                        {
+                            npc.Root.transform.rotation = Quaternion.Slerp(npc.Root.transform.rotation, Quaternion.LookRotation(fDir, Vector3.up), 1f - Mathf.Exp(-10f * stepDt));
+                            npc.Humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(npc.Root.transform, 4.4f, stepDt), true, 0f, fDir, sampleGround: false);
+                        }
+                        else
+                        {
+                            NpcPathPlanner.ResetMotion(npc.Root.transform);
+                            npc.Humanoid.SetLocomotion(0f, true, 0f);
+                        }
                         continue;
                     }
 
@@ -1771,7 +1779,8 @@ namespace OurWorld.World
                                 Vector3 chaseDir = NpcSmartNavigation.ComputeSmartSteering(npc.Root.transform, toPlayer / pDist, probeDistance: 1.6f, bodyRadius: 0.29f, avoidPlayer: false, avoidNeighbors: false);
                                 Vector3 moveRef = chaseDir;
                                 bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, chaseDir * (3.65f * stepDt), ref moveRef, false, bodyRadius: 0.29f);
-                                npc.Humanoid.SetLocomotion(moved ? 3.65f : 0f, true, 0f, chaseDir, sampleGround: false);
+                                if (!moved) NpcPathPlanner.ResetMotion(npc.Root.transform);
+                                npc.Humanoid.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(npc.Root.transform, 3.65f, stepDt) : 0f, true, 0f, chaseDir, sampleGround: false);
                             }
                             else
                             {
@@ -1808,12 +1817,14 @@ namespace OurWorld.World
                     float u = 1f - Mathf.Clamp01(npc.SidestepTimer / Mathf.Max(0.1f, npc.SidestepDuration));
                     float stepSpd = npc.SidestepPeakSpeed * Mathf.Sin(u * Mathf.PI);
                     Vector3 sDir = npc.SidestepDir.sqrMagnitude > 0.001f ? npc.SidestepDir : npc.Root.transform.right;
+                    bool moved = false;
                     if (stepSpd > 0.02f)
                     {
                         Vector3 dRef = sDir;
-                        NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, sDir * (stepSpd * stepDt), ref dRef, false, bodyRadius: 0.29f);
+                        moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, sDir * (stepSpd * stepDt), ref dRef, false, bodyRadius: 0.29f);
                     }
-                    npc.Humanoid.SetLocomotion(stepSpd, true, 0f, sDir, sampleGround: false);
+                    if (!moved) NpcPathPlanner.ResetMotion(npc.Root.transform);
+                    npc.Humanoid.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(npc.Root.transform, stepSpd, stepDt) : 0f, true, 0f, sDir, sampleGround: false);
                     continue;
                 }
 
@@ -1902,13 +1913,16 @@ namespace OurWorld.World
                                         npc.WaypointIdx = (npc.WaypointIdx + 1) % npc.Route.Length;
                                         npc.PauseTimer = 0.6f;
                                     }
+                                    NpcPathPlanner.ResetMotion(npc.Root.transform);
                                     npc.Humanoid.SetLocomotion(0f, true, 0f);
                                     continue;
                                 }
 
-                                // Polite separation from sibling LivingNPCs so strollers never clip through each other
+                                // Polite separation from sibling LivingNPCs with right-hand pass bias so strollers pass smoothly
                                 if (!farLod)
                                 {
+                                    Vector3 rightStep = Vector3.Cross(Vector3.up, dir);
+                                    Vector3 sibSep = Vector3.zero;
                                     for (int j = 0; j < _npcs.Count; j++)
                                     {
                                         if (j == i) continue;
@@ -1921,8 +1935,20 @@ namespace OurWorld.World
                                         if (oSq > 0.001f && oSq < 1.25f * 1.25f)
                                         {
                                             float oDist = Mathf.Sqrt(oSq);
-                                            dir += (away / oDist) * (Mathf.InverseLerp(1.25f, 0.48f, oDist) * 1.15f);
+                                            sibSep += ((away / oDist) + rightStep * 0.40f) * (Mathf.InverseLerp(1.25f, 0.48f, oDist) * 0.90f);
                                         }
+                                    }
+                                    if (sibSep.sqrMagnitude > 0.0001f)
+                                    {
+                                        float backDot = Vector3.Dot(sibSep, dir);
+                                        if (backDot < -0.50f)
+                                        {
+                                            float excess = -0.50f - backDot;
+                                            sibSep += dir * excess;
+                                            float sideSign = Vector3.Dot(sibSep, rightStep) >= -0.05f ? 1f : -1f;
+                                            sibSep += rightStep * (sideSign * excess * 0.85f);
+                                        }
+                                        dir += sibSep;
                                     }
                                     dir.y = 0f;
                                     if (dir.sqrMagnitude > 0.001f) dir.Normalize();
@@ -1931,11 +1957,19 @@ namespace OurWorld.World
 
                                 float moveSpd = isRaining ? Mathf.Max(npc.Speed * 1.55f, 2.55f) : npc.Speed * npc.Pace;
                                 Vector3 moveRef = dir;
-                                NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, dir * (moveSpd * stepDt), ref moveRef, false, bodyRadius: 0.29f);
-                                Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
-                                npc.Root.transform.rotation = Quaternion.Slerp(npc.Root.transform.rotation, rot, 1f - Mathf.Exp(-7.5f * stepDt));
-                                NpcPathPlanner.SettleOnGround(npc.Root.transform, stepDt);
-                                npc.Humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(npc.Root.transform, moveSpd, stepDt), true, 0f, dir, sampleGround: false);
+                                bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, dir * (moveSpd * stepDt), ref moveRef, false, bodyRadius: 0.29f);
+                                if (moved)
+                                {
+                                    Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
+                                    npc.Root.transform.rotation = Quaternion.Slerp(npc.Root.transform.rotation, rot, 1f - Mathf.Exp(-7.5f * stepDt));
+                                    NpcPathPlanner.SettleOnGround(npc.Root.transform, stepDt);
+                                    npc.Humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(npc.Root.transform, moveSpd, stepDt), true, 0f, dir, sampleGround: false);
+                                }
+                                else
+                                {
+                                    NpcPathPlanner.ResetMotion(npc.Root.transform);
+                                    npc.Humanoid.SetLocomotion(0f, true, 0f);
+                                }
 
                                 // Raise hand to shield head during Istanbul summer rain
                                 if (isRaining && !farLod)

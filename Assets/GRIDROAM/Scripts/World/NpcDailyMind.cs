@@ -34,7 +34,8 @@ namespace OurWorld.World
         private bool _leads, _phoneSeated, _dirty;
         private int _turn;
         private string _answer;
-        private Vector3 _goal, _look, _seatFrom, _standAt;
+        private Vector3 _goal, _look, _seatFrom, _standAt, _closeMark;
+        private float _closeMarkAt;
         private Quaternion _seatTurn;
         private SeatInteractable _seat;
         private float _seatFloor;
@@ -133,7 +134,7 @@ namespace OurWorld.World
                 _seat.SetOccupied(false);
                 _seat = null;
             }
-            _doing = Doing.Nothing; _speedNow = 0f;
+            _doing = Doing.Nothing; _speedNow = 0f; _closeMarkAt = 0f;
             _nextIdea = Mathf.Max(_nextIdea, Random.Range(6f, 14f));
             PutPhoneAway();
             if (_hum != null) _hum.SetLookAtPoint(false, Vector3.zero);
@@ -152,7 +153,7 @@ namespace OurWorld.World
 
         private void Begin(Doing what, float seconds)
         {
-            _doing = what; _clock = 0f; _length = seconds; _turnAt = 0f; _turn = 0;
+            _doing = what; _clock = 0f; _length = seconds; _turnAt = 0f; _turn = 0; _closeMarkAt = 0f;
         }
 
         // --- What to do next ---------------------------------------------------------------------
@@ -394,16 +395,35 @@ namespace OurWorld.World
             Vector3 dir = to / left;
             if (left > .8f)
             {
+                _closeMarkAt = 0f;
                 NpcWay way = NpcPathPlanner.Steer(_self, goal, out dir, true, left > 2.2f);
-                if (way == NpcWay.Blocked) { shut = true; return false; }
-                if (way == NpcWay.Thinking) { _speedNow = 0f; _hum.SetLocomotion(0f, true, 0f); return false; }
+                if (way == NpcWay.Blocked) { shut = true; _speedNow = 0f; NpcPathPlanner.ResetMotion(_self); _hum.SetLocomotion(0f, true, 0f); return false; }
+                if (way == NpcWay.Thinking) { _speedNow = 0f; NpcPathPlanner.ResetMotion(_self); _hum.SetLocomotion(0f, true, 0f); return false; }
+            }
+            else
+            {
+                float now = Time.time;
+                if (_closeMarkAt <= 0f) { _closeMark = _self.position; _closeMarkAt = now + 1.3f; }
+                else if (now >= _closeMarkAt)
+                {
+                    Vector3 movedSince = _self.position - _closeMark; movedSince.y = 0f;
+                    if (movedSince.sqrMagnitude < .06f) { shut = true; _speedNow = 0f; NpcPathPlanner.ResetMotion(_self); _hum.SetLocomotion(0f, true, 0f); return false; }
+                    _closeMark = _self.position; _closeMarkAt = now + 1.3f;
+                }
             }
             _speedNow = Mathf.MoveTowards(_speedNow, Mathf.Min(_speed, .5f + left), 4f * dt);
             Vector3 keep = dir;
-            NpcSmartNavigation.MoveActorSafely(_self, _rb, dir * Mathf.Min(left, _speedNow * dt), ref keep, false, left > .8f ? .29f : .2f);
+            bool moved = NpcSmartNavigation.MoveActorSafely(_self, _rb, dir * Mathf.Min(left, _speedNow * dt), ref keep, false, left > .8f ? .29f : .2f);
+            if (!moved)
+            {
+                _speedNow = 0f;
+                NpcPathPlanner.ResetMotion(_self);
+                _hum.SetLocomotion(0f, true, 0f);
+                return false;
+            }
             NpcPathPlanner.SettleOnGround(_self, dt);
             _self.rotation = Quaternion.Slerp(_self.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-8f * dt));
-            _hum.SetLocomotion(left > .8f ? NpcPathPlanner.ShownSpeed(_self, _speedNow, dt) : _speedNow, true, 0f, dir);
+            _hum.SetLocomotion(NpcPathPlanner.ShownSpeed(_self, _speedNow, dt), true, 0f, dir);
             return false;
         }
 

@@ -1911,9 +1911,12 @@ namespace OurWorld.Vehicle
                         }
                         SyncWheelVisuals();
                         UpdateLightVisuals();
-                        _rb.linearVelocity = Vector3.zero;
-                        _rb.angularVelocity = Vector3.zero;
-                        _rb.Sleep();
+                        if (!_rb.isKinematic)
+                        {
+                            _rb.linearVelocity = Vector3.zero;
+                            _rb.angularVelocity = Vector3.zero;
+                            _rb.Sleep();
+                        }
                         _isParkedSleeping = true;
                         return;
                     }

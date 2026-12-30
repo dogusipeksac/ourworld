@@ -42,6 +42,43 @@ namespace OurWorld.Core
         public int ThermalLevel => _heatPolicy.Level;
         public event Action<GraphicsTier> OnTierChanged;
 
+#if OURWORLD_PERF || UNITY_EDITOR
+        /// <summary>
+        /// Performance benchmark switch (-perfGovernor off): freezes dynamic resolution scaling and HeatPolicy
+        /// downgrades so quality, renderScale, and targetFrameRate remain constant during measurement.
+        /// Never compiled into store builds.
+        /// </summary>
+        public bool PerfGovernorDisabled { get; set; }
+
+        public void PerfApplyFixedProfile(GraphicsTier? tierOverride, bool disableGovernor)
+        {
+            PerfGovernorDisabled = disableGovernor;
+            if (!disableGovernor && !tierOverride.HasValue)
+            {
+                return;
+            }
+            if (disableGovernor)
+            {
+                _heatPolicy = default;
+                _dynamicScaleFactor = 1.0f;
+                _thermalSampleTimer = 0f;
+                _frameTimeAccum = 0f;
+                _frameCountAccum = 0;
+                _workAccum = 0f;
+                _workCount = 0;
+            }
+
+            GraphicsTier target = tierOverride ?? CurrentTier;
+            ApplyTierInternal(target, persist: false, updatePreference: true);
+            if (disableGovernor)
+            {
+                bool isMobile = Application.platform == RuntimePlatform.Android ||
+                                Application.platform == RuntimePlatform.IPhonePlayer;
+                Application.targetFrameRate = isMobile ? _preferredMobileFps : editorTargetFps;
+            }
+        }
+#endif
+
         private HeatPolicy _heatPolicy;
         private float _thermalSampleTimer;
         private float _frameTimeAccum;
@@ -108,7 +145,11 @@ namespace OurWorld.Core
         /// </summary>
         private void HandleLowMemoryWarning()
         {
+#if OURWORLD_PERF || UNITY_EDITOR
+            if (!PerfGovernorDisabled && CurrentTier != GraphicsTier.Low)
+#else
             if (CurrentTier != GraphicsTier.Low)
+#endif
             {
                 ApplyTierInternal(GraphicsTier.Low, persist: false, updatePreference: false);
             }
@@ -184,6 +225,12 @@ namespace OurWorld.Core
 
         private void Update()
         {
+#if OURWORLD_PERF || UNITY_EDITOR
+            if (PerfGovernorDisabled)
+            {
+                return;
+            }
+#endif
             if (_warmupRemaining > 0f)
             {
                 _warmupRemaining -= Time.unscaledDeltaTime;

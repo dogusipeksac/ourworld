@@ -113,6 +113,10 @@ namespace OurWorld.World
             SaveManager sm = SaveManager.Instance;
             if (mode == null || sm == null || sm.Data == null || mode.IsModalLocked || MainMenuController.IsMenuActive || StoryIntroOverlay.IsShowing)
                 return;
+            if (mode.CurrentMode == ControlMode.ArenaSport || mode.CurrentMode == ControlMode.Tennis ||
+                (TableTennisMiniGame.Instance != null && TableTennisMiniGame.Instance.IsPlaying) ||
+                (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing))
+                return;
 
             List<string> discovered = sm.Data.discoveredLandmarkIds;
             if (discovered == null)

@@ -2710,9 +2710,9 @@ namespace OurWorld.Player
                     _slopeProbeTimer -= dt;
                     if (_slopeProbeTimer <= 0f)
                     {
-                        _slopeProbeTimer = 0.14f;
+                        _slopeProbeTimer = 0.08f;
                         Vector3 probeDir = travel.sqrMagnitude > 0.0001f ? travel.normalized : transform.forward;
-                        Vector3 probeOrigin = transform.position + probeDir * 0.38f + Vector3.up * 0.38f;
+                        Vector3 probeOrigin = transform.position + probeDir * 0.45f + Vector3.up * 0.38f;
                         if (Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit stepHit, 0.80f,
                                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                             stepHit.collider.transform.root != transform.root &&
@@ -2723,7 +2723,9 @@ namespace OurWorld.Player
                     }
                 }
 
-                bool sampleGround = _controller.isGrounded &&
+                bool stepGrounded = _controller.isGrounded ||
+                                    (_groundSampleHoldTimer > 0f && _verticalVelocity <= 0.5f && _verticalVelocity >= -2.5f);
+                bool sampleGround = stepGrounded &&
                                     (_groundSampleHoldTimer > 0f || humanoid.HasUnevenGroundSample);
                 if (_contact) _contact.Grounded = sampleGround && !_isCrouching && !_isSwimming && !IsSprintSliding;
                 humanoid.SetLocomotion(actualSpeed, _controller.isGrounded, _verticalVelocity, travel.normalized, sampleGround: sampleGround);

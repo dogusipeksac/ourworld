@@ -154,10 +154,11 @@ namespace OurWorld.EditorTools
                     float aimX = (step % 3 == 0) ? -0.75f : ((step % 3 == 1) ? 0.75f : 0.1f);
                     Hub.SetTouchMove(new Vector2(aimX, 0.45f));
                     court.TriggerPrimaryAction();
-                    yield return 0.12f;
-                    realElapsed += 0.12f;
-                    // Release cleanly in golden sweet spot (0.62..0.78)
-                    court.TriggerPrimaryRelease(0.68f);
+                    // At Time.timeScale = 6f, 0.05s real = 0.30s game time (~0.45 charge), avoiding 0.96+ overcharge faults
+                    yield return 0.05f;
+                    realElapsed += 0.05f;
+                    // Release cleanly in golden sweet spot (0.56 / 0.82 = 0.68)
+                    court.TriggerPrimaryRelease(0.56f);
                 }
                 else
                 {
@@ -170,8 +171,17 @@ namespace OurWorld.EditorTools
                     }
                     else
                     {
-                        // Let gentle court assist track ball X cleanly while player taps Primary/Secondary!
-                        Hub.ClearAllTouchInputs();
+                        if (court.IsPlayerAttackSet)
+                        {
+                            // Aim attacks left/right across rival court instead of hitting the same fixed spot every rally
+                            float atkAimX = (step % 2 == 0) ? -0.78f : 0.78f;
+                            Hub.SetTouchMove(new Vector2(atkAimX, 0.35f));
+                        }
+                        else
+                        {
+                            // Let gentle court assist track ball X cleanly while player taps Primary/Secondary!
+                            Hub.ClearAllTouchInputs();
+                        }
                         if (step % 5 == 0)
                         {
                             court.TriggerSecondaryAction();
@@ -184,8 +194,9 @@ namespace OurWorld.EditorTools
                 }
 
                 step++;
-                yield return 0.14f;
-                realElapsed += 0.14f;
+                // Poll every 0.04s real (~0.24s game time at 6x) so the bot catches the 0.82s hit window reliably
+                yield return 0.04f;
+                realElapsed += 0.04f;
             }
 
             Hub.ClearAllTouchInputs();

@@ -20,14 +20,23 @@ namespace OurWorld.Vehicle
         private float _yaw, _spin, _down;
         private bool _flying, _walksHome;
 
-        public bool Busy => enabled;
+        public bool Busy => enabled && (_flying || _down > 0f);
 
         /// <summary>Throws the person and returns how long they are down; 0 when they are still down from the last hit.</summary>
         public static float Throw(Transform person, ProceduralHumanoid body, Vector3 carPos, Vector3 carVelocity, float speedKmh, bool walksHome = false)
         {
             if (person == null) return 0f;
-            if (!person.TryGetComponent(out StruckPerson s)) s = person.gameObject.AddComponent<StruckPerson>();
-            else if (s.enabled) return 0f;
+            bool wasEnabled;
+            if (!person.TryGetComponent(out StruckPerson s))
+            {
+                s = person.gameObject.AddComponent<StruckPerson>();
+                wasEnabled = false;
+            }
+            else
+            {
+                if (s.Busy) return 0f;
+                wasEnabled = s.enabled;
+            }
 
             Vector3 ahead = carVelocity; ahead.y = 0f;
             Vector3 away = person.position - carPos; away.y = 0f;
@@ -39,7 +48,8 @@ namespace OurWorld.Vehicle
                      + side * ((lateral < 0f ? -1f : 1f) * Mathf.Clamp(speed * .2f + Mathf.Abs(lateral) * 1.5f, .8f, 4.5f))
                      + Vector3.up * Mathf.Clamp(speed * .26f, .9f, 5.5f);
             s._body = body;
-            s._pos = s._home = person.position;
+            s._pos = person.position;
+            if (!wasEnabled) s._home = person.position;
             s._walksHome = walksHome;
             s._flying = true;
             s._yaw = Quaternion.LookRotation(-ahead).eulerAngles.y;
@@ -93,6 +103,7 @@ namespace OurWorld.Vehicle
 
             if (_down <= 0f && !_flying)
             {
+                if ((transform.position - _pos).sqrMagnitude > 2.25f) { enabled = false; return; }
                 Vector3 back = _home - _pos; back.y = 0f;
                 // Whoever has a place of their own goes back to it; the others walk on from here
                 if (!_walksHome || back.sqrMagnitude < .05f || _down < -20f) { if (_walksHome) transform.position = _home; enabled = false; return; }

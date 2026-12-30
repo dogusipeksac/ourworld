@@ -554,9 +554,17 @@ namespace OurWorld.World
             UnhookVehicleCollision();
             HideChoices();
             ClearTarget();
-            if (_brokenCar != null) Destroy(_brokenCar.gameObject);
+            if (_brokenCar != null)
+            {
+                _brokenCar.gameObject.SetActive(false);
+                Destroy(_brokenCar.gameObject);
+            }
             _brokenCar = null;
-            if (_hazardTriangle != null) Destroy(_hazardTriangle);
+            if (_hazardTriangle != null)
+            {
+                _hazardTriangle.SetActive(false);
+                Destroy(_hazardTriangle);
+            }
             _hazardTriangle = null;
             for (int i = 0; i < _movingItems.Count; i++)
                 if (_movingItems[i].Visual != null) Destroy(_movingItems[i].Visual);
@@ -1092,6 +1100,7 @@ namespace OurWorld.World
             if (SaveManager.Instance != null) SaveManager.Instance.Data.roadsideCarsFixed++;
             GameFeelAudio.SpawnBurst(_brokenCar.transform.position + Vector3.up * 1.4f, new Color(0.3f, 1f, 0.5f), 16, 0.9f);
 
+            _brokenCar.gameObject.name = "RoadsideFixedCar";
             Destroy(_brokenCar.gameObject, 1.2f);
             _brokenCar = null;
             if (_hazardTriangle != null) Destroy(_hazardTriangle, 1.2f);

@@ -1245,15 +1245,18 @@ namespace OurWorld.World
             bool turning = UpdateSmoothFace(dt);
 
             Vector3 dir = _sidestepDir.sqrMagnitude > 0.001f ? _sidestepDir : transform.right;
+            bool moved = false;
             if (stepSpd > 0.01f)
             {
                 Vector3 moveRef = dir;
-                MoveSafely(dir * (stepSpd * dt), ref moveRef, false);
+                moved = MoveSafely(dir * (stepSpd * dt), ref moveRef, false);
             }
-            _currentSpeed = stepSpd;
+            if (!moved) NpcPathPlanner.ResetMotion(transform);
+            _currentSpeed = moved ? stepSpd : 0f;
             if (humanoid != null)
             {
-                float locoSpeed = turning && stepSpd < 0.45f ? 0.5f : stepSpd;
+                float shown = moved ? NpcPathPlanner.ShownSpeed(transform, stepSpd, dt) : 0f;
+                float locoSpeed = turning && shown < 0.45f ? 0.5f : shown;
                 humanoid.SetLocomotion(locoSpeed, grounded: true, verticalVelocity: 0f, dir);
             }
         }
@@ -1456,13 +1459,15 @@ namespace OurWorld.World
                 _brainState = CitizenBrainState.Fleeing;
                 _fleeTimer -= dt;
                 ClearDualHandPose();
+                bool fleeMoved = false;
                 if (_fleeDirection.sqrMagnitude > 0.01f)
                 {
                     Quaternion fleeRot = Quaternion.LookRotation(_fleeDirection, Vector3.up);
                     transform.rotation = Quaternion.Slerp(transform.rotation, fleeRot, 1f - Mathf.Exp(-10f * dt));
-                    MoveSafely(transform.forward * (4.6f * dt), ref _fleeDirection, true);
+                    fleeMoved = MoveSafely(transform.forward * (4.6f * dt), ref _fleeDirection, true);
                 }
-                if (humanoid != null) humanoid.SetLocomotion(4.6f, grounded: true, verticalVelocity: 0f);
+                if (!fleeMoved) NpcPathPlanner.ResetMotion(transform);
+                if (humanoid != null) humanoid.SetLocomotion(fleeMoved ? NpcPathPlanner.ShownSpeed(transform, 4.6f, dt) : 0f, grounded: true, verticalVelocity: 0f);
                 if (_fleeTimer <= 0f) _brainState = CitizenBrainState.Patrol;
                 return;
             }
@@ -1644,9 +1649,27 @@ namespace OurWorld.World
                         float facingDot = Mathf.Clamp01(Vector3.Dot(transform.forward, smartDir));
                         desiredSpeed = way == NpcWay.Go ? effectiveWalkSpeed * Mathf.Lerp(0.35f, 1f, facingDot) : 0f;
                         Vector3 moveDir = transform.forward;
-                        MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
-                        NpcPathPlanner.SettleOnGround(transform, dt);
-                        shownSpeed = NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt);
+                        if (desiredSpeed > 0.01f)
+                        {
+                            float stepSpeed = Mathf.MoveTowards(_currentSpeed, desiredSpeed, 4.8f * dt);
+                            if (MoveSafely(moveDir * (stepSpeed * dt), ref moveDir, false))
+                            {
+                                NpcPathPlanner.SettleOnGround(transform, dt);
+                                shownSpeed = NpcPathPlanner.ShownSpeed(transform, stepSpeed, dt);
+                            }
+                            else
+                            {
+                                desiredSpeed = 0f;
+                                _currentSpeed = 0f;
+                                NpcPathPlanner.ResetMotion(transform);
+                                shownSpeed = 0f;
+                            }
+                        }
+                        else
+                        {
+                            NpcPathPlanner.ResetMotion(transform);
+                            shownSpeed = 0f;
+                        }
                     }
                 }
             }
@@ -1747,8 +1770,13 @@ namespace OurWorld.World
                         _currentSpeed = Mathf.MoveTowards(_currentSpeed, desiredWalk, 5.2f * dt);
                         float stepDist = Mathf.Min(dist, _currentSpeed * dt);
                         Vector3 moveDir = dir;
-                        MoveSafely(dir * stepDist, ref moveDir, false);
-                        humanoid.SetLocomotion(_currentSpeed, true, 0f, dir);
+                        bool seatMoved = stepDist > 0.0001f && MoveSafely(dir * stepDist, ref moveDir, false);
+                        if (!seatMoved)
+                        {
+                            _currentSpeed = 0f;
+                            NpcPathPlanner.ResetMotion(transform);
+                        }
+                        humanoid.SetLocomotion(seatMoved ? NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt) : 0f, true, 0f, dir);
                     }
 
                     UpdateHeadEyeContact();
@@ -1853,9 +1881,9 @@ namespace OurWorld.World
             }
         }
 
-        private void MoveSafely(Vector3 displacement, ref Vector3 persistentDir, bool steerPersistentDir)
+        private bool MoveSafely(Vector3 displacement, ref Vector3 persistentDir, bool steerPersistentDir)
         {
-            NpcSmartNavigation.MoveActorSafely(
+            return NpcSmartNavigation.MoveActorSafely(
                 transform,
                 _rb,
                 displacement,
@@ -1900,10 +1928,11 @@ namespace OurWorld.World
             float runSpd = Mathf.Max(walkSpeed * 1.95f, 2.75f);
             _currentSpeed = Mathf.MoveTowards(_currentSpeed, way == NpcWay.Go ? runSpd : 0f, 5.5f * dt);
             Vector3 moveDir = transform.forward;
-            MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
-            NpcPathPlanner.SettleOnGround(transform, dt);
+            bool moved = MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
+            if (!moved) { _currentSpeed = 0f; NpcPathPlanner.ResetMotion(transform); }
+            else NpcPathPlanner.SettleOnGround(transform, dt);
             UpdateRainShieldPose(dt, true);
-            if (humanoid != null) humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt), true, 0f, moveDir);
+            if (humanoid != null) humanoid.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt) : 0f, true, 0f, moveDir);
         }
 
         private void UpdateDailyActivity(float dt)
@@ -2146,14 +2175,19 @@ namespace OurWorld.World
                 _currentSpeed = Mathf.MoveTowards(_currentSpeed, Mathf.Clamp(left * 4f, 0.6f, 1.2f), 6f * dt);
                 Vector3 before = transform.position;
                 // Narrower probe than on the street: at this distance the wall itself must not push the worker aside.
-                NpcSmartNavigation.MoveActorSafely(transform, _rb, dir * Mathf.Min(left, _currentSpeed * dt), ref dir, false, 0.20f * s);
+                bool workMoved = NpcSmartNavigation.MoveActorSafely(transform, _rb, dir * Mathf.Min(left, _currentSpeed * dt), ref dir, false, 0.20f * s);
                 Vector3 moved = transform.position - before;
                 moved.y = 0f;
                 // Something is in the way: stop marching on the spot and see what is within reach from here.
-                if (Vector3.Dot(moved, dir) < 0.25f * Mathf.Min(left, _currentSpeed * dt)) _workWalk -= dt * 9f;
+                if (!workMoved || Vector3.Dot(moved, dir) < 0.25f * Mathf.Min(left, _currentSpeed * dt))
+                {
+                    _workWalk -= dt * 9f;
+                    if (!workMoved) NpcPathPlanner.ResetMotion(transform);
+                }
                 if (humanoid != null)
                 {
-                    humanoid.SetLocomotion(dt > 0f ? moved.magnitude / dt : 0f, true, 0f, dir);
+                    float workSpd = workMoved ? NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt) : 0f;
+                    humanoid.SetLocomotion(workSpd, true, 0f, dir);
                     humanoid.SetLookAtPoint(true, _workPoint);
                 }
                 return true;
@@ -2294,9 +2328,10 @@ namespace OurWorld.World
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-9f * dt));
                 _currentSpeed = Mathf.MoveTowards(_currentSpeed, way == NpcWay.Go ? 3.4f : 0f, 6.5f * dt);
                 Vector3 moveDir = transform.forward;
-                MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
-                NpcPathPlanner.SettleOnGround(transform, dt);
-                if (humanoid != null) humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt), true, 0f, moveDir);
+                bool moved = MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
+                if (!moved) { _currentSpeed = 0f; NpcPathPlanner.ResetMotion(transform); }
+                else NpcPathPlanner.SettleOnGround(transform, dt);
+                if (humanoid != null) humanoid.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt) : 0f, true, 0f, moveDir);
             }
             else
             {
@@ -2612,9 +2647,17 @@ namespace OurWorld.World
                 targetSpd = dist > 5.0f ? 3.9f : Mathf.Lerp(1.45f, 3.1f, Mathf.InverseLerp(1.35f, 5.0f, dist));
                 if (way != NpcWay.Go) targetSpd = 0f;
                 moveDir = transform.forward;
-                MoveSafely(moveDir * (targetSpd * dt), ref moveDir, false);
-                NpcPathPlanner.SettleOnGround(transform, dt);
-                targetSpd = NpcPathPlanner.ShownSpeed(transform, targetSpd, dt);
+                bool moved = targetSpd > 0.01f && MoveSafely(moveDir * (targetSpd * dt), ref moveDir, false);
+                if (moved)
+                {
+                    NpcPathPlanner.SettleOnGround(transform, dt);
+                    targetSpd = NpcPathPlanner.ShownSpeed(transform, targetSpd, dt);
+                }
+                else
+                {
+                    NpcPathPlanner.ResetMotion(transform);
+                    targetSpd = 0f;
+                }
             }
             else
             {
@@ -2699,9 +2742,12 @@ namespace OurWorld.World
             float spd = 0f;
             if (dist > 1.72f)
             {
-                spd = 3.75f;
                 Vector3 chaseDir = transform.forward;
-                MoveSafely(chaseDir * (spd * dt), ref chaseDir, false);
+                bool chaseMoved = MoveSafely(chaseDir * (3.75f * dt), ref chaseDir, false);
+                if (chaseMoved)
+                    spd = NpcPathPlanner.ShownSpeed(transform, 3.75f, dt);
+                else
+                    NpcPathPlanner.ResetMotion(transform);
             }
             else if (_confrontPunchCooldown <= 0f && _pendingPunchTimer <= 0f)
             {

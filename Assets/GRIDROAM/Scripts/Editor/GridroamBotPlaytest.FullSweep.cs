@@ -394,6 +394,7 @@ namespace OurWorld.EditorTools
             if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
             yield return 4f;
             yield return CloseEverything();
+            StoryIntroOverlay.DismissIfShowing();
 
             var police = PoliceWantedSystem.EnsureInstance();
             Vector3[] testSpots =
@@ -413,20 +414,35 @@ namespace OurWorld.EditorTools
                 Mode.FootController.TeleportTo(testSpots[s], Quaternion.identity);
                 yield return 0.4f;
 
+                // Designed 2-star radio dispatch delay in PoliceWantedSystem.SetWantedLevel is 2.8s game time;
+                // wait for that delay plus reasonable margin (5.5s game time) before judging spawn.
+                float dispatchStart = Time.time;
+                float dispatchWallStart = Time.realtimeSinceStartup;
                 police.SetWantedLevel(2, announce: false);
-                yield return 0.6f;
+                while (police.ActiveCruiserCount < 1 &&
+                       Time.time - dispatchStart < 5.5f &&
+                       Time.realtimeSinceStartup - dispatchWallStart < 18f)
+                {
+                    yield return 0.2f;
+                }
 
+                float spawnElapsed = Time.time - dispatchStart;
                 int c0 = police.ActiveCruiserCount;
                 float d0 = police.NearestCruiserDistance;
-                Note($"{spotNames[s]} t=0.6s: cruisers={c0}, officers={police.ActiveOfficerCount}, nearestDist={d0:0.0}m");
+                Note($"{spotNames[s]} spawn t={spawnElapsed:0.0}s: cruisers={c0}, officers={police.ActiveOfficerCount}, nearestDist={d0:0.0}m");
                 if (c0 < 1)
                 {
-                    OnLog($"BUG: No police cruiser spawned at {spotNames[s]} ({testSpots[s]})!", "", LogType.Error);
+                    OnLog($"BUG: No police cruiser spawned at {spotNames[s]} ({testSpots[s]}) within {spawnElapsed:0.0}s!", "", LogType.Error);
                     continue;
                 }
 
-                // Wait 2.8s for cruiser to actively drive up to player
-                yield return 2.8f;
+                // Wait 3.5s game time for the spawned cruiser to actively drive toward the player
+                float approachStart = Time.time;
+                float approachWallStart = Time.realtimeSinceStartup;
+                while (Time.time - approachStart < 3.5f && Time.realtimeSinceStartup - approachWallStart < 12f)
+                {
+                    yield return 0.2f;
+                }
                 int c1 = police.ActiveCruiserCount;
                 float d1 = police.NearestCruiserDistance;
                 int rends = 0;
@@ -436,7 +452,7 @@ namespace OurWorld.EditorTools
                     foreach (Renderer r in pc.GetComponentsInChildren<Renderer>(false))
                         if (r.enabled && r.gameObject.activeInHierarchy) rends++;
                 }
-                Note($"{spotNames[s]} t=3.4s: cruisers={c1}, officers={police.ActiveOfficerCount}, dist={d0:0.0}m -> {d1:0.0}m, visibleRenderers={rends}");
+                Note($"{spotNames[s]} +3.5s: cruisers={c1}, officers={police.ActiveOfficerCount}, dist={d0:0.0}m -> {d1:0.0}m, visibleRenderers={rends}");
 
                 if (rends == 0)
                 {

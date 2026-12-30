@@ -9,7 +9,36 @@ namespace OurWorld.Agro
     public sealed class AgroFieldView : MonoBehaviour
     {
         public FieldDef Def { get; private set; }
-        public AgroField Data { get { AgroSave s = AgroManager.S; if (s != null) foreach (AgroField f in s.fields) if (f.id == Def.id) return f; return null; } }
+        private AgroSave _cachedSave;
+        private AgroField _cachedField;
+        private static Camera _cachedMainCam;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetFieldViewStatics() => _cachedMainCam = null;
+
+        private static Camera MainCam()
+        {
+            if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
+            return _cachedMainCam;
+        }
+
+        public AgroField Data
+        {
+            get
+            {
+                AgroSave s = AgroManager.S;
+                if (s == null) return null;
+                if (_cachedSave == s && _cachedField != null && _cachedField.id == Def.id) return _cachedField;
+                _cachedSave = s;
+                _cachedField = null;
+                List<AgroField> fields = s.fields;
+                for (int i = 0; i < fields.Count; i++)
+                {
+                    if (fields[i].id == Def.id) { _cachedField = fields[i]; break; }
+                }
+                return _cachedField;
+            }
+        }
         private Texture2D _cells; private Material _soil, _plants, _weeds; private int _version = -1, _irrigation = -1; private float _tick; private bool _owned; private MeshRenderer _ground; private TextMesh _sign; private Transform _pipes;
         private readonly List<ParticleSystem> _sprays = new List<ParticleSystem>(); private readonly List<Transform> _heads = new List<Transform>();
         private readonly Matrix4x4[] _plant = new Matrix4x4[400], _weed = new Matrix4x4[400], _swath = new Matrix4x4[400]; private int _plantCount, _weedCount, _swathCount; private Color32[] _px; private Bounds _bounds; private string _look = "grain";
@@ -41,8 +70,9 @@ namespace OurWorld.Agro
 
         private void Update()
         {
-            AgroField f = Data; if (f == null || f.Soil == null) return; AgroManager man = AgroManager.Instance; Camera cam = Camera.main; if (cam == null) return;
-            float dist = Mathf.Sqrt(_bounds.SqrDistance(cam.transform.position)); bool usable = AgroSim.Usable(AgroManager.S, f, AgroManager.Now); _ground.enabled = usable || Def.kind != "greenhouse"; if (dist > 230f) { foreach (ParticleSystem p in _sprays) if (p.isPlaying) p.Stop(); return; }
+            AgroField f = Data; if (f == null || f.Soil == null) return; AgroManager man = AgroManager.Instance; Camera cam = MainCam(); if (cam == null) return;
+            float distSq = _bounds.SqrDistance(cam.transform.position); bool usable = AgroSim.Usable(AgroManager.S, f, AgroManager.Now); _ground.enabled = usable || Def.kind != "greenhouse"; if (distSq > 230f * 230f) { for (int i = 0; i < _sprays.Count; i++) if (_sprays[i].isPlaying) _sprays[i].Stop(); return; }
+            float dist = Mathf.Sqrt(distSq);
             _tick -= Time.deltaTime; if (_version != f.Version && _tick <= 0f) { _tick = .12f; _version = f.Version; Refresh(f); }
             if (_irrigation != f.irrigation) Pipes(f);
             if ((Time.frameCount + _phase) % 31 == 0) { if (_sign != null && dist < 80f) Label(f, usable); _soil.SetFloat("_Snow", Def.kind == "field" && man.Weather.Sky == Sky.Snowy ? 1f : 0f); float wind = Def.kind == "greenhouse" ? .05f : .25f + man.Weather.Wind; _plants.SetFloat("_Wind", wind); _weeds.SetFloat("_Wind", wind); }
