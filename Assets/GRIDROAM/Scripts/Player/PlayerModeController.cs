@@ -706,10 +706,8 @@ namespace OurWorld.Player
                 // The current mission objective must always be usable: an NPC or prop standing on top of it
                 // must neither hide it (LOS) nor steal the prompt.
                 bool isMissionTarget = trigger.IsPriorityTarget || (missionMgr != null && missionMgr.IsCurrentStepInteractTarget(trigger));
-                // Prevent selecting triggers behind solid walls (except doors, vehicles & outdoor sports arenas)
+                // Prevent selecting triggers behind solid walls (except doors & outdoor sports arenas)
                 bool checkLos = trigger.Kind != InteractableKind.Door &&
-                                trigger.Kind != InteractableKind.PlayerVehicle &&
-                                trigger.Kind != InteractableKind.TownVehicle &&
                                 trigger.Kind != InteractableKind.PaintableHouse &&
                                 trigger.Kind != InteractableKind.Tennis &&
                                 trigger.Kind != InteractableKind.SportsArena &&

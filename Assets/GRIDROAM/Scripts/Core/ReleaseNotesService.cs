@@ -211,6 +211,9 @@ namespace OurWorld.Core
 
             if (_mergedItems.Count == 0) yield break;
 
+            // A first-time player sees the opening film without this card on top of it
+            while (StoryIntroOverlay.IsShowing) yield return null;
+
             if (markSeen)
             {
                 PlayerPrefs.SetString(PrefSeenVersionKey, VersionKey);

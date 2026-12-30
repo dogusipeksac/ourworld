@@ -57,6 +57,7 @@ namespace OurWorld.UI
         private Text _primaryCtaLabel;
 
         private readonly List<Image> _dots = new List<Image>();
+        private float _dotSize = 10f;
         private readonly List<RectTransform> _dotRects = new List<RectTransform>();
 
         private Vector2 _dragStartPos;
@@ -216,7 +217,7 @@ namespace OurWorld.UI
             vpRt.anchorMin = vpRt.anchorMax = new Vector2(0f, 1f);
             vpRt.pivot = new Vector2(0f, 1f);
             vpRt.anchoredPosition = new Vector2(36f, -24f);
-            vpRt.sizeDelta = new Vector2(288f, 40f);
+            vpRt.sizeDelta = new Vector2(470f, 40f);
             OurWorldUiKit.ApplyRounded(verPill.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.094f, 0.243f, 0.364f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(verPill.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
 
@@ -238,6 +239,10 @@ namespace OurWorld.UI
             Text verTxt = OurWorldUiKit.CreateStretchText("VersionText", verPill.transform, cleanHeader,
                 16, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft, 36f, 0f);
             verTxt.rectTransform.offsetMax = new Vector2(-14f, 0f);
+            verTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            verTxt.resizeTextForBestFit = true;
+            verTxt.resizeTextMinSize = 10;
+            verTxt.resizeTextMaxSize = 16;
 
             // Right: Slide counter pill
             GameObject cntPill = new GameObject("CounterPill", typeof(RectTransform), typeof(Image));
@@ -410,7 +415,9 @@ namespace OurWorld.UI
             rowRt.sizeDelta = new Vector2(260f, 24f);
 
             HorizontalLayoutGroup hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 10f;
+            // Many highlights must still fit between the two buttons
+            _dotSize = _items.Count > 11 ? 6f : 10f;
+            hlg.spacing = _items.Count > 1 ? Mathf.Clamp((rowRt.sizeDelta.x - 34f) / (_items.Count - 1) - _dotSize, 1f, 10f) : 10f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
@@ -423,7 +430,7 @@ namespace OurWorld.UI
                 GameObject dotGo = new GameObject($"Dot_{i}", typeof(RectTransform), typeof(Image), typeof(Button));
                 dotGo.transform.SetParent(rowGo.transform, false);
                 RectTransform drt = (RectTransform)dotGo.transform;
-                drt.sizeDelta = new Vector2(10f, 10f);
+                drt.sizeDelta = new Vector2(_dotSize, _dotSize);
 
                 Image img = dotGo.GetComponent<Image>();
                 img.sprite = OurWorldUiKit.PillSprite;
@@ -530,7 +537,7 @@ namespace OurWorld.UI
             {
                 bool active = i == _index;
                 _dots[i].color = active ? accent : new Color(0.54f, 0.62f, 0.72f, 0.38f);
-                _dotRects[i].sizeDelta = active ? new Vector2(34f, 10f) : new Vector2(10f, 10f);
+                _dotRects[i].sizeDelta = new Vector2(active ? 34f : _dotSize, _dotSize);
             }
 
             if (instant && _contentSlideRect != null)

@@ -17,29 +17,34 @@ namespace OurWorld.Editor
     {
         public int callbackOrder => 100;
 
-        private static readonly ShaderKeyword[] UnusedMobileKeywords =
+        // Compared by name: a ShaderKeyword built from a bare string is a global keyword, and testing it against a shader's
+        // own keyword set removed every variant of URP Lit and Simple Lit, so those objects were invisible on phones.
+        // FOG_EXP2 is the fog the game uses at run time and must stay.
+        private static readonly HashSet<string> UnusedMobileKeywords = new HashSet<string>
         {
-            new ShaderKeyword("DEBUG_DISPLAY"),
-            new ShaderKeyword("_DBUFFER_MRT1"),
-            new ShaderKeyword("_DBUFFER_MRT2"),
-            new ShaderKeyword("_DBUFFER_MRT3"),
-            new ShaderKeyword("DYNAMICLIGHTMAP_ON"),
-            new ShaderKeyword("LIGHTMAP_SHADOW_MIXING"),
-            new ShaderKeyword("SHADOWS_SHADOWMASK"),
-            new ShaderKeyword("_SCREEN_SPACE_OCCLUSION"),
-            new ShaderKeyword("_WRITE_RENDERING_LAYERS"),
-            new ShaderKeyword("_DETAIL_MULX2"),
-            new ShaderKeyword("_DETAIL_SCALED"),
-            new ShaderKeyword("_PARALLAXMAP"),
-            new ShaderKeyword("FOG_EXP"),
-            new ShaderKeyword("FOG_EXP2"),
-            new ShaderKeyword("_LIGHT_LAYERS"),
-            new ShaderKeyword("_LIGHT_COOKIES"),
-            new ShaderKeyword("PROBE_VOLUMES_L1"),
-            new ShaderKeyword("PROBE_VOLUMES_L2"),
+            "DEBUG_DISPLAY",
+            "_DBUFFER_MRT1",
+            "_DBUFFER_MRT2",
+            "_DBUFFER_MRT3",
+            "DYNAMICLIGHTMAP_ON",
+            "LIGHTMAP_SHADOW_MIXING",
+            "SHADOWS_SHADOWMASK",
+            "_SCREEN_SPACE_OCCLUSION",
+            "_WRITE_RENDERING_LAYERS",
+            "_DETAIL_MULX2",
+            "_DETAIL_SCALED",
+            "_PARALLAXMAP",
+            "_LIGHT_LAYERS",
+            "_LIGHT_COOKIES",
+            "PROBE_VOLUMES_L1",
+            "PROBE_VOLUMES_L2",
+            // Post effects no volume of the game turns on.
+            "_DISTORTION",
+            "_FILM_GRAIN",
         };
 
-        private static readonly ShaderKeyword SoftShadowsHigh = new ShaderKeyword("_SHADOWS_SOFT_HIGH");
+        private const string FogKeyword = "FOG_EXP2";
+        private const string SoftShadowsHigh = "_SHADOWS_SOFT_HIGH";
 
         public static int TotalVariantsSeen { get; private set; }
         public static int TotalVariantsStripped { get; private set; }
@@ -55,30 +60,53 @@ namespace OurWorld.Editor
             TotalVariantsSeen += data.Count;
             int before = data.Count;
 
-            for (int i = data.Count - 1; i >= 0; i--)
+            // A keyword that URP left on in every variant (the asset always uses it) says nothing about which one is unused.
+            var counts = new Dictionary<string, int>();
+            for (int i = 0; i < data.Count; i++)
+                foreach (ShaderKeyword keyword in data[i].shaderKeywordSet.GetShaderKeywords())
+                {
+                    counts.TryGetValue(keyword.name, out int n);
+                    counts[keyword.name] = n + 1;
+                }
+
+            // The scene, the weather and the water all keep exponential squared fog on, so variants without it are never drawn.
+            bool splitByFog = counts.TryGetValue(FogKeyword, out int withFog) && withFog < before;
+
+            var kept = new List<ShaderCompilerData>(data.Count);
+            for (int i = 0; i < data.Count; i++)
             {
-                ShaderKeywordSet ks = data[i].shaderKeywordSet;
-                bool strip = false;
-
-                for (int k = 0; k < UnusedMobileKeywords.Length; k++)
+                bool strip = false, fog = false;
+                foreach (ShaderKeyword keyword in data[i].shaderKeywordSet.GetShaderKeywords())
                 {
-                    if (ks.IsEnabled(UnusedMobileKeywords[k]))
-                    {
-                        strip = true;
-                        break;
-                    }
-                }
-
-                // On Android mobile GPUs, cap soft shadow filter to Low/Medium instead of High 16-tap PCF
-                if (!strip && target == BuildTarget.Android && ks.IsEnabled(SoftShadowsHigh))
-                {
+                    if (keyword.name == FogKeyword) fog = true;
+                    if (counts[keyword.name] == before) continue;
+                    // On Android, cap the soft shadow filter to Low/Medium instead of High 16-tap PCF.
+                    if (!UnusedMobileKeywords.Contains(keyword.name) &&
+                        !(target == BuildTarget.Android && keyword.name == SoftShadowsHigh)) continue;
                     strip = true;
+                    break;
                 }
 
-                if (strip)
-                {
-                    data.RemoveAt(i);
-                }
+                if (!strip && (fog || !splitByFog)) kept.Add(data[i]);
+            }
+
+            if (before >= 32)
+            {
+                var parts = new List<string>();
+                foreach (KeyValuePair<string, int> c in counts) parts.Add($"{c.Key}={c.Value}");
+                Debug.Log($"[ShaderVariantStripper] {shader.name} / {snippet.passName} {snippet.shaderType}: {before} -> {kept.Count} | {string.Join(" ", parts)}");
+            }
+
+            if (kept.Count == 0)
+            {
+                Debug.LogWarning($"[ShaderVariantStripper] kept all {before} variants of {shader.name} / {snippet.passName}: stripping would leave none");
+                return;
+            }
+
+            if (kept.Count < before)
+            {
+                data.Clear();
+                for (int i = 0; i < kept.Count; i++) data.Add(kept[i]);
             }
 
             TotalVariantsStripped += (before - data.Count);

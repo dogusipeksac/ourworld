@@ -10,6 +10,7 @@ namespace OurWorld.EditorTools
         private static IEnumerator Play_climb()
         {
             yield return RaceBoot();
+            if (Arg("-botTier", "") == "low") OurWorld.Core.GraphicsProfileManager.Instance.PerfApplyFixedProfile(OurWorld.Core.GraphicsTier.Low, true);
             yield return 4f;
             GameObject castle = GameObject.Find("Aydos_Kalesi_HistoricFortress");
             if (castle == null) { Note("BUG: no Aydos castle"); yield break; }
