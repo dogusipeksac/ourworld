@@ -476,6 +476,8 @@ namespace OurWorld.World
                         Vector3 p = at + new Vector3(0f, 0f, s * (barber ? .55f : .85f)); Quaternion face = Quaternion.Euler(0f, s > 0 != barber ? 180f : 0f, 0f);
                         if (barber) face = Quaternion.Euler(0f, wish > (x0 + x1) * .5f ? -90f : 90f, 0f);
                         WorldKit.Place("Mall_Chair", t, p, face);
+                        // Solid as in the mall: without it the player squeezes in between table and window and is lifted off the floor
+                        WorldKit.Solid("Shop_Chair", t, p + Vector3.up * .45f, new Vector3(.5f, .9f, .5f));
                         Seat(t, p + Vector3.up * .48f, face, "shop_chair");
                     }
                     plan.Solid.Add(new Bounds(at + Vector3.up * .5f, new Vector3(1.5f, 1f, 2.5f)));

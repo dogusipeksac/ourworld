@@ -585,8 +585,7 @@ namespace OurWorld.World
                             _colliderGrassLookup[hitCol.GetInstanceID()] = isGrass;
                         }
 
-                        // Roofs are passed over above, so the lawn under a block looked like open ground and grew through its floor
-                        if (isGrass && !CityHomes.Covers(centerX, centerZ, .1f))
+                        if (isGrass)
                         {
                             PopulateCellMatrices(cell, cx, cz, groundHit.point, groundHit.normal);
                         }
@@ -605,6 +604,9 @@ namespace OurWorld.World
             // past it threw IndexOutOfRangeException every few frames and left the cell half-built).
             int count = Mathf.Min(6 + (int)(seed % 5u), MaxInstancesPerCell);
             int written = 0;
+            // Roofs are passed over above, so the lawn under a block looks like open ground and would grow through its floor.
+            // The clumps lie up to 1.4 m from the middle of the cell: near a block every one of them is looked at.
+            bool nearBlock = CityHomes.Covers(cell.CenterX, cell.CenterZ, 1.7f);
             float invNy = hitNormal.y > 0.1f ? (1.0f / hitNormal.y) : 1.0f;
             Quaternion slopeTilt = Quaternion.FromToRotation(Vector3.up, hitNormal);
 
@@ -625,6 +627,7 @@ namespace OurWorld.World
                 Quaternion rot = slopeTilt * Quaternion.Euler(0f, yaw, 0f);
                 Vector3 scl = new Vector3(scaleXZ, scaleY, scaleXZ);
 
+                if (nearBlock && CityHomes.Covers(pos.x, pos.z, .25f)) continue;
                 if (IsOnHardSurface(pos.x, pos.y, pos.z)) continue;
                 cell.Matrices[written++] = Matrix4x4.TRS(pos, rot, scl);
             }

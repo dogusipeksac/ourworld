@@ -409,7 +409,11 @@ namespace OurWorld.UI
             {
                 return tracker.CurrentStreetName.Trim();
             }
-            return "Selman Sokağı";
+            // No street known: say where, not the name of a street the player may be nowhere near
+            var mode = OurWorld.Player.PlayerModeController.Instance;
+            if (mode == null) return "?";
+            Vector3 at = mode.ActiveWorldPosition;
+            return $"x {at.x:0}, z {at.z:0}";
         }
 
         private void OnEnable()

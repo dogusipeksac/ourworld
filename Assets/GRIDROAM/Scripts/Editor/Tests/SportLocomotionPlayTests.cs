@@ -58,8 +58,12 @@ namespace OurWorld.Editor.Tests
 
             var report = new List<string>();
             var failures = new List<string>();
+            // The frame rates of a phone, evenly spaced: free running (thousands of frames a second) the result hung on
+            // whatever else the computer was doing, because body and bones then move by different frame times.
+            foreach (int fps in new[] { 60, 30 })
             foreach (bool sportFlag in new[] { false, true })
             {
+                Time.captureDeltaTime = 1f / fps;
                 hum.SportLocomotion = sportFlag;
                 foreach (var c in cases)
                 {
@@ -81,11 +85,12 @@ namespace OurWorld.Editor.Tests
                     }
 
                     float slide = Mathf.Max(PlantedSlide(samples, true), PlantedSlide(samples, false));
-                    report.Add($"{(sportFlag ? "sport" : "animator")}/{c.name}: planted-foot slide {slide:0.00} m/s at body {c.speed:0.0} m/s ({samples.Count / 1.8f:0} fps)");
+                    report.Add($"{(sportFlag ? "sport" : "animator")}/{c.name}: planted-foot slide {slide:0.00} m/s at body {c.speed:0.0} m/s ({fps} fps)");
                     if (sportFlag && slide > MaxPlantedFootSlide) failures.Add(report[report.Count - 1]);
                 }
             }
 
+            Time.captureDeltaTime = 0f;
             Debug.Log("[SportLocomotionPlayTests]\n" + string.Join("\n", report));
             Object.Destroy(hum.gameObject);
             yield return new ExitPlayMode();

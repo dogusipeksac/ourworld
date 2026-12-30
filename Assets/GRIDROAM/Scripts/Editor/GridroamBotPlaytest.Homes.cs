@@ -54,6 +54,10 @@ namespace OurWorld.EditorTools
                 bool newKind = kinds.Add(d.trade ?? "HOME"), newTile = tiles.Add(tile);
                 if ((only != "" ? newKind && only.Split(',').Contains(d.trade ?? "HOME") : half == 0 ? newTile : newKind) && pick.Count < 9) pick.Add(i);
             }
+            // -botDoors 1054,20: these doors; -botDoors every:15: one in fifteen
+            string doors = Arg("-botDoors", "");
+            if (doors.StartsWith("every:")) { int step = int.Parse(doors.Substring(6)); pick.Clear(); for (int i = half; i < CityHomes.DoorCount; i += step) pick.Add(i); }
+            else if (doors != "") pick = doors.Split(',').Select(int.Parse).ToList();
             int shot = 0;
             foreach (int i in pick)
             {
@@ -97,23 +101,37 @@ namespace OurWorld.EditorTools
                 string under = "";
                 if (Mathf.Abs(local.y - .16f) >= .15f)
                 {
-                    int mask = Physics.DefaultRaycastLayers & ~(1 << foot.gameObject.layer);
-                    bool found = Physics.Raycast(foot.position + Vector3.up * .4f, Vector3.down, out RaycastHit hit, 1.5f, mask, QueryTriggerInteraction.Ignore);
-                    if (!found || hit.collider.name == "HomeFloor")
-                    {
-                        if (Physics.SphereCast(foot.position + Vector3.up * .55f, .36f, Vector3.down, out RaycastHit sh, 1.5f, mask, QueryTriggerInteraction.Ignore) && sh.collider.name != "HomeFloor")
-                        {
-                            hit = sh; found = true;
-                        }
-                    }
-                    under = found
-                        ? $" [under: {PathOf(hit.collider.transform)} hitY={hit.point.y:0.00} localY={rooms.InverseTransformPoint(hit.point).y:0.00} topY={hit.collider.bounds.max.y:0.00} sizeY={hit.collider.bounds.size.y:0.00}]"
-                        : " [under: none]";
+                    // The player is on the same layer as the furniture: leave out the player's own colliders, not the layer
+                    under = " [touching: " + string.Join(", ", Physics.OverlapCapsule(foot.position + Vector3.up * .25f, foot.position + Vector3.up * 1.4f, .42f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        .Where(c => !c.transform.IsChildOf(foot)).Select(c => { Bounds q = c.bounds; Vector3 m = rooms.InverseTransformPoint(q.center); return $"{PathOf(c.transform)} at {m:0.00} size {q.size:0.00}"; })) + $"] seated={Mode.IsSeated}";
                 }
                 Expect(most > .7f && Mathf.Abs(local.y - .16f) < .15f && CityHomes.Instance.IsInside, $"\"{prompt}\" opens, {rooms.GetComponentsInChildren<ProceduralHumanoid>().Length} people, {rooms.GetComponentsInChildren<SeatInteractable>().Length} seats, walked {most:0.0} m, stands at {local:0.0}{under}");
                 foreach (ProceduralHumanoid h in rooms.GetComponentsInChildren<ProceduralHumanoid>())
                     foreach (Collider c in Physics.OverlapSphere(h.transform.position + Vector3.up * .8f, .15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         if (!c.transform.IsChildOf(h.transform) && !(c is CharacterController)) Note($"BUG: {h.name} stands in {PathOf(c.transform)}");
+
+                // Every chair: sit down, get up, and stand on the floor with room to walk
+                foreach (SeatInteractable chair in rooms.GetComponentsInChildren<SeatInteractable>())
+                {
+                    if (doors == "" || chair == null) break;
+                    Vector3 stand0 = Vector3.zero;
+                    foreach (float turn0 in new[] { 180f, 90f, -90f, 0f })
+                    {
+                        Vector3 spot0 = chair.SitPoint.position + Quaternion.Euler(0f, turn0, 0f) * chair.SitPoint.forward * .85f; spot0.y = rooms.position.y + .19f;
+                        if (!Physics.CheckCapsule(spot0 + Vector3.up * .45f, spot0 + Vector3.up * 1.5f, .4f, Physics.DefaultRaycastLayers & ~(1 << 2), QueryTriggerInteraction.Ignore) || turn0 == 0f) { stand0 = spot0; break; }
+                    }
+                    Mode.FootController.TeleportTo(stand0, Quaternion.LookRotation(Vector3.ProjectOnPlane(chair.SitPoint.position - stand0, Vector3.up)));
+                    yield return .5f;
+                    InteractableTrigger near0 = Mode.NearestInteractable;
+                    if (near0 == null || near0.Kind != InteractableKind.Seat) { Note($"no seat prompt at {rooms.InverseTransformPoint(chair.SitPoint.position):0.0}: {(near0 != null ? near0.InteractableId : "none")}"); continue; }
+                    Hub.TriggerTouchInteract();
+                    yield return 1.2f;
+                    bool sat = Mode.IsSeated;
+                    if (sat) Mode.TryStandUp();
+                    yield return 1.4f;
+                    Vector3 feet0 = rooms.InverseTransformPoint(foot.position);
+                    Expect(sat && !Mode.IsSeated && Mathf.Abs(feet0.y - .16f) < .15f, $"seat {near0.InteractableId}: sat {sat}, got up {!Mode.IsSeated}, stands at {feet0:0.0}");
+                }
 
                 PhysicalShopItem item = rooms.GetComponentInChildren<PhysicalShopItem>();
                 if (item != null)
