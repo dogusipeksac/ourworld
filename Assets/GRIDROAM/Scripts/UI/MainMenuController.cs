@@ -117,8 +117,8 @@ namespace OurWorld.UI
             {
                 NameTr = "Çınarlı Spor Sahaları",
                 NameEn = "Çınarlı Sports Arenas",
-                BasePos = new Vector3(-31.5f, 4.6f, -5.5f),
-                LookAt = new Vector3(-40.0f, 1.5f, -20.0f),
+                BasePos = new Vector3(-52.0f, 9.0f, -29.0f),
+                LookAt = new Vector3(-28.0f, 1.0f, -44.0f),
                 Fov = 55f,
                 SwayRadius = 1.05f,
                 SwaySpeed = 0.18f
@@ -234,8 +234,8 @@ namespace OurWorld.UI
                 TagEn = "Tennis · Football · Basketball · Volley",
                 SpawnPos = new Vector3(-14.0f, 0.12f, -29.0f),
                 SpawnYaw = 180f,
-                PreviewCamPos = new Vector3(-31.5f, 4.6f, -5.5f),
-                PreviewLookAt = new Vector3(-40.0f, 1.5f, -20.0f)
+                PreviewCamPos = new Vector3(-52.0f, 9.0f, -29.0f),
+                PreviewLookAt = new Vector3(-28.0f, 1.0f, -44.0f)
             },
             new DistrictOption
             {
