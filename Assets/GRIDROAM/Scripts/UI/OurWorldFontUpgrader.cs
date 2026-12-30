@@ -25,10 +25,18 @@ namespace OurWorld.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SceneManager.sceneUnloaded += HandleSceneUnloaded;
             _instance = null;
             RootBuf.Clear();
             CanvasBuf.Clear();
             TextBuf.Clear();
+            NonCanvasRootChildCount.Clear();
+            CanvasRootIds.Clear();
+        }
+
+        private static void HandleSceneUnloaded(Scene _)
+        {
             NonCanvasRootChildCount.Clear();
             CanvasRootIds.Clear();
         }

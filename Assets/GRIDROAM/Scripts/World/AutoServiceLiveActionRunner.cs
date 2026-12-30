@@ -634,9 +634,7 @@ namespace OurWorld.World
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 185;
             CanvasScaler cs = _hudCanvas.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
 
             _hudPill = new GameObject("LiveWorkPill", typeof(RectTransform), typeof(Image));
             _hudPill.transform.SetParent(_hudCanvas.transform, false);
@@ -685,6 +683,7 @@ namespace OurWorld.World
             _lockButton.targetGraphic = bg;
             _lockButton.onClick.AddListener(()=>_pressed=true);
             _lockButton.enabled = false;
+            OurWorldFontUpgrader.UpgradeHierarchy(_hudCanvas.transform);
             _hudPill.SetActive(false);
             _hudCanvas.SetActive(false);
         }

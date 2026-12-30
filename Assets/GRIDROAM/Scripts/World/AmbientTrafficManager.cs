@@ -97,7 +97,7 @@ namespace OurWorld.World
         public IReadOnlyList<TrafficStopLine> StopLines => stopLines;
         private bool IsInView(Vector3 p)
         {
-            if (_cachedMainCam == null) _cachedMainCam = Camera.main;
+            if (_cachedMainCam == null || !_cachedMainCam.isActiveAndEnabled) _cachedMainCam = Camera.main;
             Camera cam = _cachedMainCam;
             if (cam == null) return false;
             Vector3 v = cam.WorldToViewportPoint(p + Vector3.up * 0.8f);
@@ -298,6 +298,8 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            _colliderMetaCache.Clear();
+            _cachedMainCam = null;
             if (Instance == this)
             {
                 Instance = null;

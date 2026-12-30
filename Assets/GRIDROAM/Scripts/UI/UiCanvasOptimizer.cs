@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using OurWorld.Player;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace OurWorld.UI
@@ -37,6 +38,7 @@ namespace OurWorld.UI
 
         private readonly List<SignCanvasEntry> _signCanvases = new List<SignCanvasEntry>(128);
         private readonly Plane[] _frustumPlanes = new Plane[6];
+        private static readonly Vector3[] WorldCornerBuf = new Vector3[4];
         private Camera _cachedCam;
         private Vector3 _lastEvalPos;
         private Quaternion _lastEvalRot = Quaternion.identity;
@@ -46,6 +48,7 @@ namespace OurWorld.UI
         private bool _hasLastCamPose;
         private float _timer;
         private bool _ready;
+        private Coroutine _collectRoutine;
 
         /// <summary>
         /// Safely toggles a panel under a Canvas that is disabled while closed.
@@ -97,6 +100,7 @@ namespace OurWorld.UI
             if (Instance != null) return;
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
             GameObject go = new GameObject("OurWorld_UiCanvasOptimizer");
+            DontDestroyOnLoad(go);
             go.AddComponent<UiCanvasOptimizer>();
         }
 
@@ -108,19 +112,42 @@ namespace OurWorld.UI
                 return;
             }
             Instance = this;
+            SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
-        private IEnumerator Start()
+        private void Start()
+        {
+            ScheduleCollectWorldSigns();
+        }
+
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            ScheduleCollectWorldSigns();
+        }
+
+        private void ScheduleCollectWorldSigns()
+        {
+            _ready = false;
+            _cachedCam = null;
+            _hasLastCamPose = false;
+            _signCanvases.Clear();
+            if (_collectRoutine != null) StopCoroutine(_collectRoutine);
+            _collectRoutine = StartCoroutine(CollectAfterSceneLoad());
+        }
+
+        private IEnumerator CollectAfterSceneLoad()
         {
             // Wait 1.2s so KuzeyyakaStreetNetworkBuilder's sign text pass finishes first.
             yield return new WaitForSeconds(1.2f);
             CollectWorldSignCanvases();
             _ready = true;
+            _collectRoutine = null;
             UpdateSignCanvasCulling(force: true);
         }
 
         private void OnDestroy()
         {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
             if (Instance == this) Instance = null;
         }
 
@@ -144,12 +171,23 @@ namespace OurWorld.UI
                 Vector3 ext = new Vector3(FrustumPadMeters, FrustumPadMeters, FrustumPadMeters);
                 if (c.TryGetComponent(out RectTransform rt))
                 {
-                    Vector3 lossy = rt.lossyScale;
-                    Vector2 sz = rt.rect.size;
+                    rt.GetWorldCorners(WorldCornerBuf);
+                    Vector3 pos = rt.position;
+                    float maxDx = 0f, maxDy = 0f, maxDz = 0f;
+                    for (int ci = 0; ci < 4; ci++)
+                    {
+                        Vector3 d = WorldCornerBuf[ci] - pos;
+                        float ax = Mathf.Abs(d.x);
+                        float ay = Mathf.Abs(d.y);
+                        float az = Mathf.Abs(d.z);
+                        if (ax > maxDx) maxDx = ax;
+                        if (ay > maxDy) maxDy = ay;
+                        if (az > maxDz) maxDz = az;
+                    }
                     ext = new Vector3(
-                        Mathf.Abs(sz.x * lossy.x) * 0.5f + FrustumPadMeters,
-                        Mathf.Abs(sz.y * lossy.y) * 0.5f + FrustumPadMeters,
-                        FrustumPadMeters);
+                        maxDx + FrustumPadMeters,
+                        maxDy + FrustumPadMeters,
+                        maxDz + FrustumPadMeters);
                 }
 
                 _signCanvases.Add(new SignCanvasEntry

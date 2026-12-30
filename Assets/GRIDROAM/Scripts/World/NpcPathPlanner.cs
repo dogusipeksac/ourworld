@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OurWorld.World
 {
@@ -55,6 +56,15 @@ namespace OurWorld.World
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
+        {
+            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            ClearCaches();
+        }
+
+        private static void HandleSceneUnloaded(Scene _) => ClearCaches();
+
+        private static void ClearCaches()
         {
             Tracks.Clear(); Probes.Clear(); Waiting.Clear(); Heap.Clear();
             _job = null; _stamp = 0; _frame = -1;

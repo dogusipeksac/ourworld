@@ -10,6 +10,25 @@ Shader "GRIDROAM/Foliage"
         _Through("Light through leaves", Range(0,1)) = 0.3
     }
 
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _BaseColor;
+        half _Cutoff, _Wind, _Through;
+    CBUFFER_END
+    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+    float3 Swayed(float3 ws, half w)
+    {
+        float t = _Time.y, k = dot(ws.xz, float2(0.21, 0.17));
+        float lean = sin(t * 0.9 + k) * 0.6 + sin(t * 2.1 + k * 2.7) * 0.25;
+        float quick = sin(t * 5.3 + dot(ws, float3(2.1, 1.7, 2.6))) * 0.22;
+        ws.xz += float2(0.82, 0.57) * ((lean + quick) * _Wind * w * w);
+        ws.y += quick * _Wind * 0.5 * w;
+        return ws;
+    }
+    ENDHLSL
+
     // =========================================================================
     // SUBSHADER LOD 200 — MEDIUM / HIGH / ULTRA (Wind + SSS + Waxy Specular)
     // =========================================================================
@@ -18,25 +37,6 @@ Shader "GRIDROAM/Foliage"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
         LOD 200
         Cull Off
-
-        HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST;
-            half4 _BaseColor;
-            half _Cutoff, _Wind, _Through;
-        CBUFFER_END
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        float3 Swayed(float3 ws, half w)
-        {
-            float t = _Time.y, k = dot(ws.xz, float2(0.21, 0.17));
-            float lean = sin(t * 0.9 + k) * 0.6 + sin(t * 2.1 + k * 2.7) * 0.25;
-            float quick = sin(t * 5.3 + dot(ws, float3(2.1, 1.7, 2.6))) * 0.22;
-            ws.xz += float2(0.82, 0.57) * ((lean + quick) * _Wind * w * w);
-            ws.y += quick * _Wind * 0.5 * w;
-            return ws;
-        }
-        ENDHLSL
 
         Pass
         {

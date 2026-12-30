@@ -278,7 +278,12 @@ namespace OurWorld.World
             _panelRoot.SetActive(true);
         }
 
-        private void ExitFittingRoom(bool revert)
+        public void AbortForTeleport()
+        {
+            if (_isOpen) ExitFittingRoom(revert: true, teleportOut: false);
+        }
+
+        private void ExitFittingRoom(bool revert, bool teleportOut = true)
         {
             if (!_isOpen) return;
             _isOpen = false;
@@ -298,13 +303,16 @@ namespace OurWorld.World
 
             if (foot != null)
             {
-                if (_activeBooth != null && _activeBooth.ExitPoint != null)
+                if (teleportOut)
                 {
-                    foot.TeleportTo(_activeBooth.ExitPoint.position, _activeBooth.ExitPoint.rotation);
-                }
-                else
-                {
-                    foot.TeleportTo(_savedPlayerPos, _savedPlayerRot);
+                    if (_activeBooth != null && _activeBooth.ExitPoint != null)
+                    {
+                        foot.TeleportTo(_activeBooth.ExitPoint.position, _activeBooth.ExitPoint.rotation);
+                    }
+                    else
+                    {
+                        foot.TeleportTo(_savedPlayerPos, _savedPlayerRot);
+                    }
                 }
                 foot.SetMovementEnabled(true);
             }
@@ -461,9 +469,7 @@ namespace OurWorld.World
             _canvas.sortingOrder = 65;
 
             CanvasScaler cs = canvasGo.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
             canvasGo.AddComponent<GraphicRaycaster>();
 
             _panelRoot = new GameObject("FittingRoot");
@@ -581,6 +587,7 @@ namespace OurWorld.World
             _buyBtn = CreateActionButton(btnRow.transform, "Beğendim · Satın Al", new Color(0.14f, 0.64f, 0.44f), out _buyBtnLabel, ConfirmPurchaseAndExit);
             CreateActionButton(btnRow.transform, "Vazgeç & Çık", new Color(0.58f, 0.20f, 0.22f), out _, () => ExitFittingRoom(revert: true));
 
+            OurWorldFontUpgrader.UpgradeHierarchy(canvasGo.transform);
             _panelRoot.SetActive(false);
         }
 

@@ -8,17 +8,18 @@ Shader "GRIDROAM/WorldKit"
         [NoScaleOffset] _DetailTex("Detail (R plaster, G brick, B planks, A roof tile)", 2D) = "gray" {}
         _BaseColor("Tint", Color) = (1,1,1,1)
     }
+
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    CBUFFER_START(UnityPerMaterial)
+        half4 _BaseColor;
+    CBUFFER_END
+    ENDHLSL
+
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 200
-
-        HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor;
-        CBUFFER_END
-        ENDHLSL
 
         Pass
         {
@@ -373,7 +374,7 @@ Shader "GRIDROAM/WorldKit"
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS

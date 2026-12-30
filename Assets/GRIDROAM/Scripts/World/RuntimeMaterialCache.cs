@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OurWorld.World
 {
@@ -75,21 +76,21 @@ namespace OurWorld.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SceneManager.sceneUnloaded += HandleSceneUnloaded;
             VariantCache.Clear();
             OwnedInstanceIds.Clear();
             _litShader = null;
         }
 
-#if UNITY_EDITOR
-        public static void ClearCacheForTests()
+        private static void HandleSceneUnloaded(Scene _)
         {
-            DestroyDictionaryMaterials(VariantCache);
-            OwnedInstanceIds.Clear();
+            ClearAndDestroyAll();
         }
 
-        private static void DestroyDictionaryMaterials<TKey>(Dictionary<TKey, Material> cache)
+        private static void ClearAndDestroyAll()
         {
-            foreach (KeyValuePair<TKey, Material> kv in cache)
+            foreach (KeyValuePair<VariantKey, Material> kv in VariantCache)
             {
                 if (kv.Value != null)
                 {
@@ -97,7 +98,14 @@ namespace OurWorld.World
                     else UnityEngine.Object.DestroyImmediate(kv.Value);
                 }
             }
-            cache.Clear();
+            VariantCache.Clear();
+            OwnedInstanceIds.Clear();
+        }
+
+#if UNITY_EDITOR
+        public static void ClearCacheForTests()
+        {
+            ClearAndDestroyAll();
         }
 #endif
 

@@ -13,25 +13,27 @@ Shader "GRIDROAM/Character"
         [Toggle] _AlphaToMask("Alpha to mask", Float) = 0
         [ToggleOff(_)] _AlphaClip("Alpha clip", Float) = 0
     }
+
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _BaseColor;
+        half _BumpScale, _Cutoff, _Cull, _AlphaToMask, _AlphaClip;
+    CBUFFER_END
+    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+    void Clip(float2 uv)
+    {
+        #if defined(_ALPHATEST_ON)
+        clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff);
+        #endif
+    }
+    ENDHLSL
+
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 300
-        HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST;
-            half4 _BaseColor;
-            half _BumpScale, _Cutoff, _Cull, _AlphaToMask, _AlphaClip;
-        CBUFFER_END
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        void Clip(float2 uv)
-        {
-            #if defined(_ALPHATEST_ON)
-            clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - _Cutoff);
-            #endif
-        }
-        ENDHLSL
 
         Pass
         {

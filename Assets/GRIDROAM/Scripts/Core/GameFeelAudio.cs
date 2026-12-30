@@ -176,7 +176,7 @@ namespace OurWorld.Core
             {
                 StopCoroutine(_hitstopRoutine);
                 _hitstopRoutine = null;
-                if (!OurWorld.UI.MainMenuController.IsMenuActive)
+                if (!OurWorld.UI.MainMenuController.IsMenuActive && Time.timeScale > 0.001f)
                 {
                     Time.timeScale = _preHitstopTimeScale > 0.001f ? _preHitstopTimeScale : 1f;
                 }
@@ -191,7 +191,7 @@ namespace OurWorld.Core
             {
                 StopCoroutine(_hitstopRoutine);
                 _hitstopRoutine = null;
-                if (!OurWorld.UI.MainMenuController.IsMenuActive)
+                if (!OurWorld.UI.MainMenuController.IsMenuActive && Time.timeScale > 0.001f)
                 {
                     Time.timeScale = _preHitstopTimeScale > 0.001f ? _preHitstopTimeScale : 1f;
                 }
@@ -461,7 +461,7 @@ namespace OurWorld.Core
             GameFeelAudio inst = EnsureInstance();
             if (!inst.isActiveAndEnabled) return;
             // Never clobber an external pause (Time.timeScale == 0)
-            if (inst._hitstopRoutine == null && Time.timeScale <= 0.001f) return;
+            if (Time.timeScale <= 0.001f) return;
             if (inst._hitstopRoutine == null)
             {
                 inst._preHitstopTimeScale = Time.timeScale;

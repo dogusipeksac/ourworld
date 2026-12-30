@@ -45,6 +45,9 @@ namespace OurWorld.World
             public float Speed;
             public float StuckTimer;
             public float TotalStuckSeconds;
+            public float TrafficStuckSeconds;
+            public float TrafficPassThroughTimer;
+            public float TrafficBlockedRecentTimer;
             public float ReverseTimer;
             public float RamCooldown;
             public float DeployDelayTimer;
@@ -163,7 +166,11 @@ namespace OurWorld.World
         public IReadOnlyList<Vector3> ActivePolicePositions => _radarBlips;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Instance = null;
+        private static void ResetStatics()
+        {
+            Instance = null;
+            ColliderMetaCache.Clear();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -211,6 +218,7 @@ namespace OurWorld.World
                 if (_ownedMats[i] != null) Destroy(_ownedMats[i]);
             }
             _ownedMats.Clear();
+            ColliderMetaCache.Clear();
             if (Instance == this) Instance = null;
         }
 
@@ -850,6 +858,9 @@ namespace OurWorld.World
                 }
 
                 if (c.RamCooldown > 0f) c.RamCooldown -= dt;
+                if (c.TrafficPassThroughTimer > 0f) c.TrafficPassThroughTimer = Mathf.Max(0f, c.TrafficPassThroughTimer - dt);
+                if (c.TrafficBlockedRecentTimer > 0f) c.TrafficBlockedRecentTimer = Mathf.Max(0f, c.TrafficBlockedRecentTimer - dt);
+                bool allowTrafficPassThrough = c.TrafficPassThroughTimer > 0f;
 
                 // Stop close to on-foot player & deploy chasing officer (strictly max 1 on Low, max 2 on Med)!
                 float desiredStopDist = playerDriving ? 5.8f : 10.5f;
@@ -941,7 +952,7 @@ namespace OurWorld.World
                 {
                     // Smart obstacle-avoiding pursuit steering (ground-safe multi-ray fan!)
                     Vector3 desiredDir = toTarget.sqrMagnitude > 0.01f ? toTarget.normalized : tr.forward;
-                    Vector3 steerDir = ComputeCruiserSteering(tr, desiredDir);
+                    Vector3 steerDir = ComputeCruiserSteering(tr, desiredDir, allowTrafficPassThrough);
                     Quaternion targetRot = Quaternion.LookRotation(steerDir, Vector3.up);
                     float turnRate = Mathf.Lerp(3.8f, 6.2f, Mathf.Clamp01(c.Speed / 12f));
                     tr.rotation = Quaternion.Slerp(tr.rotation, targetRot, 1f - Mathf.Exp(-turnRate * dt));
@@ -951,13 +962,15 @@ namespace OurWorld.World
                 }
 
                 Vector3 move = tr.forward * (c.Speed * dt);
-                // Check solid building/wall collision in BOTH forward AND reverse motion so cruisers NEVER clip through buildings!
-                // Siren-active police cruisers overtake/push past ambient AI traffic in narrow streets instead of deadlocking at 0 m/s.
+                // Check solid building/wall and traffic collision in BOTH forward AND reverse motion.
+                // Cruisers steer around traffic/buses normally; only if genuinely stuck >1.5s against traffic
+                // may they briefly pass through (max 1.5s) so pursuits never deadlock in narrow streets.
                 RaycastHit hit = default;
                 Vector3 travelDir = c.Speed >= 0f ? tr.forward : -tr.forward;
                 float absSpd = Mathf.Abs(c.Speed);
                 bool blockedAhead = false;
                 bool passingTrafficAhead = false;
+                bool blockedByTrafficThisFrame = false;
                 if (absSpd > 0.25f)
                 {
                     int boxHits = Physics.BoxCastNonAlloc(pos + Vector3.up * 1.15f, new Vector3(0.84f, 0.42f, 0.76f), travelDir,
@@ -970,8 +983,12 @@ namespace OurWorld.World
                         if (IsIgnoredPoliceObstacle(bh.collider)) continue;
                         if (IsNonPlayerTrafficVehicle(bh.collider))
                         {
-                            passingTrafficAhead = true;
-                            continue;
+                            if (allowTrafficPassThrough)
+                            {
+                                passingTrafficAhead = true;
+                                continue;
+                            }
+                            blockedByTrafficThisFrame = true;
                         }
                         if (bh.distance < bestHitDist)
                         {
@@ -991,7 +1008,7 @@ namespace OurWorld.World
                 if (blockedAhead)
                 {
                     // If it hit the player's car -> realistic PIT bump!
-                    SedanVehicleController pCar = hit.collider.GetComponentInParent<SedanVehicleController>();
+                    SedanVehicleController pCar = GetColliderMeta(hit.collider).Sedan;
                     if (pCar != null && pCar.IsPlayerDriving && c.RamCooldown <= 0f)
                     {
                         c.RamCooldown = 1.6f;
@@ -1014,7 +1031,7 @@ namespace OurWorld.World
                     {
                         nextPos.y = Mathf.Lerp(nextPos.y, groundY + 0.04f, 1f - Mathf.Exp(-14f * dt));
                     }
-                    // Final solid-wall overlap guard (0-GC NonAlloc, ignoring self, player, pedestrians & ambient traffic)
+                    // Final solid-wall & traffic overlap guard (0-GC NonAlloc)
                     bool overlapsSolid = false;
                     int ovCount = Physics.OverlapBoxNonAlloc(nextPos + Vector3.up * 1.15f, new Vector3(0.78f, 0.38f, 1.74f),
                         SharedOverlapCols, tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -1022,7 +1039,12 @@ namespace OurWorld.World
                     {
                         Collider oc = SharedOverlapCols[oi];
                         if (oc == null || oc.transform.IsChildOf(tr)) continue;
-                        if (IsIgnoredPoliceObstacle(oc) || IsNonPlayerTrafficVehicle(oc)) continue;
+                        if (IsIgnoredPoliceObstacle(oc)) continue;
+                        if (IsNonPlayerTrafficVehicle(oc))
+                        {
+                            if (allowTrafficPassThrough) continue;
+                            blockedByTrafficThisFrame = true;
+                        }
                         overlapsSolid = true;
                         break;
                     }
@@ -1033,6 +1055,30 @@ namespace OurWorld.World
                     else
                     {
                         c.Speed = 0f;
+                    }
+                }
+
+                if (blockedByTrafficThisFrame)
+                {
+                    c.TrafficBlockedRecentTimer = 0.45f;
+                }
+                if (!allowTrafficPassThrough && chaseDist > desiredStopDist + 2f)
+                {
+                    float movedSq = (tr.position - pos).sqrMagnitude;
+                    float slowStep = 1.0f * dt;
+                    if (c.TrafficBlockedRecentTimer > 0f && (blockedByTrafficThisFrame || movedSq < slowStep * slowStep))
+                    {
+                        c.TrafficStuckSeconds += dt;
+                        if (c.TrafficStuckSeconds > 1.5f)
+                        {
+                            c.TrafficPassThroughTimer = 1.5f;
+                            c.TrafficStuckSeconds = 0f;
+                            c.ReverseTimer = 0f;
+                        }
+                    }
+                    else if (c.TrafficBlockedRecentTimer <= 0f && movedSq >= slowStep * slowStep)
+                    {
+                        c.TrafficStuckSeconds = Mathf.Max(0f, c.TrafficStuckSeconds - dt * 2f);
                     }
                 }
 
@@ -1087,23 +1133,49 @@ namespace OurWorld.World
         private static readonly float[] RoadCorridorDistsDrive = { 58f, -58f, 48f, -48f, 66f, -66f };
         private static readonly float[] RoadLateralOffsets = { 0f, 1.4f, -1.4f };
 
+        private struct PoliceColliderMeta
+        {
+            public bool IsIgnored;
+            public bool IsVehicleRigOrBus;
+            public SedanVehicleController Sedan;
+        }
+
+        private static readonly Dictionary<int, PoliceColliderMeta> ColliderMetaCache = new Dictionary<int, PoliceColliderMeta>(512);
+
+        private static PoliceColliderMeta GetColliderMeta(Collider col)
+        {
+            int id = col.GetInstanceID();
+            if (ColliderMetaCache.TryGetValue(id, out PoliceColliderMeta meta))
+            {
+                return meta;
+            }
+            if (ColliderMetaCache.Count > 2048) ColliderMetaCache.Clear();
+            meta = new PoliceColliderMeta
+            {
+                IsIgnored = col.GetComponentInParent<PlayerFootController>() != null ||
+                            col.GetComponentInParent<TownPedestrian>() != null ||
+                            col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                            col.GetComponentInParent<CrosswalkCitizenActor>() != null ||
+                            col.GetComponentInParent<StreetCatController>() != null,
+                Sedan = col.GetComponentInParent<SedanVehicleController>(),
+                IsVehicleRigOrBus = col.GetComponentInParent<VehicleRig>() != null ||
+                                    col.GetComponentInParent<IslandBusSystem>() != null
+            };
+            ColliderMetaCache[id] = meta;
+            return meta;
+        }
+
         private static bool IsIgnoredPoliceObstacle(Collider col)
         {
-            if (col == null) return true;
-            return col.GetComponentInParent<PlayerFootController>() != null ||
-                   col.GetComponentInParent<TownPedestrian>() != null ||
-                   col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                   col.GetComponentInParent<CrosswalkCitizenActor>() != null ||
-                   col.GetComponentInParent<StreetCatController>() != null;
+            return col == null || GetColliderMeta(col).IsIgnored;
         }
 
         private static bool IsNonPlayerTrafficVehicle(Collider col)
         {
             if (col == null) return false;
-            SedanVehicleController sedan = col.GetComponentInParent<SedanVehicleController>();
-            if (sedan != null) return !sedan.IsPlayerDriving;
-            return col.GetComponentInParent<VehicleRig>() != null ||
-                   col.GetComponentInParent<IslandBusSystem>() != null;
+            PoliceColliderMeta meta = GetColliderMeta(col);
+            if (meta.Sedan != null) return !meta.Sedan.IsPlayerDriving;
+            return meta.IsVehicleRigOrBus;
         }
 
         private static bool IsInWaterBody(Vector3 cand)
@@ -1163,30 +1235,31 @@ namespace OurWorld.World
             return found;
         }
 
-        private static bool IsSteeringHitBlocking(Transform selfRoot, RaycastHit hit)
+        private static bool IsSteeringHitBlocking(Transform selfRoot, RaycastHit hit, bool ignoreTraffic)
         {
             if (hit.collider == null || hit.transform.IsChildOf(selfRoot)) return false;
             if (hit.normal.y > 0.55f) return false; // road/curb/ramp, not a wall
-            if (IsIgnoredPoliceObstacle(hit.collider) || IsNonPlayerTrafficVehicle(hit.collider)) return false;
+            if (IsIgnoredPoliceObstacle(hit.collider)) return false;
+            if (ignoreTraffic && IsNonPlayerTrafficVehicle(hit.collider)) return false;
             return true;
         }
 
-        private static bool IsDirectionBlockedForCruiser(Transform selfRoot, Vector3 origin, float radius, Vector3 dir, float maxDist)
+        private static bool IsDirectionBlockedForCruiser(Transform selfRoot, Vector3 origin, float radius, Vector3 dir, float maxDist, bool ignoreTraffic)
         {
             int count = Physics.SphereCastNonAlloc(origin, radius, dir, SharedGroundHits, maxDist,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
-                if (IsSteeringHitBlocking(selfRoot, SharedGroundHits[i])) return true;
+                if (IsSteeringHitBlocking(selfRoot, SharedGroundHits[i], ignoreTraffic)) return true;
             }
             return false;
         }
 
-        private static Vector3 ComputeCruiserSteering(Transform tr, Vector3 desiredDir)
+        private static Vector3 ComputeCruiserSteering(Transform tr, Vector3 desiredDir, bool ignoreTraffic)
         {
             // Raised origin (y+1.15, radius 0.62 -> clears curbs & road seams >= 0.53m!)
             Vector3 origin = tr.position + Vector3.up * 1.15f;
-            if (!IsDirectionBlockedForCruiser(tr, origin, 0.62f, desiredDir, 8.5f))
+            if (!IsDirectionBlockedForCruiser(tr, origin, 0.62f, desiredDir, 8.5f, ignoreTraffic))
             {
                 return desiredDir;
             }
@@ -1194,7 +1267,7 @@ namespace OurWorld.World
             for (int i = 0; i < CruiserSteerAngles.Length; i++)
             {
                 Vector3 cand = Quaternion.Euler(0f, CruiserSteerAngles[i], 0f) * desiredDir;
-                if (!IsDirectionBlockedForCruiser(tr, origin, 0.58f, cand, 7.0f))
+                if (!IsDirectionBlockedForCruiser(tr, origin, 0.58f, cand, 7.0f, ignoreTraffic))
                 {
                     return cand;
                 }

@@ -617,9 +617,7 @@ namespace OurWorld.World
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 186;
             CanvasScaler cs = _hudCanvas.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
 
             _hudPill = new GameObject("FarmLivePill", typeof(RectTransform), typeof(Image));
             _hudPill.transform.SetParent(_hudCanvas.transform, false);
@@ -669,6 +667,7 @@ namespace OurWorld.World
             _hudFill = fill.GetComponent<Image>();
             _hudFill.color = new Color(0.22f, 0.80f, 0.46f, 1f);
 
+            OurWorldFontUpgrader.UpgradeHierarchy(_hudCanvas.transform);
             _hudPill.SetActive(false);
             _hudCanvas.SetActive(false);
         }

@@ -47,6 +47,36 @@ Shader "GRIDROAM/MobilePBR"
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull Mode", Float) = 2
     }
 
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _BaseColor;
+        half4 _EmissionColor;
+        half _BumpScale;
+        half _Metallic;
+        half _Smoothness;
+        half _OcclusionStrength;
+        half _EmissionNightBoost;
+        half _ClearCoatMask;
+        half _ClearCoatSmoothness;
+        half _Porosity;
+        half _WearStrength;
+        half _Cutoff;
+    CBUFFER_END
+
+    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+    TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+    TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
+
+    half _WorldKitNight;
+    half _WorldRich;
+    half _WorldQualityTier; // 0=Low, 1=Medium, 2=High, 3=Ultra
+    half _WorldIndoor;
+    half _GlobalWetness;
+    ENDHLSL
+
     // =========================================================================
     // SUBSHADER LOD 300 — HIGH / ULTRA (Full Mobile PBR + Clearcoat + Wetness)
     // =========================================================================
@@ -54,36 +84,6 @@ Shader "GRIDROAM/MobilePBR"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 300
-
-        HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-        CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST;
-            half4 _BaseColor;
-            half4 _EmissionColor;
-            half _BumpScale;
-            half _Metallic;
-            half _Smoothness;
-            half _OcclusionStrength;
-            half _EmissionNightBoost;
-            half _ClearCoatMask;
-            half _ClearCoatSmoothness;
-            half _Porosity;
-            half _WearStrength;
-            half _Cutoff;
-        CBUFFER_END
-
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
-        TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
-
-        half _WorldKitNight;
-        half _WorldRich;
-        half _WorldQualityTier; // 0=Low, 1=Medium, 2=High, 3=Ultra
-        half _WorldIndoor;
-        half _GlobalWetness;
-        ENDHLSL
 
         Pass
         {

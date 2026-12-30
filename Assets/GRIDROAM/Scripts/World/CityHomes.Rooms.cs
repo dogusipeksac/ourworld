@@ -328,8 +328,8 @@ namespace OurWorld.World
                 // WorldKit meshes sit in local space where up is +Z on -90X FBX roots or +Y on unrotated roots; check world bounds top vs base.
                 float sy = Mathf.Abs(bc.transform.lossyScale.y);
                 float sz = Mathf.Abs(bc.transform.lossyScale.z);
-                bool zUp = Mathf.Abs(Vector3.Dot(bc.transform.forward, Vector3.up)) > 0.7f;
-                if (zUp && sz > 0.001f)
+                float zDot = Vector3.Dot(bc.transform.forward, Vector3.up);
+                if (zDot > 0.7f && sz > 0.001f)
                 {
                     float top = (bc.center.z + bc.size.z * 0.5f) * sz;
                     if (top > 0.05f && top < minTop)
@@ -340,7 +340,18 @@ namespace OurWorld.World
                         bc.center = new Vector3(bc.center.x, bc.center.y, (bottom + target) * 0.5f);
                     }
                 }
-                else if (!zUp && sy > 0.001f)
+                else if (zDot < -0.7f && sz > 0.001f)
+                {
+                    float top = -(bc.center.z - bc.size.z * 0.5f) * sz;
+                    if (top > 0.05f && top < minTop)
+                    {
+                        float target = -minTop / sz;
+                        float bottom = bc.center.z + bc.size.z * 0.5f;
+                        bc.size = new Vector3(bc.size.x, bc.size.y, bottom - target);
+                        bc.center = new Vector3(bc.center.x, bc.center.y, (bottom + target) * 0.5f);
+                    }
+                }
+                else if (Mathf.Abs(zDot) <= 0.7f && sy > 0.001f)
                 {
                     float top = (bc.center.y + bc.size.y * 0.5f) * sy;
                     if (top > 0.05f && top < minTop)

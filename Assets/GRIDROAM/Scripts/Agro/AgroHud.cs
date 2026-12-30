@@ -228,7 +228,7 @@ namespace OurWorld.Agro
                 Set(1, tractor ? (v.Tool != null ? T("Ayır (P)", "Unhook (P)") : T("Bağla (P)", "Hook on (P)")) : null, _actToggleHitch, v.Tool != null || near != null);
                 Set(2, c != null ? (c.Def.work == "water" ? T("Su doldur (U)", "Fill water (U)") : (hasBuyerForUnload ? T("Sat (U)", "Sell (U)") : T("Boşalt (U)", "Unload (U)"))) : null, _actUnload);
                 if (tool != null && tool.Def.work == "seed") Set(3, T("Tohum değiştir", "Change seed"), _actCycleSeed, on != null);
-                else if (tool != null && tool.Def.work == "fertilize") Set(3, AgroCatalog.Item(fertId).Name, _actCycleFert);
+                else if (tool != null && tool.Def.work == "fertilize") Set(3, AgroCatalog.Item(fertId)?.Name ?? (en ? "Fertilizer" : "Gübre"), _actCycleFert);
                 else Set(3, T("Çiftlik", "Farm"), _actOpenFarm);
                 return;
             }
@@ -270,7 +270,7 @@ namespace OurWorld.Agro
                 else if (h.Tool == HandTool.Fertilizer)
                 {
                     _sb.Append("  ·  ");
-                    _sb.Append(AgroCatalog.Item(gFertId).Name);
+                    _sb.Append(AgroCatalog.Item(gFertId)?.Name ?? (en ? "Fertilizer" : "Gübre"));
                 }
                 else if (!string.IsNullOrEmpty(lastHarvest))
                 {

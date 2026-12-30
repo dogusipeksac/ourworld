@@ -186,6 +186,8 @@ namespace OurWorld.Player
                 {
                     RemoveFromStaticBucket(entry.CellKey, trig);
                     SwapRemoveStaticEntryAt(_auditCursor);
+                    _indexed.Remove(trig);
+                    PruneNullDrivingEntries();
                     continue;
                 }
 
@@ -253,6 +255,8 @@ namespace OurWorld.Player
                         int last = _dynamic.Count - 1;
                         _dynamic[i] = _dynamic[last];
                         _dynamic.RemoveAt(last);
+                        _indexed.Remove(trig);
+                        PruneNullDrivingEntries();
                         continue;
                     }
 
@@ -348,6 +352,19 @@ namespace OurWorld.Player
             int last = _staticEntries.Count - 1;
             _staticEntries[index] = _staticEntries[last];
             _staticEntries.RemoveAt(last);
+        }
+
+        private void PruneNullDrivingEntries()
+        {
+            for (int i = _driving.Count - 1; i >= 0; i--)
+            {
+                if (_driving[i] == null)
+                {
+                    int last = _driving.Count - 1;
+                    _driving[i] = _driving[last];
+                    _driving.RemoveAt(last);
+                }
+            }
         }
 
         private void RemoveFromStaticBucket(long cellKey, InteractableTrigger trig)

@@ -17,6 +17,14 @@ Shader "GRIDROAM/Coachwork"
         _BaseMap("Base",2D)="white"{}
     }
 
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    CBUFFER_START(UnityPerMaterial)
+        half4 _BaseColor, _EmissionColor;
+        half _Metallic, _Smoothness, _Pearl, _Surface, _RoadDust;
+    CBUFFER_END
+    ENDHLSL
+
     // =========================================================================
     // SUBSHADER LOD 250 — MEDIUM / HIGH / ULTRA (Full Clearcoat + Probes + Flake)
     // =========================================================================
@@ -24,14 +32,6 @@ Shader "GRIDROAM/Coachwork"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         LOD 250
-
-        HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _EmissionColor;
-            half _Metallic, _Smoothness, _Pearl, _Surface, _RoadDust;
-        CBUFFER_END
-        ENDHLSL
 
         Pass
         {

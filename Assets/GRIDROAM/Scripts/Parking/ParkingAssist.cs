@@ -78,6 +78,7 @@ namespace OurWorld.Parking
                         for (int k = 0; k < kerbs.Count && !kerbHit; k++)
                         {
                             BoxCollider bc = kerbs[k];
+                            if (bc == null) continue;
                             Vector3 lp = bc.transform.InverseTransformPoint(kp) - bc.center;
                             Vector3 hs = bc.size * .5f;
                             Vector3 lossy = bc.transform.lossyScale;

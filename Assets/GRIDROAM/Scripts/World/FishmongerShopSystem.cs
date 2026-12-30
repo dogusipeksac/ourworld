@@ -598,9 +598,7 @@ namespace OurWorld.World
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 66;
             CanvasScaler cs = cGo.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
             cGo.AddComponent<GraphicRaycaster>();
 
             _modalRoot = new GameObject("FishShopModal");
@@ -636,6 +634,7 @@ namespace OurWorld.World
             _instantSellBtn    = MakeBtn(_modalRoot.transform, "Hemen Toptan Sat (Anında Nakit)", new Color(0.68f, 0.48f, 0.16f), 58f, out _instantSellLbl, InstantSellWholesale);
             MakeBtn(_modalRoot.transform, "Kapat", new Color(0.32f, 0.36f, 0.44f), 54f, out _, CloseUi);
 
+            OurWorldFontUpgrader.UpgradeHierarchy(cGo.transform);
             _modalRoot.SetActive(false);
         }
 

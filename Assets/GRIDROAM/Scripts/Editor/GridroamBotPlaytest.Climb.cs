@@ -17,7 +17,7 @@ namespace OurWorld.EditorTools
             foreach (var (name, from, to, minRise) in new[]
             {
                 ("ramp", new Vector3(-28f, 0f, 0f), new Vector3(-8f, 0f, 0f), 2.6f),
-                ("ramp_side", new Vector3(-15f, 0f, 12f), new Vector3(-15f, 0f, 0f), 1.4f),
+                ("ramp_side", new Vector3(-22f, 0f, 10f), new Vector3(-22f, 0f, 0f), .5f),
                 ("south", new Vector3(6f, 0f, -24f), new Vector3(6f, 0f, -14f), 1.2f),
                 ("north", new Vector3(6f, 0f, 24f), new Vector3(6f, 0f, 14f), 1.2f),
                 ("east", new Vector3(26f, 0f, 5f), new Vector3(16f, 0f, 5f), 1.2f),

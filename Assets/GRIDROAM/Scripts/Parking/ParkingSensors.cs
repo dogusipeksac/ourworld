@@ -2,6 +2,7 @@ using OurWorld.Core;
 using OurWorld.Vehicle;
 using OurWorld.World;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OurWorld.Parking
 {
@@ -28,7 +29,22 @@ namespace OurWorld.Parking
         private static Material _sharedGuideMat;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStaticMats() => _sharedGuideMat = null;
+        private static void ResetStaticMats()
+        {
+            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            _sharedGuideMat = null;
+        }
+
+        private static void HandleSceneUnloaded(Scene _)
+        {
+            if (_sharedGuideMat != null)
+            {
+                if (Application.isPlaying) Destroy(_sharedGuideMat);
+                else DestroyImmediate(_sharedGuideMat);
+                _sharedGuideMat = null;
+            }
+        }
 
         private Camera _rear, _top; private AudioSource _beep; private float _nextBeep, _nextScan, _nextFrame;
         private readonly RaycastHit[] _hits = new RaycastHit[12];

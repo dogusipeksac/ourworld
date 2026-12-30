@@ -617,10 +617,17 @@ namespace OurWorld.Player
                 float bestDriveDistSq = float.MaxValue;
 
                 List<InteractableTrigger> drivingInteractables = _spatialIndex.DrivingInteractables;
-                for (int i = 0; i < drivingInteractables.Count; i++)
+                for (int i = drivingInteractables.Count - 1; i >= 0; i--)
                 {
                     InteractableTrigger trigger = drivingInteractables[i];
-                    if (trigger == null || !trigger.isActiveAndEnabled) continue;
+                    if (trigger == null)
+                    {
+                        int last = drivingInteractables.Count - 1;
+                        drivingInteractables[i] = drivingInteractables[last];
+                        drivingInteractables.RemoveAt(last);
+                        continue;
+                    }
+                    if (!trigger.isActiveAndEnabled) continue;
 
                     float minDriveRadius = trigger.Kind == InteractableKind.CarWashStation ? 9.5f :
                                            (trigger.Kind == InteractableKind.AtmTerminal ? 6.5f : 4.2f);

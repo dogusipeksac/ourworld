@@ -1079,7 +1079,7 @@ namespace OurWorld.CameraSystem
             return true;
         }
 
-        private bool IsPointInsideSolidGeometry(Vector3 point)
+        private bool IsPointInsideSolidGeometry(Vector3 point, Vector3 anchor)
         {
             int n = Physics.OverlapSphereNonAlloc(point, 0.14f, _camOverlapCols, collisionMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
@@ -1094,7 +1094,17 @@ namespace OurWorld.CameraSystem
                 }
                 else
                 {
-                    return true;
+                    Vector3 seg = point - anchor;
+                    float segLen = seg.magnitude;
+                    if (segLen > 0.001f)
+                    {
+                        Vector3 dir = seg / segLen;
+                        if (mc.Raycast(new Ray(anchor, dir), out _, segLen) ||
+                            mc.Raycast(new Ray(point, -dir), out _, segLen))
+                        {
+                            return true;
+                        }
+                    }
                 }
             }
             return false;
@@ -1102,7 +1112,7 @@ namespace OurWorld.CameraSystem
 
         private Vector3 ResolveFinalCameraPos(Vector3 safePivot, Vector3 smoothedPivot, Vector3 candidatePos)
         {
-            Vector3 anchor = IsPointInsideSolidGeometry(smoothedPivot) ? safePivot : smoothedPivot;
+            Vector3 anchor = IsPointInsideSolidGeometry(smoothedPivot, safePivot) ? safePivot : smoothedPivot;
             Vector3 toCam = candidatePos - anchor;
             float dist = toCam.magnitude;
             if (dist > 0.001f)
@@ -1123,10 +1133,10 @@ namespace OurWorld.CameraSystem
                 }
             }
 
-            if (IsPointInsideSolidGeometry(candidatePos))
+            if (IsPointInsideSolidGeometry(candidatePos, anchor))
             {
                 // Step back monotonically toward the safe player pivot so corners or micro-shake never leave the camera inside a building.
-                Vector3 pullOrigin = IsPointInsideSolidGeometry(anchor) ? safePivot : anchor;
+                Vector3 pullOrigin = IsPointInsideSolidGeometry(anchor, safePivot) ? safePivot : anchor;
                 Vector3 seg = candidatePos - pullOrigin;
                 float segLen = seg.magnitude;
                 bool resolved = false;
@@ -1136,7 +1146,7 @@ namespace OurWorld.CameraSystem
                     {
                         float t = step * 0.25f;
                         Vector3 probe = pullOrigin + seg * t;
-                        if (!IsPointInsideSolidGeometry(probe))
+                        if (!IsPointInsideSolidGeometry(probe, pullOrigin))
                         {
                             candidatePos = probe;
                             _smoothedCollisionDist = Mathf.Min(_smoothedCollisionDist, segLen * t);

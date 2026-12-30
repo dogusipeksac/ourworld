@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OurWorld.World
 {
@@ -30,13 +31,25 @@ namespace OurWorld.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            SceneManager.sceneUnloaded -= HandleSceneUnloaded;
+            SceneManager.sceneUnloaded += HandleSceneUnloaded;
+            ClearStaticCaches();
+            LODGroup.crossFadeAnimationDuration = .7f;
+        }
+
+        private static void HandleSceneUnloaded(Scene _)
+        {
+            ClearStaticCaches();
+        }
+
+        private static void ClearStaticCaches()
+        {
             Claimed.Clear();
             ClaimedGroups.Clear();
             ScratchGroups.Clear();
             ScratchRenderers.Clear();
             ScratchCells.Clear();
             ListPool.Clear();
-            LODGroup.crossFadeAnimationDuration = .7f;
         }
 
         /// <summary>True while the root has to be active for a viewer at this squared distance from its centre.</summary>

@@ -629,6 +629,12 @@ namespace OurWorld.World
             PlayerModeController.Instance?.SetModalLock(this, false);
         }
 
+        public void AbortForTeleport()
+        {
+            if (_isOpen) CloseModal();
+            if (_inTestDrive) EndTestDrive(purchased: false, teleportToDealership: false);
+        }
+
         private void SetShowroomCameraActive(bool active)
         {
             if (_camRig == null) _camRig = FindAnyObjectByType<ThirdPersonCameraRig>();
@@ -967,7 +973,7 @@ namespace OurWorld.World
                 : (en ? $"🎉 Purchased {boughtName}! Enjoy your new ride!" : $"🎉 {boughtName} satın alındı! Hayırlı olsun!"));
         }
 
-        private void EndTestDrive(bool purchased)
+        private void EndTestDrive(bool purchased, bool teleportToDealership = true)
         {
             if (!_inTestDrive) return;
             _inTestDrive = false;
@@ -1016,7 +1022,7 @@ namespace OurWorld.World
                     }
                 }
                 if (pm != null && pm.IsDriving) pm.TryExitVehicle();
-                if (pm != null && pm.FootController != null)
+                if (teleportToDealership && pm != null && pm.FootController != null)
                 {
                     pm.FootController.TeleportTo(DealershipCenter + new Vector3(0f, 0.25f, -5.5f), Quaternion.identity);
                 }

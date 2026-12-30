@@ -17,6 +17,16 @@ Shader "GRIDROAM/Ground"
         _Asphalt("Asphalt", Range(0,1)) = 0
     }
 
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _BaseColor, _SecondColor;
+        half _BumpScale, _Smoothness, _Metallic, _Asphalt;
+        float _Metres;
+    CBUFFER_END
+    ENDHLSL
+
     // =========================================================================
     // SUBSHADER LOD 200 — MEDIUM / HIGH / ULTRA
     // =========================================================================
@@ -24,16 +34,6 @@ Shader "GRIDROAM/Ground"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 200
-
-        HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST;
-            half4 _BaseColor, _SecondColor;
-            half _BumpScale, _Smoothness, _Metallic, _Asphalt;
-            float _Metres;
-        CBUFFER_END
-        ENDHLSL
 
         Pass
         {

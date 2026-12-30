@@ -1079,6 +1079,12 @@ namespace OurWorld.UI
             if (StreetSportsManager.Instance != null &&
                 (StreetSportsManager.Instance.State == StreetMatchState.Playing || StreetSportsManager.Instance.State == StreetMatchState.PenaltyKick))
                 StreetSportsManager.Instance.CancelActiveMatch(string.Empty);
+            if (AutoDealershipManager.Instance != null && (AutoDealershipManager.Instance.IsOpen || AutoDealershipManager.Instance.IsInTestDrive))
+                AutoDealershipManager.Instance.AbortForTeleport();
+            if (MallFittingRoomSystem.Instance != null && MallFittingRoomSystem.Instance.IsFittingActive)
+                MallFittingRoomSystem.Instance.AbortForTeleport();
+            if (MallFoodCourtDiningSystem.Instance != null)
+                MallFoodCourtDiningSystem.Instance.AbortForTeleport();
         }
 
         public static void ExecuteFastTravelLanding(Vector3 safeDest, Vector3 rawWanted, float? yaw, bool isDriving)
@@ -1088,7 +1094,7 @@ namespace OurWorld.UI
 
             CleanupActivitiesBeforeFastTravel(mode);
 
-            if (isDriving && mode.CurrentVehicle != null)
+            if (isDriving && mode.IsDriving && mode.CurrentVehicle != null)
             {
                 Quaternion rot = yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation;
                 mode.CurrentVehicle.TeleportAndReset(safeDest + Vector3.up * 0.22f, rot);
@@ -1277,6 +1283,7 @@ namespace OurWorld.UI
 
             CleanupActivitiesBeforeFastTravel(mode);
 
+            drive = drive && mode.IsDriving && mode.CurrentVehicle != null;
             if (!drive && mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
 
             if (drive)

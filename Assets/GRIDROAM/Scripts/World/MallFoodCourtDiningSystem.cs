@@ -58,6 +58,8 @@ namespace OurWorld.World
         // Active carried meal tray state
         private MenuItem _carriedMeal;
         private GameObject _carriedTrayVisual;
+        private GameObject _activeTableTray;
+        private Coroutine _eatRoutine;
         private bool _isMenuOpen;
         private bool _isEatingAtTable;
 
@@ -109,12 +111,45 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
-            ClearCarriedTray();
-            if (_isMenuOpen && PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.SetModalLock(this, false);
-            }
+            AbortForTeleport();
             if (Instance == this) Instance = null;
+        }
+
+        public void AbortForTeleport()
+        {
+            if (_isMenuOpen) CloseOrderMenu();
+            if (_eatRoutine != null)
+            {
+                StopCoroutine(_eatRoutine);
+                _eatRoutine = null;
+            }
+            if (_activeTableTray != null)
+            {
+                Destroy(_activeTableTray);
+                _activeTableTray = null;
+            }
+            if (_isEatingAtTable)
+            {
+                _isEatingAtTable = false;
+                if (_eatBarRoot != null) _eatBarRoot.SetActive(false);
+                PlayerModeController mode = PlayerModeController.Instance;
+                PlayerFootController foot = mode != null ? mode.FootController : null;
+                if (foot != null)
+                {
+                    if (foot.Humanoid != null) foot.Humanoid.SetSitting(false, driving: false);
+                    foot.SetSeatedState(false);
+                    foot.SetMovementEnabled(true);
+                }
+                if (mode != null) mode.SetModalLock(this, false);
+            }
+            if (_carriedMeal != null || _carriedTrayVisual != null || (_trayBannerRoot != null && _trayBannerRoot.activeSelf))
+            {
+                ClearCarriedTray();
+            }
+            else
+            {
+                SyncCanvasActive();
+            }
         }
 
         private void RegisterDefaultTopFloorMenus()
@@ -203,7 +238,7 @@ namespace OurWorld.World
                 MallDiningTableAnchor anchor = trig.GetComponent<MallDiningTableAnchor>();
                 if (anchor != null)
                 {
-                    StartCoroutine(SitAndEatRoutine(anchor));
+                    _eatRoutine = StartCoroutine(SitAndEatRoutine(anchor));
                     return true;
                 }
             }
@@ -241,6 +276,7 @@ namespace OurWorld.World
                 MenuItem item = menu.Items[i];
                 BuildMenuRow(_menuListRoot, item, menu.Accent, en);
             }
+            OurWorldFontUpgrader.UpgradeHierarchy(_menuListRoot);
 
             GameFeelAudio.PlayUiClick();
         }
@@ -356,6 +392,7 @@ namespace OurWorld.World
             // Place the 3D meal tray directly on top of the dining table!
             GameObject tableTray = _carriedTrayVisual;
             _carriedTrayVisual = null;
+            _activeTableTray = tableTray;
             if (tableTray != null && anchor.TableTopPoint != null)
             {
                 tableTray.transform.SetParent(anchor.TableTopPoint, false);
@@ -392,6 +429,7 @@ namespace OurWorld.World
             GameFeelAudio.PlayMilestoneFanfare();
 
             if (tableTray != null) Destroy(tableTray);
+            _activeTableTray = null;
             _carriedMeal = null;
             if (_eatBarRoot != null) _eatBarRoot.SetActive(false);
             SyncCanvasActive();
@@ -408,6 +446,7 @@ namespace OurWorld.World
                 : $"Afiyet olsun! {meal.NameTr} (+{Mathf.RoundToInt(meal.HungerRestore)} Tokluk · +{Mathf.RoundToInt(meal.EnergyRestore)} Enerji)");
 
             _isEatingAtTable = false;
+            _eatRoutine = null;
         }
 
         private void Update()
@@ -433,9 +472,7 @@ namespace OurWorld.World
             _canvas.sortingOrder = 64;
 
             CanvasScaler cs = canvasGo.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
             _raycaster = canvasGo.AddComponent<GraphicRaycaster>();
 
             // 1. Order Menu Modal
@@ -576,6 +613,7 @@ namespace OurWorld.World
             _eatBarText.color = Color.white;
             _eatBarText.alignment = TextAnchor.MiddleCenter;
 
+            OurWorldFontUpgrader.UpgradeHierarchy(canvasGo.transform);
             _eatBarRoot.SetActive(false);
             SyncCanvasActive();
         }
