@@ -236,6 +236,9 @@ namespace OurWorld.Perf
                 case "check":
                     yield return PerfPhoneChecks.Run(mode, hub, camRig, result);
                     break;
+                case "texstream":
+                    yield return PerfTextureStreaming.Run(mode, camRig, result);
+                    break;
                 case "views":
                     yield return RunViews(5f * scale, mode, hub, gfx, camRig, recorder, result);
                     break;

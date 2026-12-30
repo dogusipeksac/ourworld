@@ -26,6 +26,7 @@ for r in $(seq "$N"); do
   adb exec-out screencap -p > "$O/ekran_$r.png"
   F=$(grep -o '\[PERF\] DONE [^ ]*' "$O/logcat_$r.txt" | tail -1 | awk '{print $3}' | tr -d '\r')
   [ -n "$F" ] && adb pull "/sdcard/Android/data/$P/files/$(basename "$F")" "$O/run_$r.json" 2>&1 | tail -1
+  case "$ARGS" in *texstream*) for f in $(adb shell ls /sdcard/Android/data/$P/files/ | tr -d '\r' | grep '^tex_'); do adb pull "/sdcard/Android/data/$P/files/$f" "$O/$f" >/dev/null 2>&1; done;; esac
   case "$ARGS" in *check*) adb pull "/sdcard/Android/data/$P/files/phone_room.png" "$O/phone_room_$r.png" >/dev/null 2>&1; grep -o '\[PHONE\].*' "$O/logcat_$r.txt";; esac
 done
 adb shell am force-stop $P
