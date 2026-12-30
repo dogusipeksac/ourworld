@@ -617,31 +617,31 @@ namespace OurWorld.World
             {
                 (0, "Merve",  new Color(0.76f, 0.24f, 0.34f), new[] { new Vector3(-8.2f, 0.06f, -8.2f), new Vector3(-8.2f, 0.06f, 8.2f), new Vector3(8.2f, 0.06f, 8.2f), new Vector3(8.2f, 0.06f, -8.2f) },
                     new[] { "Çekirdek Kahve'den kahvemi aldım, şimdi Kuzey Market'e uğrayacağım!", "Zemin kattaki süs havuzu çok şık olmuş!" }),
-                (0, "Ahmet",  new Color(0.22f, 0.42f, 0.64f), new[] { new Vector3(8.0f, 0.06f, 7.8f), new Vector3(-8.0f, 0.06f, 7.8f), new Vector3(-8.0f, 0.06f, -7.8f) },
+                (0, "Ahmet",  new Color(0.22f, 0.42f, 0.64f), new[] { new Vector3(8.0f, 0.06f, 7.8f), new Vector3(-8.0f, 0.06f, 7.8f), new Vector3(-8.0f, 0.06f, -7.8f), new Vector3(8.0f, 0.06f, -7.8f) },
                     new[] { "Cezve Keyfi'nin Türk kahvesi ve lokumu harika!", "Akşam sinemaya da çıkacağım." }),
                 (0, "Elif",   new Color(0.58f, 0.28f, 0.62f), new[] { new Vector3(8.4f, 0.06f, -9.0f), new Vector3(8.4f, 0.06f, 4.0f) },
                     new[] { "Işıltı Güzellik'te yeni parfümler çıkmış, harika kokuyor!" }),
 
                 (1, "Ceren",  new Color(0.14f, 0.58f, 0.62f), new[] { new Vector3(-8.2f, 4.66f, 8.0f), new Vector3(8.2f, 4.66f, 8.0f), new Vector3(8.2f, 4.66f, -8.0f), new Vector3(-8.2f, 4.66f, -8.0f) },
                     new[] { "Moda Kıyısı'nda yeni ceket renklerine bayıldım!", "Lacivert Denim'de koşu ayakkabısı da varmış." }),
-                (1, "Okan",   new Color(0.86f, 0.56f, 0.16f), new[] { new Vector3(8.0f, 4.66f, -7.8f), new Vector3(8.0f, 4.66f, 7.8f), new Vector3(-8.0f, 4.66f, 7.8f) },
+                (1, "Okan",   new Color(0.86f, 0.56f, 0.16f), new[] { new Vector3(8.0f, 4.66f, -7.8f), new Vector3(8.0f, 4.66f, 7.8f), new Vector3(-8.0f, 4.66f, 7.8f), new Vector3(-8.0f, 4.66f, -7.8f) },
                     new[] { "Devre Teknoloji'deki araç Turbo ECU kiti harika bir yükseltme!", "Sayfa Kitap'tan nostalji plağı da aldım." }),
                 (1, "Sude",   new Color(0.82f, 0.48f, 0.52f), new[] { new Vector3(-7.6f, 4.66f, -8.4f), new Vector3(7.6f, 4.66f, -8.4f) },
                     new[] { "Fincan Ev'in porselen fincan takımları çok zarif!" }),
 
-                (2, "Burak",  new Color(0.84f, 0.34f, 0.18f), new[] { new Vector3(-9.0f, 9.26f, -8.0f), new Vector3(-9.0f, 9.26f, 8.0f), new Vector3(9.0f, 9.26f, 8.0f) },
+                (2, "Burak",  new Color(0.84f, 0.34f, 0.18f), new[] { new Vector3(-9.0f, 9.26f, -8.0f), new Vector3(-9.0f, 9.26f, 8.0f), new Vector3(9.0f, 9.26f, 8.0f), new Vector3(9.0f, 9.26f, -8.0f) },
                     new[] { "Usta Burger mi yesem Yaprak Döner mi karar veremiyorum!", "Yemek katı mis gibi kokuyor!" }),
-                (2, "Gizem",  new Color(0.24f, 0.56f, 0.34f), new[] { new Vector3(9.0f, 9.26f, 8.0f), new Vector3(9.0f, 9.26f, -8.0f), new Vector3(-9.0f, 9.26f, -8.0f) },
+                (2, "Gizem",  new Color(0.24f, 0.56f, 0.34f), new[] { new Vector3(9.0f, 9.26f, 8.0f), new Vector3(9.0f, 9.26f, -8.0f), new Vector3(-9.0f, 9.26f, -8.0f), new Vector3(-9.0f, 9.26f, 8.0f) },
                     new[] { "Çıtır Tavuk'tan sonra Künefe Evi'nde sıcak künefe yemeden dönülmez!" }),
 
-                (3, "Yusuf",  new Color(0.26f, 0.32f, 0.58f), new[] { new Vector3(-8.2f, 13.86f, 7.6f), new Vector3(-8.2f, 13.86f, -7.6f), new Vector3(8.2f, 13.86f, -7.6f) },
+                (3, "Yusuf",  new Color(0.26f, 0.32f, 0.58f), new[] { new Vector3(-8.2f, 13.86f, 7.6f), new Vector3(-8.2f, 13.86f, -7.6f), new Vector3(8.2f, 13.86f, -7.6f), new Vector3(8.2f, 13.86f, 7.6f) },
                     new[] { "Neşe Dünyası'nda Kuzeyyaka Adası Drift makinesinde 8500 puan yaptım!", "Şimdi Kuzey Perde'de aksiyon filmine giriyorum!" }),
                 (3, "Damla",  new Color(0.72f, 0.18f, 0.26f), new[] { new Vector3(8.2f, 13.86f, -7.8f), new Vector3(8.2f, 13.86f, 7.8f) },
                     new[] { "Kuzey Perde salonunun ses sistemi ve koltukları süper rahat!" }),
 
                 (4, "Ömer",   new Color(0.18f, 0.56f, 0.52f), new[] { new Vector3(-8.2f, 18.46f, -8.2f), new Vector3(8.2f, 18.46f, -8.2f), new Vector3(8.2f, 18.46f, 8.2f), new Vector3(-8.2f, 18.46f, 8.2f) },
                     new[] { "Seyir Teras Kafe'den bütün Kuzeyyaka manzarası görünüyor!", "Dürbünle Çamtepe Tepeleri'ne baktın mı?" }),
-                (4, "Nisa",   new Color(0.90f, 0.68f, 0.24f), new[] { new Vector3(8.0f, 18.46f, 8.0f), new Vector3(-8.0f, 18.46f, 8.0f), new Vector3(-8.0f, 18.46f, -8.0f) },
+                (4, "Nisa",   new Color(0.90f, 0.68f, 0.24f), new[] { new Vector3(8.0f, 18.46f, 8.0f), new Vector3(-8.0f, 18.46f, 8.0f), new Vector3(-8.0f, 18.46f, -8.0f), new Vector3(8.0f, 18.46f, -8.0f) },
                     new[] { "Akşam serinliğinde terasta latte içmek paha biçilmez!" })
             };
 

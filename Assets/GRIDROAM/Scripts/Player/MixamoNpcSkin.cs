@@ -602,7 +602,7 @@ namespace OurWorld.Player
             }
 
             _anim.SetBool(TalkingId, !retargetingUpper && _hum.BridgeTalking && _smoothedSpeed < 0.35f);
-            _anim.SetBool(StartledId, !retargetingUpper && _hum.BridgeStartled);
+            _anim.SetBool(StartledId, !retargetingUpper && _hum.BridgeStartled && _smoothedSpeed < 0.35f);
 
             bool waving = !retargetingUpper && _hum.BridgeWaving;
             bool hit = !retargetingUpper && _hum.BridgeHitReact;

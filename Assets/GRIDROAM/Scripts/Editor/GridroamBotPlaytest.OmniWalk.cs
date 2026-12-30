@@ -536,7 +536,8 @@ namespace OurWorld.EditorTools
                 }
             }
 
-            float capR = Mathf.Max(0.20f, radius - 0.03f);
+            float skin = cc != null ? Mathf.Clamp(cc.skinWidth, 0.04f, 0.12f) : 0.08f;
+            float capR = radius + skin;
             float capLow = stepOffset + capR * 0.5f;
             float capHigh = Mathf.Max(capLow + 0.25f, height - capR - 0.05f);
 
@@ -555,7 +556,7 @@ namespace OurWorld.EditorTools
                     Vector3 probeTop = flood.ToWorld(nx, nz, cur.Y + stepOffset + 0.35f);
                     if (!OmniRaycastStaticGround(probeTop, stepOffset + 2.15f, out RaycastHit ng)) continue;
                     float dy = ng.point.y - cur.Y;
-                    if (dy > stepOffset + 0.06f || dy < -1.8f) continue;
+                    if (dy > stepOffset - 0.02f || dy < -1.8f) continue;
                     if (ng.normal.y < minNormalY && Mathf.Abs(dy) > stepOffset * 0.8f) continue;
                     if (WaterZone.TrySampleWater(ng.point, out float wy, out _) && ng.point.y < wy - 0.25f) continue;
 
@@ -918,6 +919,13 @@ namespace OurWorld.EditorTools
             string lastBlocker = string.Empty;
             float prevTime = Time.time;
 
+            // Local corner/pole turn-around steering when the bot rubs against a real solid obstacle.
+            Vector3 avoidProbePos = startPos;
+            float avoidProbeElapsed = 0f;
+            float avoidHoldTimer = 0f;
+            Vector3 avoidDir = Vector3.zero;
+            int avoidSidePref = 1;
+
             while (elapsed < totalBudget && noProgressElapsed < OmniCellTimeoutSeconds && !OmniTimeUp())
             {
                 yield return OmniNextFrame();
@@ -977,12 +985,16 @@ namespace OurWorld.EditorTools
                     }
                 }
 
-                // Advance waypoint index when close enough.
+                // Advance waypoint index without cutting tight corners into building/pole edges.
                 while (wpIdx < waypoints.Count - 1)
                 {
                     Vector3 wp = waypoints[wpIdx];
                     float wd = Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(wp.x, wp.z));
-                    if (wd < 1.15f) wpIdx++;
+                    Vector3 toWp = wp - pos; toWp.y = 0f;
+                    Vector3 toNext = waypoints[wpIdx + 1] - wp; toNext.y = 0f;
+                    bool isCorner = toWp.sqrMagnitude > 0.04f && toNext.sqrMagnitude > 0.04f && Vector3.Dot(toWp.normalized, toNext.normalized) < 0.90f;
+                    float advanceRadius = isCorner ? 0.55f : 1.05f;
+                    if (wd < advanceRadius) wpIdx++;
                     else break;
                 }
 
@@ -995,7 +1007,35 @@ namespace OurWorld.EditorTools
                     to = new Vector3(targetCell.wx - pos.x, 0f, targetCell.wz - pos.z);
                 }
 
-                Vector3 moveDir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector3.forward;
+                Vector3 desiredDir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector3.forward;
+                Vector3 moveDir = desiredDir;
+
+                // Detect rubbing/pinning on a solid corner/pole/ramp back and smoothly steer around it.
+                avoidProbeElapsed += dt;
+                if (avoidHoldTimer > 0f)
+                {
+                    avoidHoldTimer -= dt;
+                    if (avoidDir.sqrMagnitude > 0.01f) moveDir = avoidDir;
+                }
+                if (avoidProbeElapsed >= 0.30f)
+                {
+                    float stepMoved = Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(avoidProbePos.x, avoidProbePos.z));
+                    avoidProbePos = pos;
+                    avoidProbeElapsed = 0f;
+                    if (stepMoved < 0.16f)
+                    {
+                        if (OmniTryPickObstacleTurnDir(pos, desiredDir, ref avoidSidePref, out Vector3 detour))
+                        {
+                            avoidDir = detour;
+                            avoidHoldTimer = 0.70f;
+                            moveDir = detour;
+                        }
+                        else
+                        {
+                            avoidSidePref = -avoidSidePref;
+                        }
+                    }
+                }
 
                 // Camera-relative joystick (matching WalkInto in GridroamBotPlaytest.Missions.cs) + sprint.
                 Camera cam = Camera.main;
@@ -1034,6 +1074,48 @@ namespace OurWorld.EditorTools
                 ? $"timeout_6s_blocked_by:{lastBlocker}_rem_{rem:F1}m"
                 : $"timeout_6s_rem_{rem:F1}m";
             onDone((false, reason));
+        }
+
+        private static bool OmniTryPickObstacleTurnDir(Vector3 pos, Vector3 desiredDir, ref int sidePref, out Vector3 detour)
+        {
+            detour = desiredDir;
+            CharacterController cc = Mode != null && Mode.FootController != null ? Mode.FootController.GetComponent<CharacterController>() : null;
+            float r = cc != null ? Mathf.Max(0.24f, cc.radius) + Mathf.Clamp(cc.skinWidth, 0.04f, 0.12f) : 0.42f;
+            float h = cc != null ? Mathf.Max(1.4f, cc.height) : 1.80f;
+            float step = cc != null ? Mathf.Clamp(cc.stepOffset, 0.20f, 0.85f) : 0.35f;
+            Vector3 p1 = pos + Vector3.up * (step + r * 0.5f);
+            Vector3 p2 = pos + Vector3.up * Mathf.Max(step + r * 0.5f + 0.25f, h - r - 0.05f);
+
+            float[] mags = { 40f, 75f, 110f, 145f };
+            for (int m = 0; m < mags.Length; m++)
+            {
+                for (int s = 0; s < 2; s++)
+                {
+                    int sign = s == 0 ? sidePref : -sidePref;
+                    Vector3 cand = Quaternion.Euler(0f, mags[m] * sign, 0f) * desiredDir;
+                    cand.y = 0f;
+                    if (cand.sqrMagnitude < 0.001f) continue;
+                    cand.Normalize();
+
+                    int hn = Physics.CapsuleCastNonAlloc(p1, p2, r, cand, _omniRayBuf, 1.55f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    bool blocked = false;
+                    for (int i = 0; i < hn; i++)
+                    {
+                        RaycastHit hit = _omniRayBuf[i];
+                        if (OmniIsDynamicOrIgnoredCollider(hit.collider)) continue;
+                        if (hit.normal.y > 0.65f) continue;
+                        blocked = true;
+                        break;
+                    }
+                    if (!blocked)
+                    {
+                        sidePref = sign;
+                        detour = cand;
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private static string OmniTickWalkLiveChecks(float dt, Vector3 pos, Vector3 moveDir, Vector2 stick, OmniWalkCellRecord cell)
@@ -1501,7 +1583,7 @@ namespace OurWorld.EditorTools
             }
             else
             {
-                if (t.Hum != null && t.Hum.IsSitting) skipPose = true;
+                if (t.Hum != null && (t.Hum.IsSitting || t.Hum.IsLyingDown)) skipPose = true;
                 NpcDailyMind mind = NpcDailyMind.Of(t.Root) ?? (t.Hum != null ? NpcDailyMind.Of(t.Hum.transform) : null);
                 if (mind != null && mind.Now == NpcDailyMind.Doing.Seated) skipPose = true;
             }

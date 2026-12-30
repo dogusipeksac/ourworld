@@ -154,6 +154,8 @@ namespace OurWorld.Player
 
         // GTA 6 Tactical Movement: Stealth Crouch, Sprint-Slide, Combat Dodge Roll & Vehicle Bail-Out
         private bool _isCrouching;
+        private bool _userCrouchToggled;
+        private static readonly RaycastHit[] HeadroomHits = new RaycastHit[16];
         private float _sprintSlideTimer;
         private Vector3 _sprintSlideDir;
         private float _dodgeRollTimer;
@@ -279,6 +281,11 @@ namespace OurWorld.Player
             }
             _isSwimming = false;
             _isVaulting = false;
+            if (_sprintSlideTimer > 0f)
+            {
+                _sprintSlideTimer = 0f;
+                humanoid?.SetSprintSlide(false);
+            }
             _planarVelocity = Vector3.zero;
             _currentSpeed = 0f;
             _coyoteTimer = 0f;
@@ -427,9 +434,9 @@ namespace OurWorld.Player
             {
                 _sprintSlideTimer = 0.56f;
                 _sprintSlideDir = _moveDirection.sqrMagnitude > 0.01f ? _moveDirection.normalized : transform.forward;
-                _isCrouching = true;
+                _userCrouchToggled = false;
+                ApplyCrouchPosture(true);
                 humanoid?.SetSprintSlide(true);
-                humanoid?.SetCrouch(true);
                 SampleGroundSurface();
                 VisualEffectsManager.SpawnFootDust(transform.position, heavyLanding: true, tintOverride: GetSurfaceDustTint(_groundSurface));
                 if (_footstepAudio != null && _sharedPunchWhooshClip != null)
@@ -444,18 +451,28 @@ namespace OurWorld.Player
             SetCrouching(!_isCrouching);
         }
 
-        public void SetCrouching(bool crouch)
+        private bool HasStandingHeadroom()
         {
-            if (_isCrouching == crouch) return;
-            if (!crouch && _controller != null)
+            if (_controller == null) return true;
+            float topY = _standingControllerHeight + _controllerRise;
+            const float probeStartY = 1.10f;
+            const float probeRadius = 0.22f;
+            float castDist = Mathf.Max(0.18f, topY - probeStartY - probeRadius);
+            Vector3 headProbe = transform.position + Vector3.up * probeStartY;
+            int hits = Physics.SphereCastNonAlloc(
+                headProbe, probeRadius, Vector3.up, HeadroomHits, castDist,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
             {
-                // Verify headroom before standing up inside low spaces
-                Vector3 headProbe = transform.position + Vector3.up * 1.15f;
-                if (Physics.SphereCast(headProbe, 0.22f, Vector3.up, out _, 0.65f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    return;
-                }
+                Collider col = HeadroomHits[i].collider;
+                if (col == null || col.transform.root == transform.root) continue;
+                return false;
             }
+            return true;
+        }
+
+        private void ApplyCrouchPosture(bool crouch)
+        {
             _isCrouching = crouch;
             humanoid?.SetCrouch(_isCrouching);
             if (_controller != null)
@@ -465,7 +482,53 @@ namespace OurWorld.Player
                 c.y = _isCrouching ? _controller.height * 0.5f + _controllerRise : _standingControllerCenterY;
                 _controller.center = c;
             }
+            if (_cameraRig != null)
+            {
+                _cameraRig.SetCrouchEyeMode(_isCrouching || _sprintSlideTimer > 0f);
+            }
+            TrySetMixamoAnimatorBool(CrouchingHash, _isCrouching);
+        }
+
+        public void SetCrouching(bool crouch)
+        {
+            if (crouch)
+            {
+                _userCrouchToggled = true;
+                if (_isCrouching) return;
+                ApplyCrouchPosture(true);
+                GameFeelAudio.PlayUiClick();
+                return;
+            }
+
+            _userCrouchToggled = false;
+            if (!_isCrouching) return;
+            if (!HasStandingHeadroom())
+            {
+                // Stay crouched under low cover until headroom clears in Update()
+                return;
+            }
+            ApplyCrouchPosture(false);
             GameFeelAudio.PlayUiClick();
+        }
+
+        /// <summary>
+        /// Clears crouch/slide state after teleport, vehicle exit, dialogue, or mission step transitions.
+        /// Stands up immediately when headroom is clear (or forced while inactive/seated/swimming); if
+        /// blocked by low overhead cover, clears the user toggle so Update() stands up once headroom clears.
+        /// </summary>
+        public void ResetCrouch(bool forceImmediate = false)
+        {
+            if (_sprintSlideTimer > 0f)
+            {
+                _sprintSlideTimer = 0f;
+                humanoid?.SetSprintSlide(false);
+            }
+            _userCrouchToggled = false;
+            if (!_isCrouching) return;
+            if (forceImmediate || HasStandingHeadroom())
+            {
+                ApplyCrouchPosture(false);
+            }
         }
 
         public void TriggerDodgeRoll()
@@ -508,7 +571,7 @@ namespace OurWorld.Player
 
         public void TriggerVehicleBailOut(Vector3 carVelocity, float speedKmh)
         {
-            SetCrouching(false);
+            ResetCrouch(forceImmediate: false);
             _sprintSlideTimer = 0f;
             _dodgeRollTimer = 0f;
             _bailOutTimer = 1.55f;
@@ -2042,6 +2105,7 @@ namespace OurWorld.Player
         {
             if (!active)
             {
+                ResetCrouch(forceImmediate: true);
                 CarryableProp.DropHeldPropIfAny();
                 StreetCatController.CancelActivePet();
             }
@@ -2066,6 +2130,7 @@ namespace OurWorld.Player
         {
             if (seated)
             {
+                ResetCrouch(forceImmediate: true);
                 CarryableProp.DropHeldPropIfAny();
                 StreetCatController.CancelActivePet();
             }
@@ -2234,6 +2299,7 @@ namespace OurWorld.Player
             _hasLastGroundY = true;
             _groundSampleHoldTimer = 0f;
             _controller.enabled = wasEnabled;
+            ResetCrouch(forceImmediate: false);
             if (_cameraRig != null) _cameraRig.SetSprintMotion(0f);
         }
 
@@ -2315,6 +2381,10 @@ namespace OurWorld.Player
                 if (_sprintSlideTimer <= 0f)
                 {
                     humanoid?.SetSprintSlide(false);
+                    if (!_userCrouchToggled && HasStandingHeadroom())
+                    {
+                        ApplyCrouchPosture(false);
+                    }
                 }
                 return;
             }
@@ -2374,6 +2444,7 @@ namespace OurWorld.Player
 
             if (shouldSwim && !_isSwimming)
             {
+                ResetCrouch(forceImmediate: true);
                 CarryableProp.DropHeldPropIfAny();
                 _isSwimming = true;
                 _wasGrounded = true;
@@ -2583,6 +2654,12 @@ namespace OurWorld.Player
             float baseRun = hasShoes ? (runSpeed * 1.22f) : runSpeed;
             float fatigueMult = (isTired ? 0.75f : 1f) * (isStarving ? 0.80f : 1f) * (_rainWetness01 > 0.75f ? 0.92f : 1f) * carryLoadMult;
             float effectiveRunSpeed = baseRun * fatigueMult;
+            // Automatically stand up whenever crouch was not deliberately toggled (or was cleared by
+            // slide/sprint/teleport/dialogue/vehicle-exit/mission-step) and overhead space is clear.
+            if (_isCrouching && !_userCrouchToggled && _sprintSlideTimer <= 0f && HasStandingHeadroom())
+            {
+                ApplyCrouchPosture(false);
+            }
             // Sprinting automatically stands you up out of Stealth Crouch
             if (_isCrouching && sprint && inputMag > 0.25f)
             {

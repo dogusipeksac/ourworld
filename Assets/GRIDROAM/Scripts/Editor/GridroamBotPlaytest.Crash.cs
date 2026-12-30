@@ -103,11 +103,34 @@ namespace OurWorld.EditorTools
             yield return FishBoot();
             yield return CloseEverything();
             DayNightCycle.Instance?.SetTimeOfDay(13f);
-            yield return EnsureDriving();
-            string part = Arg("-botPart", "all");
-            if (part == "all" || part == "ramps") yield return CrashRamps();
-            if (part == "all" || part == "people") yield return CrashPeople();
-            Note("crash complete");
+
+            // Suppress police/wanted for the duration of the crash bot so cruisers don't block stunt ramps
+            // or arrest the player during pedestrian-impact runs; restore original state on exit.
+            PoliceWantedSystem police = PoliceWantedSystem.Instance;
+            bool policeWasEnabled = police != null && police.enabled;
+            if (police != null)
+            {
+                police.ClearWantedQuietly();
+                police.enabled = false;
+            }
+
+            try
+            {
+                yield return EnsureDriving();
+                string part = Arg("-botPart", "all");
+                if (part == "all" || part == "ramps") yield return CrashRamps();
+                if (part == "all" || part == "people") yield return CrashPeople();
+                Note("crash complete");
+            }
+            finally
+            {
+                PoliceWantedSystem restorePolice = police != null ? police : PoliceWantedSystem.Instance;
+                if (restorePolice != null)
+                {
+                    restorePolice.ClearWantedQuietly();
+                    restorePolice.enabled = policeWasEnabled;
+                }
+            }
         }
 
         private static IEnumerator SetCar(Rigidbody body, Vector3 at, Vector3 dir, float wait)
@@ -258,6 +281,7 @@ namespace OurWorld.EditorTools
                         yield return .02f;
                     }
                     Hub.SetTouchGas(false);
+                    PoliceWantedSystem.Instance?.ClearWantedQuietly();
                     Expect(slow > kmh * .75f && far > 1f, $"{who.name}: car {kmh:0} -> {slow:0} km/h, person thrown {far:0.0} m, {high:0.0} m up, stands {Vector3.Distance(root.position, stand):0.0} m away; car rose {wobble:0.0}; struck {struck}, nearest {gap:0.0} m, passed beside at {miss:0.0} m, active {root.gameObject.activeInHierarchy}");
                     if (kmh > 40f) FishShot($"Crash_{kind}_after", root.position + new Vector3(4f, 2f, -3f), root.position + Vector3.up * .4f, 960, 540);
                 }

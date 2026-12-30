@@ -874,11 +874,11 @@ namespace OurWorld.World
                 WorldKit.Place("Prop_QuayLamp", t, bp + new Vector3(-2.5f, 0f, 0f), 90f);
             }
 
-            // Maiden's Tower on its islet in the strait
+            // Maiden's Tower on its islet in the strait: rely on the model's exact 49-box shape & rocky-shore
+            // colliders from WK_Colliders.json rather than an oversized flat 20x20 box that floats players at Y=+1.30m.
             Vector3 k = MaidensTowerCenter;
-            WorldKit.Place("Land_KizKulesi", t, k);
-            AddSolid(t, "KizKulesiIslet", k + new Vector3(0f, -0.55f, 0f), new Vector3(20f, 3.7f, 20f));
-            AddSolid(t, "KizKulesiBastion", k + new Vector3(0f, 2.8f, 0f), new Vector3(13f, 4f, 13f));
+            GameObject kizTower = WorldKit.Place("Land_KizKulesi", t, k);
+            WorldKit.AddShapeColliders(kizTower, "Land_KizKulesi");
 
             var beacon = new GameObject("KizKulesiBeacon");
             beacon.transform.SetParent(t, false);

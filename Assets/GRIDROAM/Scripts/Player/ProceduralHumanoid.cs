@@ -323,6 +323,7 @@ namespace OurWorld.Player
         public Transform LeftForearm => lElbow;
 
         public bool IsSitting => isSitting;
+        public bool IsLyingDown => _isLyingDown || _lyingTarget || _lyingBlend > 0.1f;
         public bool IsSeatTransitionActive => _autoSeatActive;
         public bool IsSeatedOnFloorContact => isSitting && _seatFloor.HasValue && !isDrivingSeat;
         public float KneelWeight => _kneelWeight;

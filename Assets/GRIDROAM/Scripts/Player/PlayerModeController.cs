@@ -1327,6 +1327,7 @@ namespace OurWorld.Player
 
             footController.SetCharacterActive(true);
             footController.TeleportTo(exitPos, exitRot);
+            footController.ResetCrouch(forceImmediate: false);
             footController.SetMovementEnabled(!IsModalLocked);
 
             CurrentMode = ControlMode.OnFoot;
@@ -1570,6 +1571,7 @@ namespace OurWorld.Player
                 Vector3 eul = footController.transform.eulerAngles;
                 footController.transform.rotation = Quaternion.Euler(0f, eul.y, 0f);
                 footController.SetCharacterActive(true);
+                footController.ResetCrouch(forceImmediate: false);
                 footController.SetMovementEnabled(!IsModalLocked);
                 if (cameraRig != null)
                 {

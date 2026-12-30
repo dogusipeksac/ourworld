@@ -116,7 +116,7 @@ namespace OurWorld.Parking
             foreach (float yaw in new[] { 0f, 180f }) { float d = yaw == 0f ? -.035f : .035f; SimKit.Sign("P", sign, new Vector3(0f, 2.68f, d), yaw, .1f, Color.white); SimKit.Sign(lot.Name.Length > 22 ? lot.Name.Replace(" oto", "\noto").Replace(" yol", "\nyol").Replace(" car", "\ncar").Replace(" street", "\nstreet") : lot.Name, sign, new Vector3(0f, 2.26f, d), yaw, .02f, Color.white); SimKit.Sign(fee, sign, new Vector3(0f, 2.03f, d), yaw, .032f, new Color(1f, .86f, .35f)); }
             // In front of the meter: at the pole itself the pole hid it from everyone further than half a metre.
             SimKit.Prompt("parking_" + lot.id, sign, new Vector3(0f, .1f, -.7f), 2.4f, "Otopark: " + lot.nameTr, "Parking: " + lot.nameEn);
-            if (!lot.existing && !lot.street) for (int i = 0; i < (lot.dark ? 1 : 2); i++) { Vector3 at = new Vector3((i - (lot.dark ? 0f : .5f)) * lot.w * .55f, 0f, lot.l * .5f - (lot.id == "hotel" ? .9f : .2f)); WorldKit.Place("Prop_LotLamp", root, at); WorldKit.Solid("LampPole", root, at + Vector3.up * 2.4f, new Vector3(.16f, 4.8f, .16f)); SimKit.NightLamp(root, at + new Vector3(0f, 4.6f, -.5f), 18f, lot.dark ? 8f : 22f); }
+            if (!lot.existing && !lot.street) for (int i = 0; i < (lot.dark ? 1 : 2); i++) { Vector3 at = new Vector3((i - (lot.dark ? 0f : .5f)) * lot.w * .55f, 0f, lot.l * .5f - (lot.id == "hotel" ? .9f : .2f)); Transform lp = SimKit.Group("LotLamp", root, at); WorldKit.Place("Prop_LotLamp", lp, Vector3.zero); WorldKit.Solid("LampPole", lp, Vector3.up * 2.4f, new Vector3(.16f, 4.8f, .16f)); SimKit.NightLamp(lp, new Vector3(0f, 4.6f, -.5f), 18f, lot.dark ? 8f : 22f); }
             Dress(lot, root, wall, steel, yellow, blue);
         }
 
@@ -153,7 +153,7 @@ namespace OurWorld.Parking
                     SimKit.Sign(En ? "ONE WAY" : "TEK YÖN", root, new Vector3(0f, 1.9f, 7.9f), 0f, .07f, Color.white); SimKit.Box("OneWayBoard", root, new Vector3(0f, 1.9f, 7.95f), new Vector3(2.4f, .6f, .05f), blue);
                     break;
                 case "beach":
-                    foreach (float z in new[] { -6.4f, -1.4f, 3.6f }) { WorldKit.Place("Prop_Umbrella", root, new Vector3(z, 0f, -7.6f), z * 9f, WorldKit.Accent(z > 0f ? 3 : 5)); WorldKit.Solid("Pole", root, new Vector3(z, 1.1f, -7.6f), new Vector3(.1f, 2.2f, .1f)); }
+                    foreach (float z in new[] { -6.4f, -1.4f, 3.6f }) { Transform u = SimKit.Group("Umbrella", root, new Vector3(z, 0f, -7.6f), z * 9f); WorldKit.Place("Prop_Umbrella", u, Vector3.zero, 0f, WorldKit.Accent(z > 0f ? 3 : 5)); WorldKit.Solid("Pole", u, new Vector3(0f, 1.1f, 0f), new Vector3(.1f, 2.2f, .1f)); }
                     break;
             }
         }

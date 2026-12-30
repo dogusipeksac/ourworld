@@ -468,7 +468,7 @@ namespace OurWorld.World
                 ("Ada",   new[] { new Vector3(-12f, 0.06f, -109f), new Vector3(-21f, 0.06f, -108f), new Vector3(-16f, 0.06f, -114f) }, false),
                 ("Kerem", new[] { new Vector3(-22.4f, 0.06f, 67.2f), new Vector3(-17.0f, 0.06f, 67.2f), new Vector3(-17.0f, 0.06f, 72.8f), new Vector3(-22.4f, 0.06f, 72.8f) }, true),
                 ("Defne", new[] { new Vector3(-17.0f, 0.06f, 72.6f), new Vector3(-22.4f, 0.06f, 72.6f), new Vector3(-22.4f, 0.06f, 67.4f), new Vector3(-17.0f, 0.06f, 67.4f) }, false),
-                ("Arda",  new[] { new Vector3(-22f, 0.06f, -26f),  new Vector3(-8f, 0.06f, -26f),   new Vector3(-14f, 0.06f, -20f) },  true),
+                ("Arda",  new[] { new Vector3(-15.5f, 0.06f, -24.0f), new Vector3(-11.0f, 0.06f, -24.0f), new Vector3(-11.0f, 0.06f, -19.2f), new Vector3(-15.5f, 0.06f, -19.2f) }, true),
                 // Abdurrahmangazi · Sultanbeyli Kent Meydanı (NE)
                 ("Emir",  new[] { new Vector3(172f, 0.08f, 189f),  new Vector3(188f, 0.08f, 189f),  new Vector3(186f, 0.08f, 202f), new Vector3(174f, 0.08f, 202f) }, true),
                 ("Ela",   new[] { new Vector3(186f, 0.08f, 201f),  new Vector3(174f, 0.08f, 190f) },                                    false),

@@ -92,6 +92,7 @@ namespace OurWorld.World
         private readonly List<Material> _mats = new List<Material>(96);
         private readonly Dictionary<string, Material> _tiledMatCache = new Dictionary<string, Material>(64);
         private readonly List<Texture2D> _textures = new List<Texture2D>(24);
+        private readonly List<Mesh> _meshes = new List<Mesh>(8);
         private readonly List<Transform> _flags = new List<Transform>(10);
         private readonly List<Transform> _fountainJets = new List<Transform>(8);
         private readonly List<(GameObject root, Vector3 center)> _culledDistrictRoots = new List<(GameObject, Vector3)>(8);
@@ -225,9 +226,14 @@ namespace OurWorld.World
             {
                 if (_textures[i] != null) Destroy(_textures[i]);
             }
+            for (int i = 0; i < _meshes.Count; i++)
+            {
+                if (_meshes[i] != null) Destroy(_meshes[i]);
+            }
             _mats.Clear();
             _tiledMatCache.Clear();
             _textures.Clear();
+            _meshes.Clear();
             if (Instance == this) Instance = null;
         }
 
@@ -931,20 +937,14 @@ namespace OurWorld.World
             castle.transform.SetParent(parent, false);
             castle.transform.position = center;
 
-            // 1. Stepped grassy hillside base (terraced to Y=3.2m so you can walk/climb smoothly!)
-            BuildSlab(castle.transform, "AydosHill_Terrace1_Grass", new Vector3(0f, 0.8f, 0f), new Vector3(36f, 1.6f, 32f), _parkGrassMat, solid: true);
-            BuildSlab(castle.transform, "AydosHill_Terrace2_Stone", new Vector3(0f, 2.2f, 0f), new Vector3(26f, 1.6f, 24f), _stoneFortressMat, solid: true);
+            // 1. Walkable 4-sided sloped hillside terraces (28.8° grassy base + 26.9° stone glacis, clear of surrounding pines & lamps)
+            BuildSlopedTerraceFrustum(castle.transform, "AydosHill_Terrace1_Grass", 0.0f, 1.65f, 39.6f, 38.4f, 33.6f, 32.4f, _parkGrassMat, uvScale: 0.22f);
+            BuildSlopedTerraceFrustum(castle.transform, "AydosHill_Terrace2_Stone", 1.60f, 2.92f, 29.6f, 27.6f, 24.4f, 22.4f, _stoneFortressMat, uvScale: 0.28f);
 
-            // Smooth walkable stone approach ramp from West side (X=-25.5..X=-10.3, Y=0 -> Y=3.15m directly onto courtyard!)
-            GameObject ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ramp.name = "Aydos_Castle_WalkRamp";
-            ramp.transform.SetParent(castle.transform, false);
-            ramp.transform.localPosition = new Vector3(-17.8f, 1.48f, 0f);
-            ramp.transform.localRotation = Quaternion.Euler(0f, 0f, 12.2f);
-            ramp.transform.localScale = new Vector3(15.6f, 0.45f, 5.4f);
-            SetupMeshMat(ramp, GetWorldTiledMaterial(_stoneDarkMat, ramp.transform.localScale), castShadows: false);
+            // Smooth walkable stone approach ramp from West side (X=-25.2..X=-10.6, Y=0.06 -> Y=3.175m flush with courtyard, with walkable sloped cheeks!)
+            BuildSlopedRampWithCheeks(castle.transform, "Aydos_Castle_WalkRamp", -25.2f, -11.4f, -10.6f, 0.06f, 3.175f, 2.7f, 1.85f, _stoneDarkMat, uvScale: 0.30f);
 
-            // 2. Fortress Courtyard Floor at Y = 3.0m
+            // 2. Fortress Courtyard Floor at Y = 3.175m
             BuildSlab(castle.transform, "Aydos_Castle_Courtyard_Plaza", new Vector3(0f, 3.05f, 0f), new Vector3(22f, 0.25f, 20f), _plazaTravertineMat, solid: true);
 
             // 3. High-Detail Sculpted Blender 5.3.0 Historic Byzantine/Ottoman Aydos Kalesi (OW_AydosCastle.fbx):
@@ -1668,6 +1668,133 @@ namespace OurWorld.World
                 if (c != null) Destroy(c);
             }
             SetupMeshMat(go, GetWorldTiledMaterial(mat, scale), castShadows: false);
+        }
+
+        private void BuildSlopedTerraceFrustum(
+            Transform parent, string name, float yBottom, float yTop,
+            float bottomW, float bottomD, float topW, float topD, Material mat, float uvScale)
+        {
+            float bx = bottomW * 0.5f, bz = bottomD * 0.5f;
+            float tx = topW * 0.5f, tz = topD * 0.5f;
+            Vector3 b0 = new Vector3(-bx, yBottom, -bz), b1 = new Vector3(bx, yBottom, -bz);
+            Vector3 b2 = new Vector3(bx, yBottom, bz), b3 = new Vector3(-bx, yBottom, bz);
+            Vector3 t0 = new Vector3(-tx, yTop, -tz), t1 = new Vector3(tx, yTop, -tz);
+            Vector3 t2 = new Vector3(tx, yTop, tz), t3 = new Vector3(-tx, yTop, tz);
+
+            var verts = new List<Vector3>(20);
+            var uvs = new List<Vector2>(20);
+            var tris = new List<int>(30);
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool planarXZ)
+            {
+                int i0 = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                if (planarXZ)
+                {
+                    uvs.Add(new Vector2(a.x * uvScale, a.z * uvScale));
+                    uvs.Add(new Vector2(b.x * uvScale, b.z * uvScale));
+                    uvs.Add(new Vector2(c.x * uvScale, c.z * uvScale));
+                    uvs.Add(new Vector2(d.x * uvScale, d.z * uvScale));
+                }
+                else
+                {
+                    float runW = Vector3.Distance(a, d);
+                    float runH = Vector3.Distance(a, b);
+                    uvs.Add(new Vector2(0f, 0f));
+                    uvs.Add(new Vector2(0f, runH * uvScale));
+                    uvs.Add(new Vector2(runW * uvScale, runH * uvScale));
+                    uvs.Add(new Vector2(runW * uvScale, 0f));
+                }
+                tris.Add(i0); tris.Add(i0 + 1); tris.Add(i0 + 2);
+                tris.Add(i0); tris.Add(i0 + 2); tris.Add(i0 + 3);
+            }
+
+            AddQuad(t0, t3, t2, t1, planarXZ: true);
+            AddQuad(b0, t0, t1, b1, planarXZ: false);
+            AddQuad(b1, t1, t2, b2, planarXZ: false);
+            AddQuad(b2, t2, t3, b3, planarXZ: false);
+            AddQuad(b3, t3, t0, b0, planarXZ: false);
+
+            Mesh mesh = new Mesh { name = name + "_Mesh" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            _meshes.Add(mesh);
+
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        private void BuildSlopedRampWithCheeks(
+            Transform parent, string name, float xStart, float xSlopeEnd, float xLandEnd,
+            float yStart, float yEnd, float halfWidth, float cheekRunPerMeter, Material mat, float uvScale)
+        {
+            float zStart = halfWidth + yStart * cheekRunPerMeter;
+            float zEnd = halfWidth + yEnd * cheekRunPerMeter;
+
+            Vector3 r0L = new Vector3(xStart, yStart, -halfWidth);
+            Vector3 r0R = new Vector3(xStart, yStart, halfWidth);
+            Vector3 r1L = new Vector3(xSlopeEnd, yEnd, -halfWidth);
+            Vector3 r1R = new Vector3(xSlopeEnd, yEnd, halfWidth);
+            Vector3 r2L = new Vector3(xLandEnd, yEnd, -halfWidth);
+            Vector3 r2R = new Vector3(xLandEnd, yEnd, halfWidth);
+
+            Vector3 g0L = new Vector3(xStart, 0f, -zStart);
+            Vector3 g0R = new Vector3(xStart, 0f, zStart);
+            Vector3 g1L = new Vector3(xSlopeEnd, 0f, -zEnd);
+            Vector3 g1R = new Vector3(xSlopeEnd, 0f, zEnd);
+            Vector3 g2L = new Vector3(xLandEnd, 0f, -zEnd);
+            Vector3 g2R = new Vector3(xLandEnd, 0f, zEnd);
+
+            var verts = new List<Vector3>(32);
+            var uvs = new List<Vector2>(32);
+            var tris = new List<int>(48);
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i0 = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                uvs.Add(new Vector2(a.x * uvScale, a.z * uvScale));
+                uvs.Add(new Vector2(b.x * uvScale, b.z * uvScale));
+                uvs.Add(new Vector2(c.x * uvScale, c.z * uvScale));
+                uvs.Add(new Vector2(d.x * uvScale, d.z * uvScale));
+                tris.Add(i0); tris.Add(i0 + 1); tris.Add(i0 + 2);
+                tris.Add(i0); tris.Add(i0 + 2); tris.Add(i0 + 3);
+            }
+
+            AddQuad(r0L, r0R, r1R, r1L); // Main sloped approach (~12.7°)
+            AddQuad(r1L, r1R, r2R, r2L); // Flush gate landing
+            AddQuad(r0R, g0R, g1R, r1R); // North walkable stone cheek (~30.4°)
+            AddQuad(r1R, g1R, g2R, r2R); // North landing cheek (~28.4°)
+            AddQuad(r1L, g1L, g0L, r0L); // South walkable stone cheek (~30.4°)
+            AddQuad(r2L, g2L, g1L, r1L); // South landing cheek (~28.4°)
+            AddQuad(g0R, r0R, r0L, g0L); // West toe bevel (0.06 m flush step)
+            AddQuad(g2L, r2L, r2R, g2R); // East end cap (embedded in courtyard slab)
+
+            Mesh mesh = new Mesh { name = name + "_Mesh" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            _meshes.Add(mesh);
+
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
         private void BuildWall(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)

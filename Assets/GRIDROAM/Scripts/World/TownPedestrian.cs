@@ -2888,7 +2888,10 @@ namespace OurWorld.World
                 }
 
                 // Smoothly side-step perpendicular out of the oncoming vehicle's lane
-                if (absLateral < 2.40f && _carSidestepCooldown <= 0f)
+                // (stationary stall vendors stay behind their counters unless physically on a roadway).
+                bool isStationaryVendor = !string.IsNullOrEmpty(vendorShopId) && (waypoints == null || waypoints.Length < 2);
+                bool onRoadway = isStationaryVendor && NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out _, out _);
+                if ((!isStationaryVendor || onRoadway) && absLateral < 2.40f && _carSidestepCooldown <= 0f)
                 {
                     float sideSign = absLateral > 0.12f
                         ? (threat.LateralOffset >= 0f ? 1f : -1f)

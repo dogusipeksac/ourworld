@@ -340,7 +340,7 @@ namespace OurWorld.World
                 new[] { new Vector3(118f, 0.06f, 101.6f), new Vector3(-118f, 0.06f, 101.6f) },
                 // Mürşit Caddesi & Hamidiye Parkı Tea Garden Loop (wide -132..+132!)
                 new[] { new Vector3(-132f, 0.06f, 51.2f), new Vector3(132f, 0.06f, 51.2f) },
-                new[] { new Vector3(-33f, 0.06f, 60f), new Vector3(-7f, 0.06f, 60f), new Vector3(-7f, 0.06f, 79f), new Vector3(-33f, 0.06f, 79f) },
+                new[] { new Vector3(-33.5f, 0.06f, 61.2f), new Vector3(-7.6f, 0.06f, 61.2f), new Vector3(-4.2f, 0.06f, 64.5f), new Vector3(-4.2f, 0.06f, 88.2f), new Vector3(-33.5f, 0.06f, 88.2f) },
                 // Petrol Yolu Caddesi (full wide commercial strip -138..+138!)
                 new[] { new Vector3(-138f, 0.06f, -71.8f), new Vector3(138f, 0.06f, -71.8f) },
                 new[] { new Vector3(128f, 0.06f, -84.2f), new Vector3(-128f, 0.06f, -84.2f) },
@@ -359,7 +359,7 @@ namespace OurWorld.World
                 new[] { new Vector3(-52f, 0.06f, -24.5f), new Vector3(84f, 0.06f, -24.5f) },
                 new[] { new Vector3(82f, 0.06f, -22.5f), new Vector3(-48f, 0.06f, -22.5f) },
                 new[] { new Vector3(44f, 0.06f, -19.5f), new Vector3(72f, 0.06f, -19.5f), new Vector3(72f, 0.06f, -24.5f), new Vector3(44f, 0.06f, -24.5f) },
-                new[] { new Vector3(50f, 0.06f, -18.0f), new Vector3(66f, 0.06f, -18.0f) },
+                new[] { new Vector3(48.0f, 0.06f, -17.5f), new Vector3(63.5f, 0.06f, -17.5f), new Vector3(63.5f, 0.06f, -20.5f), new Vector3(48.0f, 0.06f, -20.5f) },
                 // Lake Boulevard & Sultanbeyli Göleti Promenade (strollers + joggers!)
                 new[] { new Vector3(-118f, 0.06f, 5.2f), new Vector3(-164f, 0.06f, 5.2f) },
                 new[] { new Vector3(-165f, 0.06f, -28f), new Vector3(-165f, 0.06f, 28f) },

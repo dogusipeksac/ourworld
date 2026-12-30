@@ -129,6 +129,7 @@ namespace OurWorld.EditorTools
             public List<string> doneTiles = new List<string>();
             public List<OmniWalkCellRecord> walkCells = new List<OmniWalkCellRecord>();
             public List<string> doneUseKeys = new List<string>();
+            public List<string> plannedUseKeys = new List<string>();
             public List<OmniUseRecord> useRecords = new List<OmniUseRecord>();
             public List<OmniFinding> findings = new List<OmniFinding>();
         }
@@ -156,6 +157,7 @@ namespace OurWorld.EditorTools
         private static readonly HashSet<string> _omniDoneTiles = new HashSet<string>(StringComparer.Ordinal);
         private static readonly Dictionary<long, OmniWalkCellRecord> _omniWalkCells = new Dictionary<long, OmniWalkCellRecord>();
         private static readonly HashSet<string> _omniDoneUseKeys = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly List<string> _omniPlannedUseKeys = new List<string>();
         private static readonly Dictionary<string, OmniUseRecord> _omniUseRecords = new Dictionary<string, OmniUseRecord>(StringComparer.Ordinal);
 
         private static GameHUDController _omniHud;
@@ -262,6 +264,7 @@ namespace OurWorld.EditorTools
             _omniDoneTiles.Clear();
             _omniWalkCells.Clear();
             _omniDoneUseKeys.Clear();
+            _omniPlannedUseKeys.Clear();
             _omniUseRecords.Clear();
             _omniShotsTaken = 0;
             _omniEditorSearchNoiseCount = 0;
@@ -608,6 +611,7 @@ namespace OurWorld.EditorTools
                     doneTiles = _omniDoneTiles.ToList(),
                     walkCells = _omniWalkCells.Values.ToList(),
                     doneUseKeys = _omniDoneUseKeys.ToList(),
+                    plannedUseKeys = _omniPlannedUseKeys.ToList(),
                     useRecords = _omniUseRecords.Values.ToList(),
                     findings = _omniFindings
                 };
@@ -637,6 +641,12 @@ namespace OurWorld.EditorTools
                     foreach (OmniWalkCellRecord c in doc.walkCells) _omniWalkCells[OmniCellKey(c.cx, c.cz)] = c;
                 if (doc.doneUseKeys != null)
                     foreach (string k in doc.doneUseKeys) _omniDoneUseKeys.Add(k);
+                if (doc.plannedUseKeys != null)
+                {
+                    _omniPlannedUseKeys.Clear();
+                    foreach (string k in doc.plannedUseKeys)
+                        if (!string.IsNullOrEmpty(k)) _omniPlannedUseKeys.Add(k);
+                }
                 if (doc.useRecords != null)
                     foreach (OmniUseRecord r in doc.useRecords) _omniUseRecords[r.key] = r;
                 if (doc.findings != null)
@@ -648,7 +658,7 @@ namespace OurWorld.EditorTools
                         _omniFindings.Add(f);
                     }
                 }
-                Note($"omni resume loaded from {path}: tiles={_omniDoneTiles.Count}, walkCells={_omniWalkCells.Count}, useDone={_omniDoneUseKeys.Count}, findings={_omniFindings.Count}");
+                Note($"omni resume loaded from {path}: tiles={_omniDoneTiles.Count}, walkCells={_omniWalkCells.Count}, useDone={_omniDoneUseKeys.Count}, usePlanned={_omniPlannedUseKeys.Count}, findings={_omniFindings.Count}");
             }
             catch (Exception e)
             {
@@ -757,18 +767,20 @@ namespace OurWorld.EditorTools
                 int noPrompt = _omniUseRecords.Values.Count(r => r.status == "no_prompt");
                 int dead = _omniUseRecords.Values.Count(r => r.status == "dead");
                 int stuck = _omniUseRecords.Values.Count(r => r.status == "stuck_after");
+                int sampledOut = _omniUseRecords.Values.Count(r => r.status == "skipped" && r.detail != null && r.detail.StartsWith("sampled_out", StringComparison.Ordinal));
                 int skipped = _omniUseRecords.Values.Count(r => r.status == "skipped" || r.status == "unvisited");
                 int attempted = passed + noPrompt + dead + stuck;
+                int sampledTotal = total - sampledOut;
 
-                sb.AppendLine("| Alan | Toplam | Denenen | Geçen | İpucu Yok | Ölü Etkileşim | Sonrası Takılma | Atlanan |");
-                sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|");
-                sb.AppendLine($"| InteractableTrigger | {total} | {attempted} | {passed} | {noPrompt} | {dead} | {stuck} | {skipped} |");
+                sb.AppendLine("| Alan | Toplam | Örneklenen | Denenen | Geçen | İpucu Yok | Ölü Etkileşim | Sonrası Takılma | Atlanan / Kalan |");
+                sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+                sb.AppendLine($"| InteractableTrigger | {total} | {sampledTotal} | {attempted} | {passed} | {noPrompt} | {dead} | {stuck} | {skipped} |");
                 sb.AppendLine();
 
-                sb.AppendLine("### `InteractableKind` Dağılımı");
+                sb.AppendLine("### `InteractableKind` Dağılımı (`tür: toplam/denenen/geçen`)");
                 sb.AppendLine();
-                sb.AppendLine("| InteractableKind | Toplam | Denenen | Başarılı | İpucu Yok | Ölü | Takılma | Atlanan |");
-                sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|");
+                sb.AppendLine("| InteractableKind | Toplam | Örneklenen | Denenen | Geçen | İpucu Yok | Ölü | Takılma | Atlanan | Özet (toplam/denenen/geçen) |");
+                sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|");
                 var missingKinds = new List<string>();
                 foreach (InteractableKind k in Enum.GetValues(typeof(InteractableKind)))
                 {
@@ -783,9 +795,11 @@ namespace OurWorld.EditorTools
                     int kn = rows.Count(r => r.status == "no_prompt");
                     int kd = rows.Count(r => r.status == "dead");
                     int ks2 = rows.Count(r => r.status == "stuck_after");
+                    int kso = rows.Count(r => r.status == "skipped" && r.detail != null && r.detail.StartsWith("sampled_out", StringComparison.Ordinal));
                     int ksk = rows.Count(r => r.status == "skipped" || r.status == "unvisited");
                     int ka = kp + kn + kd + ks2;
-                    sb.AppendLine($"| `{ks}` | {rows.Count} | {ka} | {kp} | {kn} | {kd} | {ks2} | {ksk} |");
+                    int ksamp = rows.Count - kso;
+                    sb.AppendLine($"| `{ks}` | {rows.Count} | {ksamp} | {ka} | {kp} | {kn} | {kd} | {ks2} | {ksk} | `{ks}: {rows.Count}/{ka}/{kp}` |");
                 }
                 sb.AppendLine();
                 if (missingKinds.Count > 0)
