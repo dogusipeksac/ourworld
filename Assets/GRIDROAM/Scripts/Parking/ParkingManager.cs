@@ -38,7 +38,7 @@ namespace OurWorld.Parking
         public static int Day => Mathf.FloorToInt(Now / 24f);
 
         private ParkingHitSensor _hits; private SedanVehicleController _loaner, _ownBefore;
-        private int _dir, _wrongWay; private float _tick, _still, _wrongFor, _nextSample; private bool _usedAssist, _scored; private Vector3 _scoredAt, _stayAt;
+        private int _dir, _wrongWay; private float _tick, _slow, _still, _wrongFor, _nextSample; private bool _usedAssist, _scored; private Vector3 _scoredAt, _stayAt;
         private readonly List<(Vector3 p, Quaternion r)> _trace = new List<(Vector3, Quaternion)>(), _lastTrace = new List<(Vector3, Quaternion)>();
         private SedanVehicleController _traceCar;
 
@@ -100,9 +100,22 @@ namespace OurWorld.Parking
             ParkingLotDef near = LotAt(at, World.Live != null ? 85f : 62f);
             if (Challenge != null) near = ParkingCatalog.Lot(Challenge.lot);
             if (near != World.Live && (near == null || LotAt(at, 20f) == near || World.Live == null || Challenge != null)) World.Populate(near, Challenge);
-            ParkingLotDef lot = LotAt(at, 7f);
+            ParkingLotDef lot = Entered(m, at);
             if (Challenge != null) lot = ParkingCatalog.Lot(Challenge.lot);
             if (lot != Lot) { Lot = lot; if (lot == null) Close(); else if (Car != null) Begin(); }
+        }
+
+        /// <summary>
+        /// The car park the player is at. Somebody driving by on the road next to it is not parking: a car has to be on the ground of the car
+        /// park itself, and at the kerbside spaces, which lie in the road, it has to have slowed down for them.
+        /// </summary>
+        private ParkingLotDef Entered(PlayerModeController m, Vector3 at)
+        {
+            if (!m.IsDriving || m.CurrentVehicle == null || (Assist != null && Assist.Active)) { _slow = 0f; return LotAt(at, 7f); }
+            float kmh = m.CurrentVehicle.SpeedKmh; _slow = kmh < 9f ? _slow + .4f : 0f;
+            ParkingLotDef lot = LotAt(at, Lot != null ? 2f : .5f);
+            if (lot == null || !lot.street) return lot;
+            return lot == Lot ? (kmh < 18f ? lot : null) : _slow > 1.4f ? lot : null;
         }
 
         private void Take(SedanVehicleController car)

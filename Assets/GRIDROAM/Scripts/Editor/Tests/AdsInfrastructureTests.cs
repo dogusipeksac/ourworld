@@ -291,6 +291,57 @@ namespace OurWorld.Tests
         }
 
         [Test]
+        public void OurWorldAdsManager_RealAdNotLoaded_AsksForTestAdOnce()
+        {
+            Assert.IsTrue(AdMobConfig.LoadFromResources().fallbackToTestAds);
+            const string real = "ca-app-pub-1111111111111111/";
+            AdMobConfig Cfg(bool fallback) => new AdMobConfig
+            {
+                enabled = true, useTestIds = false, fallbackToTestAds = fallback, monetizationFreeSeconds = 0f, rewardedCooldownSeconds = 0f, requireMilestoneForInterstitial = false,
+                androidRewardedUnitId = real + "1", androidInterstitialUnitId = real + "2", androidRewardedInterstitialUnitId = real + "3", androidBannerUnitId = real + "4"
+            };
+            GameObject go = new GameObject("Test_AdsFallback");
+            try
+            {
+                OurWorldAdsManager mgr = go.AddComponent<OurWorldAdsManager>();
+                foreach (bool fallback in new[] { true, false })
+                {
+                    MockEditorAdProvider mock = new MockEditorAdProvider();
+                    int failed = 0;
+                    mock.OnRewardedFailedToLoad += _ => failed++;
+                    mgr.ConfigureForTesting(Cfg(fallback), mock);
+                    mgr.RequestConsentAndInitialize();
+                    Assert.AreEqual(real + "1", mock.LastLoadedRewardedUnitId, "A real ad that loads is never replaced");
+
+                    SetFill(mock, false);
+                    mgr.ShowRewarded(AdPlacements.RewardedDefault, _ => { }, _ => { });   // uses the loaded one up
+                    failed = 0;
+                    mgr.PreloadRewarded();
+                    Assert.AreEqual(fallback ? 2 : 1, failed, "real, then the test ad once, then the usual wait");
+                    Assert.AreEqual(fallback ? AdMobConfig.TestAndroidRewardedUnit : real + "1", mock.LastLoadedRewardedUnitId);
+                    mgr.PreloadRewarded();
+                    Assert.AreEqual(fallback ? 4 : 2, failed, "the next try starts with the real ad again");
+
+                    mgr.ShowBanner(AdPlacements.BannerDefault);
+                    Assert.AreEqual(fallback ? AdMobConfig.TestAndroidBannerUnit : real + "4", mock.LastBannerUnitId);
+                    SetFill(mock, true);
+                    mgr.ShowBanner(AdPlacements.BannerDefault);
+                    Assert.AreEqual(real + "4", mock.LastBannerUnitId);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        private static void SetFill(MockEditorAdProvider mock, bool on)
+        {
+            foreach (var p in typeof(MockEditorAdProvider).GetProperties())
+                if (p.Name.StartsWith("Simulate", StringComparison.Ordinal) && p.Name.EndsWith("Fill", StringComparison.Ordinal)) p.SetValue(mock, on);
+        }
+
+        [Test]
         public void NativeAdMobBridges_ExistAndMatchCSharpCallbackMethods()
         {
             string javaPath = Path.Combine(Application.dataPath, "GRIDROAM/Native/Android/OurWorldAdMobBridge.java.txt");

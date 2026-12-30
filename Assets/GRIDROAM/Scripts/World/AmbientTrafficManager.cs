@@ -69,6 +69,84 @@ namespace OurWorld.World
             public bool LastNightLightState;
             public bool LastBrakingLightState;
             public bool LightsInit;
+            public readonly LanePassing Pass = new LanePassing();
+            public float LettingThrough;
+        }
+
+        /// <summary>
+        /// The corners of the town loop. Every leg keeps to the right half of its road (see IslandRoads), as the bus and the taxi do;
+        /// when these ran on the wrong side they met the bus head on and nobody could move.
+        /// </summary>
+        public static readonly Vector3[] TownLoopCorners =
+        {
+            // Mürşit east, Udeh north, Havadis west, Seyyid Kutup south to the end, Kadife east, Udeh north, Selman west, Seyyid Kutup north
+            new Vector3(-83.65f, 0.05f, 44.4f), new Vector3(100.5f, 0.05f, 44.4f), new Vector3(100.5f, 0.05f, 187.2f), new Vector3(-86.5f, 0.05f, 187.2f),
+            new Vector3(-86.5f, 0.05f, -187.2f), new Vector3(100.5f, 0.05f, -187.2f), new Vector3(100.5f, 0.05f, 1.7f), new Vector3(-83.65f, 0.05f, 1.7f),
+            // the same north half again, then Selman east, Udeh south, Kadife west, Seyyid Kutup north
+            new Vector3(-83.65f, 0.05f, 44.4f), new Vector3(100.5f, 0.05f, 44.4f), new Vector3(100.5f, 0.05f, 187.2f), new Vector3(-86.5f, 0.05f, 187.2f),
+            new Vector3(-86.5f, 0.05f, -1.7f), new Vector3(97.5f, 0.05f, -1.7f), new Vector3(97.5f, 0.05f, -184.8f), new Vector3(-83.65f, 0.05f, -184.8f)
+        };
+
+        /// <summary>Rounds the corners off and puts a point on every 24 metres of the straights.</summary>
+        public static List<Vector3> SmoothLoop(IReadOnlyList<Vector3> corners)
+        {
+            var pts = new List<Vector3>(160); int n = corners.Count;
+            var from = new Vector3[n]; var to = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a = (corners[i] - corners[(i + n - 1) % n]).normalized, b = (corners[(i + 1) % n] - corners[i]).normalized;
+                float r = Vector3.Cross(a, b).y > 0f ? 4.2f : 5.5f;      // to the right it is the tight one
+                from[i] = corners[i] - a * r; to[i] = corners[i] + b * r;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 centre = from[i] + to[i] - corners[i];
+                for (int k = 0; k <= 5; k++) pts.Add(centre + Vector3.Slerp(from[i] - centre, to[i] - centre, k / 5f));
+                Vector3 next = from[(i + 1) % n]; float len = Vector3.Distance(to[i], next); int parts = Mathf.Max(1, Mathf.RoundToInt(len / 24f));
+                for (int k = 1; k < parts; k++) pts.Add(Vector3.Lerp(to[i], next, k / (float)parts));
+            }
+            return pts;
+        }
+
+        private void UseTownLoop()
+        {
+            var holder = new GameObject("TownLoop").transform; holder.SetParent(transform, false);
+            loopWaypoints = new List<Transform>();
+            foreach (Vector3 p in SmoothLoop(TownLoopCorners))
+            {
+                Transform t = new GameObject("WP").transform; t.SetParent(holder, false); t.position = p; loopWaypoints.Add(t);
+            }
+        }
+
+        private Vector3 LegDir(int waypoint)
+        {
+            int n = loopWaypoints.Count;
+            Vector3 d = loopWaypoints[waypoint % n].position - loopWaypoints[(waypoint + n - 1) % n].position; d.y = 0f;
+            return d.normalized;
+        }
+
+        /// <summary>Metres until the road bends.</summary>
+        private float StraightAhead(int waypoint, float toWaypoint)
+        {
+            Vector3 dir = LegDir(waypoint);
+            for (int k = 1; k < 5 && toWaypoint < 90f; k++)
+            {
+                if (Vector3.Dot(dir, LegDir(waypoint + k)) < .995f) return toWaypoint;
+                toWaypoint += Vector3.Distance(loopWaypoints[(waypoint + k - 1) % loopWaypoints.Count].position, loopWaypoints[(waypoint + k) % loopWaypoints.Count].position);
+            }
+            return toWaypoint;
+        }
+
+        private void Retire(int i)
+        {
+            ActiveAgent agent = _activeAgents[i];
+            if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
+            LanePassing.Unregister(agent.Go.transform);
+            _pool.Release(agent.Go);
+            _activeAgents.RemoveAt(i);
+            agent.Go = null;
+            agent.Rb = null;
+            _agentPool.Push(agent);
         }
 
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -114,7 +192,7 @@ namespace OurWorld.World
                 Transform t = a.Go.transform;
                 Vector3 to = loopWaypoints[a.WaypointIndex].position - t.position; to.y = 0f;
                 _lastObstacle = null;
-                bool hit = HasForwardObstacle(t, to.normalized, 8f, out _, out _, out _);
+                bool hit = HasForwardObstacle(t, to.normalized, 8f, null, out _, out _, out _);
                 float gap = StopLineGap(t.position, to.normalized, out bool red, out bool occupied);
                 return $"car {t.position} to waypoint {loopWaypoints[a.WaypointIndex].position}: red={red} crossing={occupied} gap={gap:0.0} obstacle={(hit && _lastObstacle != null ? _lastObstacle.transform.root.name + "/" + _lastObstacle.name + " " + _lastObstacle.bounds : "none")}";
             }
@@ -216,6 +294,7 @@ namespace OurWorld.World
 
             if (trafficVehiclePrefab != null && loopWaypoints != null && loopWaypoints.Count >= 2)
             {
+                UseTownLoop();
                 _pool = new SimpleObjectPool(trafficVehiclePrefab, transform, poolPrewarmCount);
                 if (PlayerModeController.Instance != null)
                 {
@@ -357,6 +436,7 @@ namespace OurWorld.World
                 preservedPaint = TrySampleCarBodyColor(found.Go);
                 pos = found.Go.transform.position;
                 rot = found.Go.transform.rotation;
+                LanePassing.Unregister(found.Go.transform);
                 if (_pool != null)
                 {
                     _pool.Release(found.Go);
@@ -594,37 +674,43 @@ namespace OurWorld.World
                 float distToPlayer = Vector3.Distance(agent.Go.transform.position, playerPos);
                 if (distToPlayer > activeRadius)
                 {
-                    if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
-                    _pool.Release(agent.Go);
-                    _activeAgents.RemoveAt(i);
-                    agent.Go = null;
-                    agent.Rb = null;
-                    _agentPool.Push(agent);
+                    Retire(i);
                     continue;
                 }
 
-                Transform targetWp = loopWaypoints[agent.WaypointIndex];
-                if (targetWp == null) continue;
-
-                Vector3 toTarget = targetWp.position - agent.Go.transform.position;
-                toTarget.y = 0f;
-                float remaining = toTarget.magnitude;
-
-                if (remaining < 2.5f)
+                // The place in the lane; while passing something the car itself is beside it.
+                Vector3 lanePos = agent.Go.transform.position - Vector3.Cross(LegDir(agent.WaypointIndex), Vector3.up) * agent.Pass.Side;
+                Vector3 toTarget = Vector3.zero;
+                float remaining = 0f;
+                for (int hop = 0; hop < 4; hop++)
                 {
+                    toTarget = loopWaypoints[agent.WaypointIndex].position - lanePos;
+                    toTarget.y = 0f;
+                    remaining = toTarget.magnitude;
+                    if (remaining > 0.8f && Vector3.Dot(toTarget, LegDir(agent.WaypointIndex)) > 0f) break;
                     agent.WaypointIndex = (agent.WaypointIndex + 1) % loopWaypoints.Count;
-                    continue;
                 }
+                if (remaining < 0.05f) continue;
 
                 Vector3 dir = toTarget / remaining;
+                float straight = StraightAhead(agent.WaypointIndex, remaining);
                 Quaternion desiredRot = Quaternion.LookRotation(dir, Vector3.up);
                 Quaternion nextRot = Quaternion.Slerp(agent.Go.transform.rotation, desiredRot, dt * 5f);
 
                 float gap = StopLineGap(agent.Go.transform.position, dir, out bool redLight, out bool crossingOccupied);
                 bool crossingHold = redLight || crossingOccupied;
                 float dynStopDist = Mathf.Clamp(obstacleStopDistance + agent.CurrentSpeed * 0.36f, 5.8f, 11.5f);
-                bool obstacle = HasForwardObstacle(agent.Go.transform, dir, dynStopDist, out bool immediateBumperBlock, out bool blockedByPlayer, out bool blockedByPedOrAnimal);
+                // Round a bend it only matters what is right ahead: further on the look leaves the road and ends in a lamp post.
+                bool inBend = Vector3.Dot(LegDir(agent.WaypointIndex), LegDir(agent.WaypointIndex + 1)) < .995f && remaining < 3f;
+                dynStopDist = inBend ? 2.2f : Mathf.Min(dynStopDist, straight + 2.2f);
+                bool obstacle = HasForwardObstacle(agent.Go.transform, dir, dynStopDist, agent.Pass.Around, out bool immediateBumperBlock, out bool blockedByPlayer, out bool blockedByPedOrAnimal);
                 float limit = StreetRules.ApproachSpeed(agent.TargetCruiseSpeed, gap, redLight, crossingOccupied, false);
+                limit = Mathf.Min(limit, Mathf.Sqrt(5.5f * 5.5f + 7f * (inBend ? 0f : straight)));
+                bool turnsLeft = straight < 7f && straight > .4f && !inBend && Vector3.Cross(LegDir(agent.WaypointIndex), LegDir(agent.WaypointIndex + 1)).y < -.05f;
+                if (turnsLeft && agent.LettingThrough < 9f && LanePassing.MustLetThrough(agent.Go.transform, dir, agent.LettingThrough < 3f)) { agent.LettingThrough += dt; limit = 0f; }
+                else if (!turnsLeft) agent.LettingThrough = 0f;
+                agent.Pass.Step(agent.Go.transform, dir, _lastObstacle, obstacle || immediateBumperBlock, Mathf.Min(straight, gap), agent.CurrentSpeed * dt, dt);
+                if (agent.Pass.Passing) { limit = Mathf.Min(limit, 5f); agent.BlockedByPlayerSeconds = 0f; }
                 bool mustStop = obstacle || immediateBumperBlock || limit < 0.01f;
 
                 if (agent.HornCooldown > 0f) agent.HornCooldown -= dt;
@@ -644,12 +730,7 @@ namespace OurWorld.World
                 // If jammed off-screen or far enough away, recycle quickly so lanes stay fluid
                 if (agent.JammedSeconds > 6.5f && (distToPlayer > 22f && !IsInView(agent.Go.transform.position)))
                 {
-                    if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
-                    _pool.Release(agent.Go);
-                    _activeAgents.RemoveAt(i);
-                    agent.Go = null;
-                    agent.Rb = null;
-                    _agentPool.Push(agent);
+                    Retire(i);
                     continue;
                 }
 
@@ -662,12 +743,7 @@ namespace OurWorld.World
                 }
                 else if (stalledByTrafficOrProp && agent.JammedSeconds > 14.0f && !IsInView(agent.Go.transform.position))
                 {
-                    if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
-                    _pool.Release(agent.Go);
-                    _activeAgents.RemoveAt(i);
-                    agent.Go = null;
-                    agent.Rb = null;
-                    _agentPool.Push(agent);
+                    Retire(i);
                     continue;
                 }
 
@@ -754,7 +830,10 @@ namespace OurWorld.World
                 Vector3 nextPos = agent.Go.transform.position;
                 if (agent.CurrentSpeed > 0.01f)
                 {
-                    nextPos += dir * (agent.CurrentSpeed * dt);
+                    nextPos = lanePos + dir * (agent.CurrentSpeed * dt) + Vector3.Cross(LegDir(agent.WaypointIndex), Vector3.up) * agent.Pass.Side;
+                    // The nose follows the way the car really goes while it swings out and back.
+                    Vector3 way = nextPos - agent.Go.transform.position; way.y = 0f;
+                    if (agent.Pass.Side > .05f && way.sqrMagnitude > 1e-6f) nextRot = Quaternion.Slerp(agent.Go.transform.rotation, Quaternion.LookRotation(way), dt * 5f);
                 }
 
                 // Kinematic Rigidbody attached (isKinematic=true, ContinuousSpeculative) moves smoothly in Update() via transform sync
@@ -778,7 +857,7 @@ namespace OurWorld.World
             isCrossingOccupied = false;
             if (stopLines == null) return nearest;
             SelmanCrossing crossing = SelmanCrossing.Instance;
-            bool crossingPed = crossing != null && crossing.SampleOccupied();
+            bool crossingPed = TrafficSignalNetwork.Instance == null && crossing != null && crossing.SampleOccupied();     // otherwise the network answers for it
 
             for (int i = 0; i < stopLines.Count; i++)
             {
@@ -932,11 +1011,13 @@ namespace OurWorld.World
             }
         }
 
-        private bool HasForwardObstacle(Transform selfTr, Vector3 dir, float castDistance, out bool immediateBumperBlock, out bool blockedByPlayer, out bool blockedByPedOrAnimal)
+        private bool HasForwardObstacle(Transform selfTr, Vector3 dir, float castDistance, Transform around, out bool immediateBumperBlock, out bool blockedByPlayer, out bool blockedByPedOrAnimal)
         {
             immediateBumperBlock = false;
             blockedByPlayer = false;
             blockedByPedOrAnimal = false;
+            _lastObstacle = null;
+            float nearest = float.MaxValue;
 
             Vector3 right = new Vector3(dir.z, 0f, -dir.x);
 
@@ -953,6 +1034,7 @@ namespace OurWorld.World
             for (int i = 0; i < nearCount; i++)
             {
                 Collider c = _bumperOverlapHits[i];
+                if (around != null && c != null && c.transform.IsChildOf(around)) continue;
                 if (ShouldIgnoreObstacleCollider(selfTr, dir, right, c, c != null ? c.bounds.center : Vector3.zero, isImmediateBumper: true))
                 {
                     continue;
@@ -980,7 +1062,7 @@ namespace OurWorld.World
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = _castHits[i];
-                if (hit.collider == null || hit.normal.y > 0.76f)
+                if (hit.collider == null || hit.normal.y > 0.76f || (around != null && hit.collider.transform.IsChildOf(around)))
                 {
                     continue;
                 }
@@ -990,7 +1072,7 @@ namespace OurWorld.World
                 }
 
                 anyBlocked = true;
-                _lastObstacle = hit.collider;
+                if (hit.distance < nearest) { nearest = hit.distance; _lastObstacle = hit.collider; }
                 if (hit.distance < 2.45f) immediateBumperBlock = true;
                 ClassifyObstacleCollider(hit.collider, ref blockedByPlayer, ref blockedByPedOrAnimal);
             }
@@ -1084,10 +1166,11 @@ namespace OurWorld.World
                         return true;
                     }
                     // Same-direction parked/parallel car clearly outside our lane centerline
-                    if (lateralCenter > 1.85f)
+                    if (lateralCenter > 1.85f && Mathf.Abs(Vector3.Dot(otherFwd, dir)) > 0.7f)
                     {
                         return true;
                     }
+                    if (LanePassing.GoesFirst(selfTr, dir, vehTr)) return true;
                 }
                 return false;
             }
@@ -1166,6 +1249,8 @@ namespace OurWorld.World
                 }
 
                 int nextIdx = (idx + 1) % count;
+                if (Vector3.Dot(LegDir(idx), LegDir(nextIdx)) < .995f || Vector3.Dot(LegDir(nextIdx), LegDir(nextIdx + 1)) < .995f) continue;     // not in a bend
+                if (dist < 70f && IsInView(wp.position)) continue;
                 Vector3 dir = loopWaypoints[nextIdx].position - wp.position;
                 dir.y = 0f;
                 Quaternion rot = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir.normalized, Vector3.up) : Quaternion.identity;
@@ -1211,6 +1296,9 @@ namespace OurWorld.World
 
                 ActiveAgent recycled = _agentPool.Count > 0 ? _agentPool.Pop() : new ActiveAgent();
                 recycled.Go = go;
+                recycled.Pass.Reset();
+                recycled.LettingThrough = 0f;
+                LanePassing.Register(go.transform);
                 recycled.Rb = trafficRb;
                 recycled.WaypointIndex = nextIdx;
                 recycled.TargetCruiseSpeed = cruise;

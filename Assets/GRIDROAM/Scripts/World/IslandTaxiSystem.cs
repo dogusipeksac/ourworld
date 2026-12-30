@@ -24,14 +24,15 @@ namespace OurWorld.World
 
         private static readonly Vector3[] CityRoute =
         {
-            new Vector3( -76.0f, 0.25f,   1.6f), // Selman Sk. West
-            new Vector3(  36.0f, 0.25f,   1.6f), // Selman Sk. East
-            new Vector3(  76.0f, 0.25f,   1.6f), // Selman / East turn
-            new Vector3(  76.0f, 0.25f,  44.4f), // Mürşit Cd. East
-            new Vector3( -83.4f, 0.25f,  44.4f), // Mürşit / Seyyid Kutup
-            new Vector3( -83.4f, 0.25f, -76.2f), // Seyyid Kutup South -> Petrol Yolu Cd.
+            // Always on the right half of the road, like the bus and the traffic.
+            new Vector3( -76.0f, 0.25f,  -1.7f), // Selman Sk. West
+            new Vector3(  36.0f, 0.25f,  -1.7f), // Selman Sk. East
+            new Vector3( 100.5f, 0.25f,  -1.7f), // Selman / Abdülkadir Udeh
+            new Vector3( 100.5f, 0.25f,  47.6f), // Mürşit Cd. East
+            new Vector3( -86.5f, 0.25f,  47.6f), // Mürşit / Seyyid Kutup
+            new Vector3( -86.5f, 0.25f, -76.2f), // Seyyid Kutup South -> Petrol Yolu Cd.
             new Vector3(-146.4f, 0.25f, -76.2f), // Petrol Yolu Cd. West (south of Atlas AVM, outside parking!)
-            new Vector3(-146.4f, 0.25f,   1.6f)  // Eyyubi Cd. North -> Return to Selman Sk.
+            new Vector3(-146.4f, 0.25f,  -1.7f)  // Eyyubi Cd. North -> Return to Selman Sk.
         };
 
         private static readonly RaycastHit[] ObstacleHits = new RaycastHit[8];
@@ -42,6 +43,8 @@ namespace OurWorld.World
         private InteractableTrigger _boardTrigger;
         private int _routeIdx = 1;
         private float _aiSpeed;
+        private readonly LanePassing _pass = new LanePassing();
+        private static Collider _ahead;
         private float _resumeAiTimer;
         private float _aiJammedSeconds, _aiCreepSeconds;
         private float _aiHornCooldown;
@@ -353,6 +356,7 @@ namespace OurWorld.World
             if (dt <= 0f) return;
             Transform tr = _liveTaxi.transform;
             Vector3 pos = tr.position;
+            LanePassing.Register(tr);
 
             // Safety net: if taxi ever ends up inside AVM parking or underground, pause AI until player leaves
             if (IsInsideMallParkingZone(pos))
@@ -389,7 +393,7 @@ namespace OurWorld.World
             // Brake cleanly if another vehicle, barrier, or obstacle is directly ahead (zero-GC BoxCastNonAlloc)
             bool livingAhead = false;
             float nearestAhead = float.MaxValue;
-            bool blockedAhead = !yieldForPlayer && IsBlockedAhead(tr, pos, out livingAhead, out nearestAhead);
+            bool blockedAhead = !yieldForPlayer && IsBlockedAhead(tr, pos, _pass.Around, out livingAhead, out nearestAhead);
             if (_aiHornCooldown > 0f) _aiHornCooldown -= dt;
             if (blockedAhead && !signalStop)
             {
@@ -415,8 +419,8 @@ namespace OurWorld.World
             if (_aiCreepSeconds > 0f)
             {
                 _aiCreepSeconds -= dt;
-                // Within a metre of the bumper it only rolls on where nobody can see it go through something.
-                bool touching = nearestAhead < 2.1f && mode != null && (mode.ActiveWorldPosition - pos).sqrMagnitude < 60f * 60f;
+                // Within a metre of the bumper it stays where it is: rolling on it went through the car in front.
+                bool touching = nearestAhead < 2.6f;
                 creeping = blockedAhead && !livingAhead && !signalStop && !touching;
                 if (creeping) blockedAhead = false;
             }
@@ -442,9 +446,20 @@ namespace OurWorld.World
                 dist = delta.magnitude;
             }
 
+            Vector3 from = CityRoute[(_routeIdx + CityRoute.Length - 1) % CityRoute.Length], leg = target - from; leg.y = 0f; leg.Normalize();
+            bool onLeg = Vector3.Dot(tr.forward, leg) > 0.8f;
+            _pass.Step(tr, onLeg ? leg : tr.forward, _ahead, blockedAhead, onLeg ? Mathf.Min(dist, sigGap) : 0f, _aiSpeed * dt, dt);
+            if (_pass.Passing) _aiSpeed = Mathf.Min(_aiSpeed, 5f);
             if (_aiSpeed > 0.05f && dist > 0.05f)
             {
                 Vector3 dir = delta / dist;
+                if (dist > 9f)
+                {
+                    // Steers at a point of the lane a little ahead, or beside the lane while it passes something.
+                    float along = Vector3.Dot(pos - from, leg);
+                    Vector3 aim = from + leg * (along + (_pass.Side > .05f ? 5f : 8f)) + Vector3.Cross(leg, Vector3.up) * _pass.Side - pos; aim.y = 0f;
+                    if (aim.sqrMagnitude > 1f) dir = aim.normalized;
+                }
                 Quaternion desiredRot = Quaternion.LookRotation(dir, Vector3.up);
                 tr.rotation = Quaternion.Slerp(tr.rotation, desiredRot, dt * 4.5f);
                 Vector3 nextPos = pos + tr.forward * (_aiSpeed * dt);
@@ -460,10 +475,11 @@ namespace OurWorld.World
             }
         }
 
-        private static bool IsBlockedAhead(Transform taxiTransform, Vector3 pos, out bool living, out float nearest)
+        private static bool IsBlockedAhead(Transform taxiTransform, Vector3 pos, Transform around, out bool living, out float nearest)
         {
             living = false;
             nearest = float.MaxValue;
+            _ahead = null;
             bool any = false;
             Vector3 fwd = taxiTransform.forward;
             Vector3 right = taxiTransform.right;
@@ -484,6 +500,7 @@ namespace OurWorld.World
                 Collider col = ObstacleHits[i].collider;
                 if (col == null) continue;
                 if (col.transform == taxiTransform || col.transform.IsChildOf(taxiTransform)) continue;
+                if (around != null && col.transform.IsChildOf(around)) continue;
                 if (ObstacleHits[i].normal.y > 0.68f) continue; // Ignore road/ground surface
                 if (col.bounds.max.y <= pos.y + 0.16f) continue;
 
@@ -499,9 +516,10 @@ namespace OurWorld.World
                 {
                     Transform otherRoot = meta.VehicleTransform != null ? meta.VehicleTransform : col.transform.root;
                     if (Vector3.Dot(otherRoot.forward, fwd) < -0.45f && lat > 1.50f) continue;
-                    if (lat > 1.85f) continue;
+                    if (lat > 1.85f && Mathf.Abs(Vector3.Dot(otherRoot.forward, fwd)) > 0.7f) continue;
+                    if (LanePassing.GoesFirst(taxiTransform, fwd, otherRoot)) continue;
                     any = true;
-                    nearest = Mathf.Min(nearest, ObstacleHits[i].distance);
+                    if (ObstacleHits[i].distance < nearest) { nearest = ObstacleHits[i].distance; _ahead = col; }
                     if (meta.Sedan != null && meta.Sedan.IsPlayerDriving) living = true;
                     continue;
                 }
@@ -517,7 +535,7 @@ namespace OurWorld.World
                 // Ignore static sidewalk poles/props outside lane center
                 if (col.attachedRigidbody == null && lat > 1.15f) continue;
                 any = true;
-                nearest = Mathf.Min(nearest, ObstacleHits[i].distance);
+                if (ObstacleHits[i].distance < nearest) { nearest = ObstacleHits[i].distance; _ahead = col; }
             }
             return any;
         }

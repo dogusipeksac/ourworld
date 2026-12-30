@@ -1,6 +1,7 @@
 {
   "enabled": true,
   "useTestIds": false,
+  "fallbackToTestAds": true,
   "autoInitializeOnBoot": true,
   "enableConsentUmp": true,
   "requestIosAtt": true,

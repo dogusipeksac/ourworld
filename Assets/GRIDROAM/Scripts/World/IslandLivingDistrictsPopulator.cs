@@ -73,6 +73,7 @@ namespace OurWorld.World
             public float JammedSeconds;
             public float CreepSeconds;
             public float HornCooldown;
+            public readonly LanePassing Pass = new LanePassing();
         }
 
         private readonly Dictionary<InteractableTrigger, ShopSpec> _shopCounters = new(24);
@@ -236,7 +237,7 @@ namespace OurWorld.World
                     SampleBridgeRoadY(car.Root.position.x + heading.x * 2.5f, out float climb);
                     look = (heading + Vector3.up * (climb * heading.x)).normalized;
                 }
-                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, car.Turn > 0f ? 0.65f : 7.4f, out bool immediateBlock, out bool blockedByPlayer, out bool blockedByLiving);
+                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, car.Turn > 0f ? 0.65f : 7.4f, car.Pass.Around, out bool immediateBlock, out bool blockedByPlayer, out bool blockedByLiving);
                 bool signalHold = false;
                 if (!blockedAhead && car.Turn <= 0f && !car.FollowsBridge)
                 {
@@ -248,6 +249,11 @@ namespace OurWorld.World
                     }
                 }
 
+                if (!car.FollowsBridge && car.Turn <= 0f)
+                {
+                    car.Pass.Step(car.Root, fwd, _districtAhead, blockedAhead, (car.Dir > 0f ? 1f - car.T : car.T) * segLen, car.CurrentSpeed * dt, dt);
+                    if (car.Pass.Passing) targetSpeed = Mathf.Min(targetSpeed, 5f);
+                }
                 if (car.HornCooldown > 0f) car.HornCooldown -= dt;
                 if ((immediateBlock || blockedAhead) && !signalHold && !blockedByPlayer)
                 {
@@ -306,6 +312,13 @@ namespace OurWorld.World
                 // Each direction keeps to its own lane; the way back used to run against the traffic.
                 Vector3 pos = Vector3.Lerp(car.Start, car.End, car.T) + left * (car.Dir * car.Gap * .5f);      // middle of the road
                 pos += fwd * (Mathf.Sin(car.Turn * Mathf.PI) * car.Gap * .5f) - left * (Mathf.Cos(car.Turn * Mathf.PI) * car.Gap * .5f);
+                if (car.Pass.Side > .01f && car.Turn <= 0f)
+                {
+                    pos += left * car.Pass.Side;
+                    Vector3 way = pos - car.Root.position; way.y = 0f;
+                    if (way.sqrMagnitude > 1e-6f && Vector3.Dot(way, fwd) > 0f) heading = Vector3.Slerp(car.Root.forward, way.normalized, dt * 5f);
+                    else heading = car.Root.forward;
+                }
                 float pitchDeg = 0f;
                 if (car.FollowsBridge)
                 {
@@ -350,13 +363,16 @@ namespace OurWorld.World
         }
 
         private static readonly Collider[] DistrictCarOverlapHits = new Collider[8];
+        private static Collider _districtAhead;
         private static readonly RaycastHit[] DistrictCarCastHits = new RaycastHit[8];
 
-        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, float ahead, out bool immediateBlock, out bool blockedByPlayer, out bool blockedByLiving)
+        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, float ahead, Transform around, out bool immediateBlock, out bool blockedByPlayer, out bool blockedByLiving)
         {
             immediateBlock = false;
             blockedByPlayer = false;
             blockedByLiving = false;
+            _districtAhead = null;
+            float nearest = float.MaxValue;
             if (carTr == null || fwd.sqrMagnitude < 0.001f) return false;
             Quaternion lookRot = Quaternion.LookRotation(fwd, Vector3.up);
             Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
@@ -373,11 +389,13 @@ namespace OurWorld.World
             for (int i = 0; i < nearHits; i++)
             {
                 Collider c = DistrictCarOverlapHits[i];
+                if (around != null && c != null && c.transform.IsChildOf(around)) continue;
                 if (ShouldIgnoreDistrictObstacle(carTr, fwd, right, c, c != null ? c.bounds.center : Vector3.zero, isBumper: true, ref blockedByPlayer, ref blockedByLiving))
                 {
                     continue;
                 }
                 immediateBlock = true;
+                _districtAhead = c;
             }
             if (immediateBlock) return true;
 
@@ -395,7 +413,7 @@ namespace OurWorld.World
             for (int i = 0; i < castCount; i++)
             {
                 RaycastHit h = DistrictCarCastHits[i];
-                if (h.collider == null || h.normal.y > 0.76f) continue;
+                if (h.collider == null || h.normal.y > 0.76f || (around != null && h.collider.transform.IsChildOf(around))) continue;
                 // Going down a ramp the look ends in the road itself; only what stands on the road is in the way.
                 if (onBridgeRoad && h.distance > 0f && h.point.y < SampleBridgeRoadY(h.point.x, out _) + 0.25f) continue;
                 if (ShouldIgnoreDistrictObstacle(carTr, fwd, right, h.collider, h.point, isBumper: false, ref blockedByPlayer, ref blockedByLiving))
@@ -404,6 +422,7 @@ namespace OurWorld.World
                 }
                 if (h.distance < 1.25f) immediateBlock = true;
                 any = true;
+                if (h.distance < nearest) { nearest = h.distance; _districtAhead = h.collider; }
             }
 
             return any;
@@ -443,7 +462,8 @@ namespace OurWorld.World
                 {
                     otherFwd.Normalize();
                     if (Vector3.Dot(otherFwd, fwd) < -0.45f && lat > 1.50f) return true;
-                    if (lat > 1.85f) return true;
+                    if (lat > 1.85f && Mathf.Abs(Vector3.Dot(otherFwd, fwd)) > 0.7f) return true;
+                    if (LanePassing.GoesFirst(carTr, fwd, otherTr)) return true;
                 }
                 return false;
             }
@@ -791,6 +811,7 @@ namespace OurWorld.World
                 TintTrafficCarBody(carGo, carPaints[i % carPaints.Length]);
                 EnsureDrivableTrigger(carGo, $"ist_traffic_car_{i:00}");
 
+                LanePassing.Register(carGo.transform);
                 _trafficCars.Add(new MovingTrafficCar
                 {
                     Root = carGo.transform, Rig = carGo.GetComponent<Vehicle.VehicleRig>(),
@@ -843,6 +864,7 @@ namespace OurWorld.World
                 Vehicle.VehicleRig.Traffic(carGo, i + 17, withOccupants: true);
                 TintTrafficCarBody(carGo, carPaints[(i * 5 + 1) % carPaints.Length]);
                 EnsureDrivableTrigger(carGo, $"district_traffic_car_{i:00}");
+                LanePassing.Register(carGo.transform);
                 _trafficCars.Add(new MovingTrafficCar { Root = carGo.transform, Rig = carGo.GetComponent<Vehicle.VehicleRig>(), Start = r.a, End = r.b, T = r.t, Speed = r.speed, CurrentSpeed = r.speed * 0.75f, Dir = 1f, Gap = r.gap });
             }
 

@@ -538,18 +538,18 @@ namespace OurWorld.Editor
 
                 (GameObject prefab, Vector3 pos, float yaw, string label)[] aveCars =
                 {
-                    (prefabs.TownCarYellowSportsCoupe, new Vector3(-28.0f, 0.25f,  134.8f),  90f, "Car_Fatih_SaatKulesiCoupe"),
+                    (prefabs.TownCarYellowSportsCoupe, new Vector3(-28.0f, 0.25f,  133.3f),  90f, "Car_Fatih_SaatKulesiCoupe"),
                     (prefabs.TownCarGreenSedan,        new Vector3( 28.0f, 0.25f,   92.4f), 270f, "Car_Ataturk_GreenSedan"),
-                    (prefabs.TownCarWhitePickup,       new Vector3( 26.0f, 0.25f,   43.4f),  90f, "Car_Mursit_Pickup"),
+                    (prefabs.TownCarWhitePickup,       new Vector3( 26.0f, 0.25f,   42.3f),  90f, "Car_Mursit_Pickup"),
                     (prefabs.TownCarRedHatchback,      new Vector3(-150.6f,0.25f,  -28.0f),   0f, "Car_Eyyubi_Hatchback"),
-                    (prefabs.TownCarCharcoalSUV,       new Vector3(-87.4f, 0.25f,   66.0f), 180f, "Car_SeyyidKutup_SUV"),
+                    (prefabs.TownCarCharcoalSUV,       new Vector3(-88.6f, 0.25f,   66.0f), 180f, "Car_SeyyidKutup_SUV"),
                     (prefabs.TownCarWhiteVan,          new Vector3(-30.0f, 0.25f,  -74.6f),  90f, "Car_PetrolYolu_DeliveryVan"),
                     (prefabs.TownCarBlueHatchback,     new Vector3(-10.0f, 0.25f, -110.8f), 270f, "Car_Aziziye_SchoolCar"),
                     (prefabs.TownCarGreenSedan,        new Vector3( 22.0f, 0.25f, -143.0f),  90f, "Car_Zubeyde_Sedan"),
                     (prefabs.TownCarRedHatchback,      new Vector3(-34.0f, 0.25f,  183.4f),  90f, "Car_Havadis_BakeryHatchback"),
-                    (prefabs.TownCarWhitePickup,       new Vector3( 46.0f, 0.25f,  188.6f), 270f, "Car_Havadis_EastPickup"),
-                    (prefabs.TownCarYellowSportsCoupe, new Vector3(-26.0f, 0.25f, -183.4f),  90f, "Car_Kadife_TeaHouseCoupe"),
-                    (prefabs.TownCarCharcoalSUV,       new Vector3( 42.0f, 0.25f, -188.6f), 270f, "Car_Kadife_EastSUV")
+                    (prefabs.TownCarWhitePickup,       new Vector3( 46.0f, 0.25f,  189.6f), 270f, "Car_Havadis_EastPickup"),
+                    (prefabs.TownCarYellowSportsCoupe, new Vector3(-26.0f, 0.25f, -182.3f),  90f, "Car_Kadife_TeaHouseCoupe"),
+                    (prefabs.TownCarCharcoalSUV,       new Vector3( 42.0f, 0.25f, -189.6f), 270f, "Car_Kadife_EastSUV")
                 };
                 for (int i = 0; i < aveCars.Length; i++)
                 {

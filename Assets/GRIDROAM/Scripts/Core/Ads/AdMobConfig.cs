@@ -35,6 +35,8 @@ namespace OurWorld.Core.Ads
 
         public bool enabled;
         public bool useTestIds = true;
+        /// <summary>When a real ad does not load, Google's own test ad is asked for in its place (it earns nothing).</summary>
+        public bool fallbackToTestAds;
         public bool autoInitializeOnBoot;
         public bool enableConsentUmp = true;
         public bool requestIosAtt = true;

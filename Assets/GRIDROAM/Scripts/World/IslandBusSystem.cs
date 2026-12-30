@@ -79,7 +79,7 @@ namespace OurWorld.World
                 Id = "iett_stop_ciftlik",
                 NameTr = "Çamtepe Çiftlik Kavşağı",
                 NameEn = "Çamtepe Farm Junction",
-                RoadStopPos = new Vector3(97.5f, 0.1f, -10f),
+                RoadStopPos = new Vector3(97.8f, 0.1f, -10f),
                 ShelterPos  = new Vector3(106.4f, 0.05f, -10f),
                 ShelterYaw  = -90f
             },
@@ -88,7 +88,7 @@ namespace OurWorld.World
                 Id = "iett_stop_arena",
                 NameTr = "4v4 Arena & Kadife Durağı",
                 NameEn = "4v4 Arena & Kadife Stop",
-                RoadStopPos = new Vector3(52f, 0.1f, -186.5f),
+                RoadStopPos = new Vector3(52f, 0.1f, -184.65f),
                 ShelterPos  = new Vector3(52f, 0.05f, -193.5f),
                 ShelterYaw  = 0f
             },
@@ -97,17 +97,17 @@ namespace OurWorld.World
                 Id = "iett_stop_atlas",
                 NameTr = "Kuzey Plaza AVM Durağı",
                 NameEn = "Kuzey Plaza Mall Stop",
-                RoadStopPos = new Vector3(-86.5f, 0.1f, -54f),
-                ShelterPos  = new Vector3(-94.0f, 0.05f, -54f),
-                ShelterYaw  = 90f
+                RoadStopPos = new Vector3(-83.75f, 0.1f, -38f),
+                ShelterPos  = new Vector3(-78.7f, 0.05f, -38f),
+                ShelterYaw  = -90f
             },
             new BusStopDef
             {
                 Id = "iett_stop_selman",
                 NameTr = "Selman Sk. · Evim No:48",
                 NameEn = "Selman St. · Home No:48",
-                RoadStopPos = new Vector3(-86.5f, 0.1f, 8f),
-                ShelterPos  = new Vector3(-79.0f, 0.05f, 8f),
+                RoadStopPos = new Vector3(-83.75f, 0.1f, 8f),
+                ShelterPos  = new Vector3(-78.7f, 0.05f, 8f),
                 ShelterYaw  = -90f
             },
             new BusStopDef
@@ -115,29 +115,38 @@ namespace OurWorld.World
                 Id = "iett_stop_galeri",
                 NameTr = "Oto Galeri & Mürşit Cd.",
                 NameEn = "Auto Gallery & Mürşit Ave",
-                RoadStopPos = new Vector3(-86.5f, 0.1f, 56f),
-                ShelterPos  = new Vector3(-94.0f, 0.05f, 56f),
-                ShelterYaw  = 90f
+                RoadStopPos = new Vector3(-83.75f, 0.1f, 56f),
+                ShelterPos  = new Vector3(-78.7f, 0.05f, 56f),
+                ShelterYaw  = -90f
             }
         };
 
         // Road-aligned clockwise ring waypoints along wide Sultanbeyli boulevards
-        // (Fatih Blvd Z=136 -> Abdülkadir Udeh X=97.5 -> Kadife Sk Z=-186.5 -> Seyyid Kutup X=-86.5)
+        // (Fatih Blvd Z=136 -> Abdülkadir Udeh X=97.8 -> Kadife Sk Z=-184.65 -> Seyyid Kutup X=-83.75), always on the right half of the road
+        // Three points round each corner off: with a single one the long nose swung into the traffic light mast and the bus stood there.
         public static readonly Vector3[] RouteLoop =
         {
-            new Vector3( 12.0f, 0.1f,  136.0f), // 0: Stop 0 (Fatih Saat Kulesi)
-            new Vector3( 97.5f, 0.1f,  136.0f), // 1: NE corner
-            new Vector3( 97.5f, 0.1f,  -10.0f), // 2: Stop 1 (Aydos Çiftlik)
-            new Vector3( 97.5f, 0.1f, -186.5f), // 3: SE corner
-            new Vector3( 52.0f, 0.1f, -186.5f), // 4: Stop 2 (4v4 Arena & Kadife)
-            new Vector3(-86.5f, 0.1f, -186.5f), // 5: SW corner
-            new Vector3(-86.5f, 0.1f,  -54.0f), // 6: Stop 3 (Atlas AVM)
-            new Vector3(-86.5f, 0.1f,    8.0f), // 7: Stop 4 (Selman Sk. / Home)
-            new Vector3(-86.5f, 0.1f,   56.0f), // 8: Stop 5 (Oto Galeri)
-            new Vector3(-86.5f, 0.1f,  136.0f)  // 9: NW corner -> back to 0
+            new Vector3( 12.0f,  0.1f,  136.0f),   // Stop 0 (Fatih Saat Kulesi)
+            new Vector3( 91.3f,  0.1f,  136.0f),   // NE corner
+            new Vector3( 95.9f,  0.1f,  134.1f),
+            new Vector3( 97.8f,  0.1f,  129.5f),
+            new Vector3( 97.8f,  0.1f,  -10.0f),   // Stop 1 (Aydos Çiftlik)
+            new Vector3( 97.8f,  0.1f, -178.15f),  // SE corner
+            new Vector3( 95.9f,  0.1f, -182.75f),
+            new Vector3( 91.3f,  0.1f, -184.65f),
+            new Vector3( 52.0f,  0.1f, -184.65f),  // Stop 2 (4v4 Arena & Kadife)
+            new Vector3(-77.25f, 0.1f, -184.65f),  // SW corner
+            new Vector3(-81.85f, 0.1f, -182.75f),
+            new Vector3(-83.75f, 0.1f, -178.15f),
+            new Vector3(-83.75f, 0.1f,  -38.0f),   // Stop 3 (Atlas AVM)
+            new Vector3(-83.75f, 0.1f,    8.0f),   // Stop 4 (Selman Sk. / Home)
+            new Vector3(-83.75f, 0.1f,   56.0f),   // Stop 5 (Oto Galeri)
+            new Vector3(-83.75f, 0.1f,  129.5f),   // NW corner -> back to 0
+            new Vector3(-81.85f, 0.1f,  134.1f),
+            new Vector3(-77.25f, 0.1f,  136.0f)
         };
 
-        private static readonly int[] WaypointToStopIndex = { 0, -1, 1, -1, 2, -1, 3, 4, 5, -1 };
+        private static readonly int[] WaypointToStopIndex = { 0, -1, -1, -1, 1, -1, -1, -1, 2, -1, -1, -1, 3, 4, 5, -1, -1, -1 };
 
         private const int PassengerFareTl = 10;
         private const float AutoCruiseSpeed = 9.5f;   // ~34 km/h realistic neighborhood cruise
@@ -937,6 +946,7 @@ namespace OurWorld.World
             }
 
             _doorsCommandOpen = false;
+            LanePassing.Register(_busRoot);
             if (_detour != DetourPhase.None && UpdateDetour(dt)) return;
             Vector3 target = RouteLoop[_routeIdx];
             Vector3 toTarget = target - _busRoot.position;

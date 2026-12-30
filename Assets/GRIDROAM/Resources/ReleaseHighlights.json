@@ -5,6 +5,44 @@
   "headerEn": "REALISM, DEEP DIVING & LUXURY COLLECTION · v1.7.0",
   "items": [
     {
+      "id": "free_flowing_traffic_v170",
+      "category": "vehicle",
+      "requestedBy": "Topluluk",
+      "titleTr": "Trafik artık akıyor!",
+      "titleEn": "Traffic flows freely!",
+      "descriptionTr": "Arabalar, otobüs ve taksi kendi şeridinde gidiyor, duran aracın yanından geçiyor ve dönüşte yol veriyor. Yolda bırakılmış araçlar kenara çekildi. Park paneli artık yoldan geçerken açılmıyor.",
+      "descriptionEn": "Cars, the bus and the taxi keep to their own lane, drive around a stopped car and give way when turning. Cars left in the road now stand at the kerb, and the parking panel no longer opens as you drive by.",
+      "tagsTr": [
+        "Doğru Şerit",
+        "Akıcı Trafik",
+        "Park Paneli"
+      ],
+      "tagsEn": [
+        "Right Lane",
+        "Smooth Traffic",
+        "Parking Panel"
+      ]
+    },
+    {
+      "id": "sim_teleport_fixes_v170",
+      "category": "mechanic",
+      "requestedBy": "Topluluk",
+      "titleTr": "Tüm simülasyonlara tek dokunuşla ışınlan!",
+      "titleEn": "One-tap teleport to every simulation!",
+      "descriptionTr": "Menüden istediğin simülasyona anında git. Telefonlarda görünmeyen nesneler geri geldi, Aydos Kalesi'ne çıkılabiliyor, arabalar çatılara düşmüyor ve insanlar spor sahalarına girmiyor.",
+      "descriptionEn": "Jump straight to any simulation from the menu. Objects that were missing on phones are back, Aydos Castle can be climbed, cars no longer land on roofs and people stay off the sports courts.",
+      "tagsTr": [
+        "Hızlı Işınlanma",
+        "Aydos Kalesi",
+        "Düzeltmeler"
+      ],
+      "tagsEn": [
+        "Quick Teleport",
+        "Aydos Castle",
+        "Fixes"
+      ]
+    },
+    {
       "id": "sim_specials_outfits_v170",
       "category": "mechanic",
       "requestedBy": "Topluluk",

@@ -62,14 +62,15 @@ namespace OurWorld.World
         // Service vehicle loop along Selman Sokağı (eastbound z=-1.35, westbound z=+1.35)
         private static readonly Vector3[] ServiceVanRoute =
         {
-            new(-72f, 0.04f, -1.35f),
-            new( 24f, 0.04f, -1.35f), // brief delivery stop near Bakkal No:58
-            new( 78f, 0.04f, -1.35f),
-            new( 78f, 0.04f,  1.35f),
-            new(-18f, 0.04f,  1.35f), // brief stop near Hamidiye Park
-            new(-72f, 0.04f,  1.35f)
+            new(-72f, 0.04f, -1.7f),
+            new( 24f, 0.04f, -1.7f), // brief delivery stop near Bakkal No:58
+            new( 78f, 0.04f, -1.7f),
+            new( 78f, 0.04f,  1.7f),
+            new(-18f, 0.04f,  1.7f), // brief stop near Hamidiye Park
+            new(-72f, 0.04f,  1.7f)
         };
 
+        private readonly LanePassing _vanPass = new LanePassing();
         private readonly Collider[] _vanOverlapHits = new Collider[8];
         private readonly RaycastHit[] _vanCastHits = new RaycastHit[8];
 
@@ -401,33 +402,40 @@ namespace OurWorld.World
             // Real forward obstacle check starting CLEAR of the van's own BoxCollider (+2.55m ahead) + bumper overlap guard!
             bool immediateBlock = false;
             bool blocked = false;
+            Collider ahead = null;
             Vector3 bumperCenter = tr.position + tr.forward * 2.70f + Vector3.up * 0.85f;
-            int nearCount = Physics.OverlapBoxNonAlloc(bumperCenter, new Vector3(0.95f, 0.55f, 0.55f), _vanOverlapHits, tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int nearCount = Physics.OverlapBoxNonAlloc(bumperCenter, new Vector3(0.80f, 0.55f, 0.55f), _vanOverlapHits, tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < nearCount; i++)
             {
                 Collider c = _vanOverlapHits[i];
-                if (c == null || c.transform.IsChildOf(tr)) continue;
-                string cn = c.name;
-                if (cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (VanIgnores(tr, c)) continue;
+                ahead = c;
                 immediateBlock = true;
                 blocked = true;
                 break;
             }
             if (!blocked)
             {
-                int castCount = Physics.BoxCastNonAlloc(tr.position + tr.forward * 2.35f + Vector3.up * 0.85f, new Vector3(0.95f, 0.55f, 0.30f),
+                int castCount = Physics.BoxCastNonAlloc(tr.position + tr.forward * 2.35f + Vector3.up * 0.85f, new Vector3(0.80f, 0.55f, 0.30f),
                     tr.forward, _vanCastHits, tr.rotation, 6.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < castCount; i++)
                 {
                     RaycastHit h = _vanCastHits[i];
-                    if (h.collider == null || h.transform.IsChildOf(tr) || h.normal.y > 0.76f) continue;
+                    if (h.collider == null || h.normal.y > 0.76f || VanIgnores(tr, h.collider)) continue;
                     blocked = true;
+                    ahead = h.collider;
                     if (h.distance < 1.2f) immediateBlock = true;
                     break;
                 }
+            }
+
+            Vector3 from = ServiceVanRoute[(_vanWpIdx + ServiceVanRoute.Length - 1) % ServiceVanRoute.Length], leg = target - from; leg.y = 0f; leg.Normalize();
+            bool onLeg = Vector3.Dot(tr.forward, leg) > 0.8f;
+            _vanPass.Step(tr, onLeg ? leg : tr.forward, ahead, blocked, onLeg ? dist : 0f, _vanSpeed * dt, dt);
+            if (dist > 9f)
+            {
+                Vector3 aim = from + leg * (Vector3.Dot(tr.position - from, leg) + 6f) + Vector3.Cross(leg, Vector3.up) * _vanPass.Side - tr.position; aim.y = 0f;
+                if (aim.sqrMagnitude > 1f) dir = aim.normalized;
             }
 
             float targetSpd = blocked ? 0f : 6.2f;
@@ -438,6 +446,15 @@ namespace OurWorld.World
                 tr.position += tr.forward * (_vanSpeed * dt);
                 _vanRig?.Roll(_vanSpeed * dt);
             }
+        }
+
+        private bool VanIgnores(Transform van, Collider c)
+        {
+            if (c == null || c.transform.IsChildOf(van) || (_vanPass.Around != null && c.transform.IsChildOf(_vanPass.Around))) return true;
+            AmbientTrafficManager.ColliderMeta m = AmbientTrafficManager.GetColliderMeta(c);
+            if (m.IsGroundOrRoadName) return true;
+            // Whatever drives by in the other lane is not in the way.
+            return m.IsVehicle && Mathf.Abs(Vector3.Dot(c.bounds.center - van.position, van.right)) > 1.85f && Mathf.Abs(Vector3.Dot(m.VehicleTransform.forward, van.forward)) > .7f;
         }
 
         private void SpawnWorkingShiftNpc()

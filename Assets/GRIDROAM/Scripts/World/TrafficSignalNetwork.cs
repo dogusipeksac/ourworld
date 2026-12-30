@@ -79,6 +79,19 @@ namespace OurWorld.World
             return Vector3.Dot(flatMove, dirIntoRoad) > 0.28f;
         }
 
+        private float _heldSince = -1f;
+
+        /// <summary>
+        /// Occupied, but not for ever: with people stepping on it one after another nobody could drive on at green. After some seconds the
+        /// cars roll up to it; each still stops for a person right in front of it.
+        /// </summary>
+        public bool HoldsTraffic()
+        {
+            if (!SampleOccupied()) { _heldSince = -1f; return false; }
+            if (_heldSince < 0f) _heldSince = Time.time;
+            return Time.time - _heldSince < 7f;
+        }
+
         public bool SampleOccupied()
         {
             float now = Time.time;
@@ -297,7 +310,7 @@ namespace OurWorld.World
                 TrafficCrosswalkZone z = list[i];
                 if (z != null && z.OwnsStopLine(line))
                 {
-                    return z.SampleOccupied();
+                    return z.HoldsTraffic();
                 }
             }
             return false;

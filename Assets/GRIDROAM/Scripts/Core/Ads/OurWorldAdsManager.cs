@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace OurWorld.Core.Ads
@@ -94,6 +95,9 @@ namespace OurWorld.Core.Ads
 
         private string _activeBannerPlacement = string.Empty;
         private AdBannerPosition _activeBannerPosition = AdBannerPosition.Bottom;
+        private bool _bannerAwaited;
+
+        private readonly HashSet<AdFormat> _testAdAsked = new HashSet<AdFormat>();
 
         private void Awake()
         {
@@ -126,6 +130,8 @@ namespace OurWorld.Core.Ads
             _consentInFlight = false;
             _initRequested = false;
             _isShowingFullscreen = false;
+            _bannerAwaited = false;
+            _testAdAsked.Clear();
             _rewardedRetryAttempt = 0;
             _interstitialRetryAttempt = 0;
             _rewardedInterstitialRetryAttempt = 0;
@@ -462,16 +468,20 @@ namespace OurWorld.Core.Ads
             _activeBannerPlacement = string.IsNullOrEmpty(placement) ? AdPlacements.BannerDefault : placement;
             _activeBannerPosition = position;
             string unitId = Config.ResolveUnitId(AdFormat.Banner, _activeBannerPlacement, Application.platform);
+            _bannerAwaited = true;
+            _testAdAsked.Remove(AdFormat.Banner);
             Provider.ShowBanner(unitId, position);
         }
 
         public void HideBanner()
         {
+            _bannerAwaited = false;
             Provider?.HideBanner();
         }
 
         public void DestroyBanner()
         {
+            _bannerAwaited = false;
             Provider?.DestroyBanner();
         }
 
@@ -502,6 +512,26 @@ namespace OurWorld.Core.Ads
         }
 
         // ==================== PROVIDER CALLBACK HANDLERS ====================
+
+        /// <summary>
+        /// A real ad did not load: ask once for Google's test ad of that format, on Android and iOS alike.
+        /// When that one does not load either, false is returned and the usual wait follows; the next try starts with the real ad again.
+        /// </summary>
+        private bool AskForTestAd(AdFormat format)
+        {
+            if (Config == null || !Config.fallbackToTestAds || Config.useTestIds || Provider == null) return false;
+            if (_testAdAsked.Remove(format)) return false;
+            _testAdAsked.Add(format);
+            string unitId = AdMobConfig.GetTestUnitId(format, Application.platform == RuntimePlatform.IPhonePlayer);
+            switch (format)
+            {
+                case AdFormat.Rewarded: Provider.LoadRewarded(unitId); break;
+                case AdFormat.Interstitial: Provider.LoadInterstitial(unitId); break;
+                case AdFormat.RewardedInterstitial: Provider.LoadRewardedInterstitial(unitId); break;
+                case AdFormat.Banner: Provider.ShowBanner(unitId, _activeBannerPosition); break;
+            }
+            return true;
+        }
 
         private void HandleConsentUpdated(AdConsentStatus status, bool canRequestAds, bool privacyOptionsRequired)
         {
@@ -545,12 +575,14 @@ namespace OurWorld.Core.Ads
 
         private void HandleRewardedLoaded()
         {
+            _testAdAsked.Remove(AdFormat.Rewarded);
             _rewardedRetryAttempt = 0;
             _nextRewardedRetryAt = -1f;
         }
 
         private void HandleRewardedFailedToLoad(string error)
         {
+            if (AskForTestAd(AdFormat.Rewarded)) return;
             _rewardedRetryAttempt++;
             float delay = AdInitGate.ComputeRetryDelaySeconds(_rewardedRetryAttempt, Config != null ? Config.maxLoadRetryDelaySeconds : 64f);
             _nextRewardedRetryAt = Time.realtimeSinceStartup + delay;
@@ -633,12 +665,14 @@ namespace OurWorld.Core.Ads
 
         private void HandleInterstitialLoaded()
         {
+            _testAdAsked.Remove(AdFormat.Interstitial);
             _interstitialRetryAttempt = 0;
             _nextInterstitialRetryAt = -1f;
         }
 
         private void HandleInterstitialFailedToLoad(string error)
         {
+            if (!Pacing.AdsRemoved && AskForTestAd(AdFormat.Interstitial)) return;
             _interstitialRetryAttempt++;
             float delay = AdInitGate.ComputeRetryDelaySeconds(_interstitialRetryAttempt, Config != null ? Config.maxLoadRetryDelaySeconds : 64f);
             _nextInterstitialRetryAt = Time.realtimeSinceStartup + delay;
@@ -676,12 +710,14 @@ namespace OurWorld.Core.Ads
 
         private void HandleRewardedInterstitialLoaded()
         {
+            _testAdAsked.Remove(AdFormat.RewardedInterstitial);
             _rewardedInterstitialRetryAttempt = 0;
             _nextRewardedInterstitialRetryAt = -1f;
         }
 
         private void HandleRewardedInterstitialFailedToLoad(string error)
         {
+            if (AskForTestAd(AdFormat.RewardedInterstitial)) return;
             _rewardedInterstitialRetryAttempt++;
             float delay = AdInitGate.ComputeRetryDelaySeconds(_rewardedInterstitialRetryAttempt, Config != null ? Config.maxLoadRetryDelaySeconds : 64f);
             _nextRewardedInterstitialRetryAt = Time.realtimeSinceStartup + delay;
@@ -754,11 +790,13 @@ namespace OurWorld.Core.Ads
 
         private void HandleBannerLoaded()
         {
+            _bannerAwaited = false;     // a later failed refresh leaves the shown ad where it is
             LogAdAnalytics("ad_impression", AdFormat.Banner, _activeBannerPlacement, _activeBannerPosition.ToString());
         }
 
         private void HandleBannerFailedToLoad(string error)
         {
+            if (_bannerAwaited && Pacing.CanShowBanner() && AskForTestAd(AdFormat.Banner)) return;
             LogAdAnalytics("ad_load_failed", AdFormat.Banner, _activeBannerPlacement, error);
         }
 

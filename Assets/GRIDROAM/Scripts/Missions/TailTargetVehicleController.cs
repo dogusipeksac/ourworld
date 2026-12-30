@@ -27,6 +27,10 @@ namespace OurWorld.Missions
         private bool _isDrivingRoute;
         private bool _hasArrived;
 
+        // Outside its mission the car waits at the kerb; it used to stand in the lane of Selman Sokağı and hold up all the traffic.
+        private static readonly Vector3 KerbSpot = new Vector3(22f, 0.04f, -4.5f);
+        private bool _waiting;
+
         public bool IsDrivingRoute => _isDrivingRoute;
         public bool HasArrived => _hasArrived;
         public GameObject DroppedPackageObject => droppedPackageObject;
@@ -69,6 +73,7 @@ namespace OurWorld.Missions
                 MissionManager.Instance.OnMissionFailed += HandleMissionFailed;
                 SyncWithCurrentMissionStep(MissionManager.Instance.ActiveMission, MissionManager.Instance.CurrentStep);
             }
+            if (_waiting) transform.SetPositionAndRotation(KerbSpot, _initialRotation);
         }
 
         private void OnDestroy()
@@ -97,6 +102,7 @@ namespace OurWorld.Missions
 
         private void SyncWithCurrentMissionStep(MissionData mission, MissionStepData step)
         {
+            _waiting = mission == null || !string.Equals(mission.missionId, "m04_night_tail", System.StringComparison.OrdinalIgnoreCase);
             if (mission == null || step == null)
             {
                 _isDrivingRoute = false;
@@ -184,6 +190,12 @@ namespace OurWorld.Missions
 
         private void Update()
         {
+            if (_waiting && !_isDrivingRoute && (transform.position - KerbSpot).sqrMagnitude > .01f &&
+                (PlayerModeController.Instance == null || (PlayerModeController.Instance.ActiveWorldPosition - transform.position).sqrMagnitude > 60f * 60f))
+            {
+                transform.SetPositionAndRotation(KerbSpot, _initialRotation);
+            }
+
             if (!_isDrivingRoute || _hasArrived || routePoints == null || _currentWaypointIndex >= routePoints.Count)
             {
                 return;
