@@ -177,11 +177,11 @@ namespace OurWorld.World
             };
             if (enableEmissionKeyword)
             {
-                v.EnableKeyword("_EMISSION");
+                v.EnableKeyword("_EMISSION"); v.EnableKeyword("_EMISSION_ON");
             }
             else
             {
-                v.DisableKeyword("_EMISSION");
+                v.DisableKeyword("_EMISSION"); v.DisableKeyword("_EMISSION_ON");
             }
             if (v.HasProperty(EmissionColorId))
             {
@@ -344,9 +344,12 @@ namespace OurWorld.World
         private static short ReadPearlQ(Material source) =>
             source.HasProperty(PearlId) ? Quant01(source.GetFloat(PearlId), SmoothMetalSteps) : (short)0;
 
+        /// <summary>URP Lit calls its glow keyword _EMISSION, GRIDROAM/MobilePBR calls it _EMISSION_ON.</summary>
+        public static bool Glows(Material m) => m.IsKeywordEnabled("_EMISSION") || m.IsKeywordEnabled("_EMISSION_ON");
+
         private static void ReadSourceEmission(Material source, out short r, out short g, out short b, out bool keywordEnabled)
         {
-            keywordEnabled = source.IsKeywordEnabled("_EMISSION");
+            keywordEnabled = Glows(source);
             if (source.HasProperty(EmissionColorId))
             {
                 Color em = source.GetColor(EmissionColorId);

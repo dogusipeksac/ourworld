@@ -98,17 +98,16 @@ Shader "GRIDROAM/MobilePBR"
 
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _MASKMAP
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _CLEARCOAT_ON
             #pragma shader_feature_local _WEATHERING_ON
             #pragma shader_feature_local _ALPHATEST_ON
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ LIGHTMAP_ON
-            #pragma multi_compile _ DIRLIGHTMAP_COMBINED
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -400,7 +399,7 @@ Shader "GRIDROAM/MobilePBR"
             HLSLPROGRAM
             #pragma vertex MetaVert
             #pragma fragment MetaFrag
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _MASKMAP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
 
@@ -455,12 +454,11 @@ Shader "GRIDROAM/MobilePBR"
 
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _MASKMAP
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _ALPHATEST_ON
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
-            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -574,6 +572,7 @@ Shader "GRIDROAM/MobilePBR"
             ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
 
             HLSLPROGRAM
+            #pragma target 3.0
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #pragma shader_feature_local _ALPHATEST_ON
@@ -620,6 +619,7 @@ Shader "GRIDROAM/MobilePBR"
             ZWrite On ColorMask R Cull [_Cull]
 
             HLSLPROGRAM
+            #pragma target 3.0
             #pragma vertex DepthVert
             #pragma fragment DepthFrag
             #pragma shader_feature_local _ALPHATEST_ON
@@ -669,10 +669,9 @@ Shader "GRIDROAM/MobilePBR"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
-            #pragma multi_compile _ LIGHTMAP_ON
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -752,6 +751,7 @@ Shader "GRIDROAM/MobilePBR"
             ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
 
             HLSLPROGRAM
+            #pragma target 3.0
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #pragma shader_feature_local _ALPHATEST_ON
@@ -798,6 +798,7 @@ Shader "GRIDROAM/MobilePBR"
             ZWrite On ColorMask R Cull [_Cull]
 
             HLSLPROGRAM
+            #pragma target 3.0
             #pragma vertex DepthVert
             #pragma fragment DepthFrag
             #pragma shader_feature_local _ALPHATEST_ON

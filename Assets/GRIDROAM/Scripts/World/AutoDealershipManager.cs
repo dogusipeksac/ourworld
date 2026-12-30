@@ -589,7 +589,7 @@ namespace OurWorld.World
             Material m = MakeMat(sh, col, 0.7f, 0.1f);
             if (m.HasProperty("_EmissionColor"))
             {
-                m.EnableKeyword("_EMISSION");
+                m.EnableKeyword("_EMISSION"); m.EnableKeyword("_EMISSION_ON");
                 m.SetColor("_EmissionColor", col * intensity);
             }
             return m;

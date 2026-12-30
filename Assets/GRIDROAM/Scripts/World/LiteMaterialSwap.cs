@@ -139,7 +139,7 @@ namespace OurWorld.World
             m.SetFloat("_Cull", cull);
             m.SetFloat("_EmissionNightBoost", 1f);
             Set(m, "_ALPHATEST_ON", clip);
-            Set(m, "_EMISSION", glow);
+            Set(m, "_EMISSION_ON", glow); // the light shader has its own name for it
             Set(m, "_NORMALMAP", normal);
             m.DisableKeyword("_WEATHERING_ON");
             m.DisableKeyword("_CLEARCOAT_ON");

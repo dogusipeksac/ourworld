@@ -179,7 +179,7 @@ namespace OurWorld.World
                                 baseColor: dayBaseColor,
                                 enableEmissionKeyword: false);
                         }
-                        else if (orig.IsKeywordEnabled("_EMISSION") &&
+                        else if (RuntimeMaterialCache.Glows(orig) &&
                                  orig.HasProperty(EmissionColorId) &&
                                  orig.GetColor(EmissionColorId) != Color.black)
                         {

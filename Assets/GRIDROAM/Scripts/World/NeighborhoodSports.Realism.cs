@@ -397,7 +397,7 @@ namespace OurWorld.World
         {
             Material cabinetMat = MaterialFor(shader, "LED Scoreboard Cabinet", new Color(0.08f, 0.09f, 0.11f), 0.32f);
             Material bezelMat = MaterialFor(shader, "LED Scoreboard Bezel", accentColor, 0.45f);
-            bezelMat.EnableKeyword("_EMISSION");
+            bezelMat.EnableKeyword("_EMISSION"); bezelMat.EnableKeyword("_EMISSION_ON");
             bezelMat.SetColor("_EmissionColor", accentColor * 0.55f);
             Material postMat = MaterialFor(shader, "Scoreboard Post", new Color(0.24f, 0.27f, 0.30f), 0.45f);
 

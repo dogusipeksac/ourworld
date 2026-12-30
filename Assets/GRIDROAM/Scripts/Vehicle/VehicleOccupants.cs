@@ -73,12 +73,101 @@ namespace OurWorld.Vehicle
 
         private static readonly Dictionary<string, BakedPose> PoseCache = new Dictionary<string, BakedPose>(48);
         private static string _lastDriverKey;
+        private static readonly Dictionary<string, GameObject> PrefabCache = new Dictionary<string, GameObject>(12);
+        private static int _lastBakeFrame = -1;
+        private static int _bakesThisFrame;
+
+        private struct PendingBakeJob
+        {
+            public Transform Parent;
+            public VehicleRig Rig;
+            public string Name;
+            public string CharacterKey;
+            public string PoseBucketTag;
+            public Vector3 LocalPos;
+            public Quaternion LocalRot;
+            public float AvailableHeadroom;
+            public float? ExplicitScale;
+            public bool IsDriver;
+            public Vector3 WheelCenterInVehicle;
+            public float WheelRadius;
+            public float WheelTiltDeg;
+            public int LookSeed;
+            public Color? UniformColor;
+        }
+
+        private static readonly Queue<PendingBakeJob> DeferredBakeQueue = new Queue<PendingBakeJob>(24);
+        private static DeferredBakeRunner _bakeRunner;
+
+        private sealed class DeferredBakeRunner : MonoBehaviour
+        {
+            private void Update()
+            {
+                if (DeferredBakeQueue.Count == 0) return;
+
+                // At most 1 uncached Mixamo BakeMesh per frame so traffic bursts NEVER hitch mobile devices!
+                int budget = 1;
+                while (DeferredBakeQueue.Count > 0 && budget > 0)
+                {
+                    PendingBakeJob job = DeferredBakeQueue.Dequeue();
+                    if (job.Parent == null) continue;
+
+                    string ck = job.IsDriver ? $"{job.CharacterKey}|Drv|{job.PoseBucketTag}" : $"{job.CharacterKey}|Pax";
+                    bool wasCached = PoseCache.TryGetValue(ck, out BakedPose cp) && cp != null && cp.Parts != null && cp.Parts.Count > 0 && cp.Parts[0].Mesh != null;
+
+                    var added = job.Rig != null ? new List<Renderer>(6) : null;
+                    SpawnBakedMixamoPersonImmediate(
+                        job.Parent, job.Name, job.CharacterKey, job.PoseBucketTag,
+                        job.LocalPos, job.LocalRot, job.AvailableHeadroom, job.ExplicitScale,
+                        job.IsDriver, job.WheelCenterInVehicle, job.WheelRadius, job.WheelTiltDeg,
+                        job.LookSeed, job.UniformColor, added);
+
+                    if (job.Rig != null && added != null && added.Count > 0)
+                    {
+                        job.Rig.RegisterCabinRenderers(added);
+                    }
+
+                    if (!wasCached) budget--;
+                }
+            }
+
+            private void OnDestroy()
+            {
+                if (_bakeRunner == this) _bakeRunner = null;
+            }
+        }
+
+        private static void EnsureBakeRunner()
+        {
+            if (_bakeRunner != null || !Application.isPlaying) return;
+            GameObject go = new GameObject("OurWorld_VehicleOccupantsBakeRunner");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            _bakeRunner = go.AddComponent<DeferredBakeRunner>();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            foreach (BakedPose pose in PoseCache.Values)
+            {
+                if (pose?.Parts == null) continue;
+                for (int i = 0; i < pose.Parts.Count; i++)
+                {
+                    Mesh m = pose.Parts[i].Mesh;
+                    if (m != null)
+                    {
+                        if (Application.isPlaying) UnityEngine.Object.Destroy(m);
+                        else UnityEngine.Object.DestroyImmediate(m);
+                    }
+                }
+            }
             PoseCache.Clear();
             _lastDriverKey = null;
+            PrefabCache.Clear();
+            DeferredBakeQueue.Clear();
+            _bakeRunner = null;
+            _lastBakeFrame = -1;
+            _bakesThisFrame = 0;
         }
 
         private static string PickDriverKey(string[] pool, int seed)
@@ -422,6 +511,72 @@ namespace OurWorld.Vehicle
             Color? uniformColor,
             List<Renderer> outRenderers)
         {
+            // During PlayMode traffic bursts, cap synchronous uncached BakeMesh calls to 1/frame
+            // and stagger remaining uncached occupants smoothly across subsequent frames (0 stutter!).
+            if (Application.isPlaying && outRenderers != null)
+            {
+                string ck = isDriver ? $"{characterKey}|Drv|{poseBucketTag}" : $"{characterKey}|Pax";
+                bool alreadyCached = PoseCache.TryGetValue(ck, out BakedPose cp) && cp != null && cp.Parts != null && cp.Parts.Count > 0 && cp.Parts[0].Mesh != null;
+                if (!alreadyCached)
+                {
+                    int f = Time.frameCount;
+                    if (f != _lastBakeFrame)
+                    {
+                        _lastBakeFrame = f;
+                        _bakesThisFrame = 0;
+                    }
+                    if (_bakesThisFrame >= 1)
+                    {
+                        VehicleRig rig = parent != null ? parent.GetComponentInParent<VehicleRig>() : null;
+                        DeferredBakeQueue.Enqueue(new PendingBakeJob
+                        {
+                            Parent = parent,
+                            Rig = rig,
+                            Name = name,
+                            CharacterKey = characterKey,
+                            PoseBucketTag = poseBucketTag,
+                            LocalPos = localPos,
+                            LocalRot = localRot,
+                            AvailableHeadroom = availableHeadroom,
+                            ExplicitScale = explicitScale,
+                            IsDriver = isDriver,
+                            WheelCenterInVehicle = wheelCenterInVehicle,
+                            WheelRadius = wheelRadius,
+                            WheelTiltDeg = wheelTiltDeg,
+                            LookSeed = lookSeed,
+                            UniformColor = uniformColor
+                        });
+                        EnsureBakeRunner();
+                        return;
+                    }
+                    _bakesThisFrame++;
+                }
+            }
+
+            SpawnBakedMixamoPersonImmediate(
+                parent, name, characterKey, poseBucketTag, localPos, localRot,
+                availableHeadroom, explicitScale, isDriver, wheelCenterInVehicle,
+                wheelRadius, wheelTiltDeg, lookSeed, uniformColor, outRenderers);
+        }
+
+        private static void SpawnBakedMixamoPersonImmediate(
+            Transform parent,
+            string name,
+            string characterKey,
+            string poseBucketTag,
+            Vector3 localPos,
+            Quaternion localRot,
+            float availableHeadroom,
+            float? explicitScale,
+            bool isDriver,
+            Vector3 wheelCenterInVehicle,
+            float wheelRadius,
+            float wheelTiltDeg,
+            int lookSeed,
+            Color? uniformColor,
+            List<Renderer> outRenderers)
+        {
+            if (parent == null) return;
             float scale = ComputePersonScale(availableHeadroom, explicitScale);
             BakedPose pose = GetOrBakePose(
                 characterKey,
@@ -450,7 +605,7 @@ namespace OurWorld.Vehicle
                 MeshRenderer mr = partGo.AddComponent<MeshRenderer>();
                 mr.sharedMaterials = bp.Materials;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
-                mr.receiveShadows = true;
+                mr.receiveShadows = false; // Interior cabin occupants skip shadow-receive overhead on mobile
                 personRenderers[i] = mr;
                 if (outRenderers != null) outRenderers.Add(mr);
             }
@@ -485,10 +640,18 @@ namespace OurWorld.Vehicle
                 return cached;
             }
 
-            GameObject prefab = Resources.Load<GameObject>(MixamoNpcSkin.ResourceFolder + "NPC_" + key);
-            if (prefab == null)
+            if (!PrefabCache.TryGetValue(key, out GameObject prefab))
             {
-                prefab = Resources.Load<GameObject>(MixamoNpcSkin.ResourceFolder + "NPC_Baris");
+                prefab = Resources.Load<GameObject>(MixamoNpcSkin.ResourceFolder + "NPC_" + key);
+                if (prefab == null)
+                {
+                    if (!PrefabCache.TryGetValue("Baris", out prefab))
+                    {
+                        prefab = Resources.Load<GameObject>(MixamoNpcSkin.ResourceFolder + "NPC_Baris");
+                        PrefabCache["Baris"] = prefab;
+                    }
+                }
+                PrefabCache[key] = prefab;
             }
             if (prefab == null) return null;
 

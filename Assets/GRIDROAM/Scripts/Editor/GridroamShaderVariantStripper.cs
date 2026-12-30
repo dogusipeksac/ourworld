@@ -27,6 +27,8 @@ namespace OurWorld.Editor
             "_DBUFFER_MRT2",
             "_DBUFFER_MRT3",
             "DYNAMICLIGHTMAP_ON",
+            "LIGHTMAP_ON",
+            "DIRLIGHTMAP_COMBINED",
             "LIGHTMAP_SHADOW_MIXING",
             "SHADOWS_SHADOWMASK",
             "_SCREEN_SPACE_OCCLUSION",
@@ -38,13 +40,20 @@ namespace OurWorld.Editor
             "_LIGHT_COOKIES",
             "PROBE_VOLUMES_L1",
             "PROBE_VOLUMES_L2",
+            // Mobile_Renderer.asset uses Forward (RenderingMode=0) with per-pixel additional lights:
+            "_CLUSTER_LIGHT_LOOP",
+            "_ADDITIONAL_LIGHTS_VERTEX",
+            // Dual-lobe clearcoat is skipped on mobile GPUs (single-lobe metallic/gloss is ~2x faster):
+            "_CLEARCOAT",
+            "_CLEARCOAT_ON",
+            // 16-tap PCF high soft shadows hurt mobile fillrate; keep Low/Medium PCF:
+            "_SHADOWS_SOFT_HIGH",
             // Post effects no volume of the game turns on.
             "_DISTORTION",
             "_FILM_GRAIN",
         };
 
         private const string FogKeyword = "FOG_EXP2";
-        private const string SoftShadowsHigh = "_SHADOWS_SOFT_HIGH";
 
         public static int TotalVariantsSeen { get; private set; }
         public static int TotalVariantsStripped { get; private set; }
@@ -80,9 +89,7 @@ namespace OurWorld.Editor
                 {
                     if (keyword.name == FogKeyword) fog = true;
                     if (counts[keyword.name] == before) continue;
-                    // On Android, cap the soft shadow filter to Low/Medium instead of High 16-tap PCF.
-                    if (!UnusedMobileKeywords.Contains(keyword.name) &&
-                        !(target == BuildTarget.Android && keyword.name == SoftShadowsHigh)) continue;
+                    if (!UnusedMobileKeywords.Contains(keyword.name)) continue;
                     strip = true;
                     break;
                 }

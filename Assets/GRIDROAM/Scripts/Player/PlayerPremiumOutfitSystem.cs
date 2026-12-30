@@ -66,6 +66,16 @@ namespace OurWorld.Player
         private static readonly Dictionary<string, Material> GearMatCache = new Dictionary<string, Material>(24);
         private static readonly Dictionary<string, Material> ClothMatCache = new Dictionary<string, Material>(28);
         private static readonly Dictionary<string, GameObject> GearPrefabCache = new Dictionary<string, GameObject>(8);
+        private static Shader _cachedLitShader;
+
+        private static Shader GetOutfitLitShader()
+        {
+            if (_cachedLitShader != null) return _cachedLitShader;
+            _cachedLitShader = Shader.Find("Universal Render Pipeline/Lit")
+                               ?? Resources.Load<Shader>("Shaders/GridroamMobilePBR")
+                               ?? Shader.Find("Standard");
+            return _cachedLitShader;
+        }
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -79,9 +89,26 @@ namespace OurWorld.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCaches()
         {
+            foreach (Material m in GearMatCache.Values)
+            {
+                if (m != null)
+                {
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(m);
+                    else UnityEngine.Object.DestroyImmediate(m);
+                }
+            }
+            foreach (Material m in ClothMatCache.Values)
+            {
+                if (m != null)
+                {
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(m);
+                    else UnityEngine.Object.DestroyImmediate(m);
+                }
+            }
             GearMatCache.Clear();
             ClothMatCache.Clear();
             GearPrefabCache.Clear();
+            _cachedLitShader = null;
         }
 
         public static OutfitVisualDef Find(string productId)
@@ -324,7 +351,8 @@ namespace OurWorld.Player
             Texture2D albedo = Resources.Load<Texture2D>($"Outfits/Textures/Outfit_{def.Key}_{slot}");
             if (albedo == null) return null;
 
-            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader sh = GetOutfitLitShader();
+            if (sh == null) return null;
             Material m = new Material(sh) { name = "Mat_Outfit_" + cacheKey, enableInstancing = true };
             m.SetTexture(BaseMapId, albedo);
             m.SetColor(BaseColorId, Color.white);
@@ -370,7 +398,9 @@ namespace OurWorld.Player
                     dst[j] = GetOrCreateGearMaterial(rawName);
                 }
                 r.sharedMaterials = dst;
-                r.shadowCastingMode = ShadowCastingMode.On;
+                bool tinyAccessory = r.transform.name.IndexOf("Watch", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                     (r.transform.parent != null && r.transform.parent.name.IndexOf("Wrist", StringComparison.OrdinalIgnoreCase) >= 0);
+                r.shadowCastingMode = tinyAccessory ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 r.receiveShadows = true;
             }
         }
@@ -380,7 +410,8 @@ namespace OurWorld.Player
             string key = CleanMatKey(rawName);
             if (GearMatCache.TryGetValue(key, out Material cached) && cached != null) return cached;
 
-            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader sh = GetOutfitLitShader();
+            if (sh == null) return null;
             Material m = new Material(sh) { name = "OutfitGear_" + key, enableInstancing = true };
 
             // Exact PBR metallic, smoothness & HDR emission calibration per semantic luxury material

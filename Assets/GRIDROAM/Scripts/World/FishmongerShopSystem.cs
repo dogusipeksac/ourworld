@@ -791,7 +791,7 @@ namespace OurWorld.World
         private Material MakeEmissive(Shader sh, string name, Color col, float intensity)
         {
             Material m = MakeMat(sh, name, col, 0.5f, null, null, Vector2.one);
-            if (m.HasProperty("_EmissionColor")) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", col * intensity); }
+            if (m.HasProperty("_EmissionColor")) { m.EnableKeyword("_EMISSION"); m.EnableKeyword("_EMISSION_ON"); m.SetColor("_EmissionColor", col * intensity); }
             return m;
         }
 

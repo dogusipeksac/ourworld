@@ -62,7 +62,7 @@ namespace OurWorld.World
             Texture2D clayTex = BuildClayCourtTexture(new Color(0.62f, 0.31f, 0.21f), 2202);
             Material clay = MaterialForTextured(shader, "Terra Cotta Court Surface", clayTex, Color.white, 0.14f, new Vector2(5f, 10f));
             Material green = MaterialFor(shader, "Tennis Ball Felt", new Color(0.72f, 0.84f, 0.20f), 0.18f);
-            green.EnableKeyword("_EMISSION");
+            green.EnableKeyword("_EMISSION"); green.EnableKeyword("_EMISSION_ON");
             green.SetColor("_EmissionColor", new Color(0.16f, 0.20f, 0.04f));
             BuildBicycles(paintedSteel);
             BuildMotorcycles();

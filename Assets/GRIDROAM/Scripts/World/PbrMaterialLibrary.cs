@@ -176,7 +176,7 @@ namespace OurWorld.World
             Material mat = BuildMaterial($"PBR_Display_{c32.r:X2}{c32.g:X2}{c32.b:X2}", spec, glowColor * 0.35f, Vector2.one);
             if (mat.HasProperty(EmissionColorId))
             {
-                mat.EnableKeyword("_EMISSION");
+                mat.EnableKeyword("_EMISSION"); mat.EnableKeyword("_EMISSION_ON");
                 mat.SetColor(EmissionColorId, glowColor * emissionMultiplier);
             }
             VariantCache[key] = mat;
@@ -245,7 +245,7 @@ namespace OurWorld.World
 
             if (spec.Emissive && m.HasProperty(EmissionColorId))
             {
-                m.EnableKeyword("_EMISSION");
+                m.EnableKeyword("_EMISSION"); m.EnableKeyword("_EMISSION_ON");
                 m.SetColor(EmissionColorId, tint * 1.45f);
             }
 

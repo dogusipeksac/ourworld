@@ -27,16 +27,32 @@ namespace OurWorld.Diving
             public bool Benthic;
         }
 
+        private struct PendingSpawn
+        {
+            public SpeciesKind Kind;
+            public Vector3 Pos;
+            public Vector3 Vel;
+            public Vector3 Home;
+            public Vector3 Offset;
+            public float MinDepth, MaxDepth, BaseSpeed, Phase, OrbitSpeed, OrbitRadius, Scale, Yaw;
+            public int Group;
+            public bool Benthic;
+        }
+
         private readonly Transform _parent;
         private readonly Material _mat;
-        private readonly List<Agent> _agents = new List<Agent>();
+        private readonly List<Agent> _agents = new List<Agent>(76);
+        private readonly List<PendingSpawn> _pendingSpawns = new List<PendingSpawn>(76);
+        private readonly Dictionary<SpeciesKind, GameObject> _prefabCache = new Dictionary<SpeciesKind, GameObject>(16);
         private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
         private bool _built;
         private bool _active;
+        private int _spawnCursor;
         private GraphicsProfileManager _gpm;
         private static readonly int SwimId = Shader.PropertyToID("_Swim");
         private static readonly int VerticalId = Shader.PropertyToID("_Vertical");
         private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private const int MaxSpawnsPerFrame = 8;
 
         public BosphorusMarineLife(Transform root, Material creatureMat)
         {
@@ -49,12 +65,45 @@ namespace OurWorld.Diving
         private int ActiveBudget()
         {
             if (_gpm == null) _gpm = Object.FindAnyObjectByType<GraphicsProfileManager>();
+            bool isMobile = Application.platform == RuntimePlatform.Android ||
+                            Application.platform == RuntimePlatform.IPhonePlayer;
             if (_gpm != null)
             {
-                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Low) return 34;
-                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Medium) return 52;
+                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Low) return isMobile ? 22 : 34;
+                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Medium) return isMobile ? 36 : 52;
+                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.High) return isMobile ? 52 : 74;
             }
-            return 74;
+            return isMobile ? 64 : 74;
+        }
+
+        private static string PrefabPathFor(SpeciesKind kind)
+        {
+            switch (kind)
+            {
+                case SpeciesKind.Istavrit: return "Diving/BosphorusKit/Sea_Fish_Istavrit";
+                case SpeciesKind.Lufer: return "Diving/BosphorusKit/Sea_Fish_Lufer";
+                case SpeciesKind.Palamut: return "Diving/BosphorusKit/Sea_Fish_Palamut";
+                case SpeciesKind.Kalkan: return "Diving/BosphorusKit/Sea_Fish_Kalkan";
+                case SpeciesKind.Crab: return "Diving/BosphorusKit/Sea_Crab_Marmara";
+                case SpeciesKind.SeaBream: return "MarineLife/SeaBream";
+                case SpeciesKind.Dentex: return "MarineLife/Dentex";
+                case SpeciesKind.GiantGrouper: return "MarineLife/GiantGrouper";
+                case SpeciesKind.Amberjack: return "MarineLife/Amberjack";
+                case SpeciesKind.GiantTuna: return "MarineLife/GiantTuna";
+                case SpeciesKind.Sailfish: return "MarineLife/Sailfish";
+                case SpeciesKind.EagleRay: return "MarineLife/EagleRay";
+                case SpeciesKind.Hammerhead: return "MarineLife/Hammerhead";
+                default: return null;
+            }
+        }
+
+        private GameObject GetSpeciesPrefab(SpeciesKind kind)
+        {
+            if (_prefabCache.TryGetValue(kind, out GameObject cached)) return cached;
+            string path = PrefabPathFor(kind);
+            GameObject loaded = !string.IsNullOrEmpty(path) ? Resources.Load<GameObject>(path) : null;
+            _prefabCache[kind] = loaded;
+            return loaded;
         }
 
         private void EnsureBuilt()
@@ -62,43 +111,14 @@ namespace OurWorld.Diving
             if (_built) return;
             _built = true;
 
-            var prefabs = new Dictionary<SpeciesKind, GameObject>
-            {
-                { SpeciesKind.Istavrit, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Istavrit") },
-                { SpeciesKind.Lufer, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Lufer") },
-                { SpeciesKind.Palamut, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Palamut") },
-                { SpeciesKind.Kalkan, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Kalkan") },
-                { SpeciesKind.Crab, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Crab_Marmara") },
-                { SpeciesKind.SeaBream, Resources.Load<GameObject>("MarineLife/SeaBream") },
-                { SpeciesKind.Dentex, Resources.Load<GameObject>("MarineLife/Dentex") },
-                { SpeciesKind.GiantGrouper, Resources.Load<GameObject>("MarineLife/GiantGrouper") },
-                { SpeciesKind.Amberjack, Resources.Load<GameObject>("MarineLife/Amberjack") },
-                { SpeciesKind.GiantTuna, Resources.Load<GameObject>("MarineLife/GiantTuna") },
-                { SpeciesKind.Sailfish, Resources.Load<GameObject>("MarineLife/Sailfish") },
-                { SpeciesKind.EagleRay, Resources.Load<GameObject>("MarineLife/EagleRay") },
-                { SpeciesKind.Hammerhead, Resources.Load<GameObject>("MarineLife/Hammerhead") }
-            };
-
             var rng = new System.Random(2026);
             float R(float a, float b) => a + (b - a) * (float)rng.NextDouble();
 
             void AddSchool(SpeciesKind kind, Vector2 homeXz, int count, int group, float minD, float maxD, float speed, float scaleMin, float scaleMax, float orbitR, bool benthic)
             {
-                if (!prefabs.TryGetValue(kind, out GameObject prefab) || prefab == null) return;
                 for (int i = 0; i < count; i++)
                 {
-                    GameObject go = Object.Instantiate(prefab, _parent, false);
-                    go.name = benthic ? $"BosphBenthic_{kind}_{_agents.Count}" : $"BosphFish_{kind}_{_agents.Count}";
-                    var mrs = go.GetComponentsInChildren<MeshRenderer>(true);
-                    for (int m = 0; m < mrs.Length; m++)
-                    {
-                        mrs[m].sharedMaterial = _mat;
-                        mrs[m].shadowCastingMode = ShadowCastingMode.Off;
-                        mrs[m].receiveShadows = false;
-                    }
                     float s = R(scaleMin, scaleMax);
-                    go.transform.localScale = Vector3.one * s;
-
                     float ang = R(0f, 6.283f);
                     float dist = R(1.2f, orbitR);
                     float x = Mathf.Clamp(homeXz.x + Mathf.Cos(ang) * dist, BosphorusBathymetry.XMin + 3f, BosphorusBathymetry.XMax - 3f);
@@ -106,12 +126,9 @@ namespace OurWorld.Diving
                     float floor = BosphorusBathymetry.FloorAt(x, z);
                     float y = benthic ? floor + (kind == SpeciesKind.Crab ? 0.04f : 0.14f) : Mathf.Clamp(BosphorusBathymetry.SurfaceY - R(minD, maxD), floor + 0.65f, BosphorusBathymetry.SurfaceY - 0.85f);
 
-                    var ag = new Agent
+                    _pendingSpawns.Add(new PendingSpawn
                     {
                         Kind = kind,
-                        Go = go,
-                        Tr = go.transform,
-                        Renderers = mrs,
                         Pos = new Vector3(x, y, z),
                         Vel = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * speed,
                         Home = new Vector3(homeXz.x, y, homeXz.y),
@@ -122,11 +139,11 @@ namespace OurWorld.Diving
                         Phase = R(0f, 6.283f),
                         OrbitSpeed = R(0.24f, 0.45f) * (i % 2 == 0 ? 1f : -1f),
                         OrbitRadius = orbitR,
+                        Scale = s,
+                        Yaw = R(0f, 360f),
                         Group = group,
                         Benthic = benthic
-                    };
-                    ag.Tr.SetPositionAndRotation(ag.Pos, Quaternion.Euler(0f, R(0f, 360f), 0f));
-                    _agents.Add(ag);
+                    });
                 }
             }
 
@@ -161,7 +178,55 @@ namespace OurWorld.Diving
             AddSchool(SpeciesKind.Kalkan, taka + new Vector2(-2f, 2f), 2, 7, 8.5f, 11.5f, 0.65f, 1.05f, 1.35f, 6.0f, true);
             AddSchool(SpeciesKind.Kalkan, deep, 3, 8, 16.0f, 22.8f, 0.72f, 1.15f, 1.55f, 9.0f, true);
 
+            // Stagger actual GameObject instantiation across frames inside Tick() so dive entry has ZERO frame hitch!
             SetActive(false);
+        }
+
+        private void PumpStaggeredSpawns(int budget)
+        {
+            int targetCount = Mathf.Min(budget, _pendingSpawns.Count);
+            if (_spawnCursor >= targetCount) return;
+
+            int spawned = 0;
+            while (_spawnCursor < targetCount && spawned < MaxSpawnsPerFrame)
+            {
+                PendingSpawn sp = _pendingSpawns[_spawnCursor++];
+                GameObject prefab = GetSpeciesPrefab(sp.Kind);
+                if (prefab == null) continue;
+
+                GameObject go = Object.Instantiate(prefab, _parent, false);
+                go.name = sp.Benthic ? $"BosphBenthic_{sp.Kind}_{_agents.Count}" : $"BosphFish_{sp.Kind}_{_agents.Count}";
+                var mrs = go.GetComponentsInChildren<MeshRenderer>(true);
+                for (int m = 0; m < mrs.Length; m++)
+                {
+                    mrs[m].sharedMaterial = _mat;
+                    mrs[m].shadowCastingMode = ShadowCastingMode.Off;
+                    mrs[m].receiveShadows = false;
+                }
+                go.transform.localScale = Vector3.one * sp.Scale;
+                go.transform.SetPositionAndRotation(sp.Pos, Quaternion.Euler(0f, sp.Yaw, 0f));
+
+                _agents.Add(new Agent
+                {
+                    Kind = sp.Kind,
+                    Go = go,
+                    Tr = go.transform,
+                    Renderers = mrs,
+                    Pos = sp.Pos,
+                    Vel = sp.Vel,
+                    Home = sp.Home,
+                    Offset = sp.Offset,
+                    MinDepth = sp.MinDepth,
+                    MaxDepth = sp.MaxDepth,
+                    BaseSpeed = sp.BaseSpeed,
+                    Phase = sp.Phase,
+                    OrbitSpeed = sp.OrbitSpeed,
+                    OrbitRadius = sp.OrbitRadius,
+                    Group = sp.Group,
+                    Benthic = sp.Benthic
+                });
+                spawned++;
+            }
         }
 
         public void SetActive(bool on)
@@ -177,6 +242,12 @@ namespace OurWorld.Diving
             if (!_built || !_active || dive == null || dt <= 0f) return;
 
             int budget = ActiveBudget();
+            PumpStaggeredSpawns(budget);
+
+            bool isMobile = Application.platform == RuntimePlatform.Android ||
+                            Application.platform == RuntimePlatform.IPhonePlayer;
+            float cullDistSq = isMobile ? 52f * 52f : 62f * 62f;
+
             Vector3 diver = dive.Centre;
             float scareBase = 3.6f + dive.Velocity.magnitude * 0.65f;
             float t = Time.time;
@@ -191,10 +262,10 @@ namespace OurWorld.Diving
                     continue;
                 }
 
-                // Distance cull beyond 62m from diver for mobile frame budget
+                // Distance cull beyond underwater visibility horizon for mobile frame budget
                 Vector3 toAgent = a.Pos - diver;
                 float sqrDist = toAgent.sqrMagnitude;
-                bool visible = sqrDist < 62f * 62f;
+                bool visible = sqrDist < cullDistSq;
                 if (a.Go.activeSelf != visible) a.Go.SetActive(visible);
                 if (!visible) continue;
 

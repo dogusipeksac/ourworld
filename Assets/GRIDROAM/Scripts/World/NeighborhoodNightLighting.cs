@@ -274,7 +274,7 @@ namespace OurWorld.World
 
             _bulbWarmMat = new Material(litShader) { name = "MAT_RuntimeStreetBulb_Warm" };
             SetColorProp(_bulbWarmMat, new Color(1.0f, 0.92f, 0.68f, 1f));
-            _bulbWarmMat.EnableKeyword("_EMISSION");
+            _bulbWarmMat.EnableKeyword("_EMISSION"); _bulbWarmMat.EnableKeyword("_EMISSION_ON");
             if (_bulbWarmMat.HasProperty(EmissionColorId))
             {
                 _bulbWarmMat.SetColor(EmissionColorId, new Color(1.0f, 0.84f, 0.48f, 1f) * 3.4f);
@@ -282,7 +282,7 @@ namespace OurWorld.World
 
             _bulbCoolMat = new Material(litShader) { name = "MAT_RuntimeStreetBulb_Cool" };
             SetColorProp(_bulbCoolMat, new Color(0.94f, 0.98f, 1.0f, 1f));
-            _bulbCoolMat.EnableKeyword("_EMISSION");
+            _bulbCoolMat.EnableKeyword("_EMISSION"); _bulbCoolMat.EnableKeyword("_EMISSION_ON");
             if (_bulbCoolMat.HasProperty(EmissionColorId))
             {
                 _bulbCoolMat.SetColor(EmissionColorId, new Color(0.88f, 0.95f, 1.0f, 1f) * 3.6f);
@@ -693,12 +693,12 @@ namespace OurWorld.World
                     if (!matCache.TryGetValue(orig, out var pair))
                     {
                         Material warmA = new Material(orig) { name = orig.name + "_NightWarmAmber" };
-                        warmA.EnableKeyword("_EMISSION");
+                        warmA.EnableKeyword("_EMISSION"); warmA.EnableKeyword("_EMISSION_ON");
                         warmA.SetColor(BaseColorId, new Color(1.0f, 0.86f, 0.54f, 1f));
                         warmA.SetColor(EmissionColorId, new Color(1.0f, 0.78f, 0.40f, 1f) * 2.25f);
 
                         Material warmB = new Material(orig) { name = orig.name + "_NightWarmCream" };
-                        warmB.EnableKeyword("_EMISSION");
+                        warmB.EnableKeyword("_EMISSION"); warmB.EnableKeyword("_EMISSION_ON");
                         warmB.SetColor(BaseColorId, new Color(0.96f, 0.92f, 0.76f, 1f));
                         warmB.SetColor(EmissionColorId, new Color(1.0f, 0.90f, 0.66f, 1f) * 1.90f);
 
