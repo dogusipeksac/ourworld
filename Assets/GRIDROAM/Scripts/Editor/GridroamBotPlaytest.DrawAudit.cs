@@ -44,6 +44,7 @@ namespace OurWorld.EditorTools
             Walk("04_mall", -100f, -70f, 330f, 58f),
             Walk("05_lake", -160f, 0f, 270f, 58f),
             new ArtView("06_bridge", V(-565f, 0.2f, -45f), V(-562f, 21.5f, -64f), V(-665f, 13.5f, 2f), 54f),
+            new ArtView("07_castle", V(222.0f, 10.8f, -142.0f), V(222.0f, 10.8f, -142.0f), V(264.0f, 5.8f, -118.0f), 58f),
         };
 
         private static readonly MethodInfo MiSrpCompatCode = typeof(ShaderUtil).GetMethod(
