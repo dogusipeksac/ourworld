@@ -342,7 +342,7 @@ namespace OurWorld.UI
                 _navSettingsLabel.text = isEn ? "SETTINGS" : "AYARLAR";
             }
 
-            if (_navSimulationsLabel != null) _navSimulationsLabel.text = isEn ? "JOBS & CAREER" : "İŞLER & KARİYER";
+            if (_navSimulationsLabel != null) _navSimulationsLabel.text = isEn ? "SIMULATIONS" : "SİMÜLASYONLAR";
             if (_navWhatsNewLabel != null)
             {
                 _navWhatsNewLabel.text = isEn ? "Store" : "Mağaza";

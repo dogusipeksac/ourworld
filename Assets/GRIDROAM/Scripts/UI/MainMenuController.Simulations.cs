@@ -207,6 +207,7 @@ namespace OurWorld.UI
         private static string SimStatusText(SimulationTeleportOption opt, bool en) => opt.Updated
             ? (en ? "● UPDATED" : "● GÜNCELLENDİ")
             : (en ? "● UPDATING SOON" : "● GÜNCELLENECEK");
+        private readonly List<Text> _simCardGo = new List<Text>(10);
         private readonly List<Text> _simCardTitles = new List<Text>(6);
         private readonly List<Text> _simCardTags = new List<Text>(6);
 
@@ -216,11 +217,11 @@ namespace OurWorld.UI
             _simulationsPanel.transform.SetParent(parent, false);
             StretchFull((RectTransform)_simulationsPanel.transform, 0f, 0f);
 
-            _simHeaderText = CreateText("Header", _simulationsPanel.transform, "İŞLER & KARİYER REHBERİ", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            _simHeaderText = CreateText("Header", _simulationsPanel.transform, "SİMÜLASYONLARA IŞINLAN", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             OurWorldUiKit.UseDisplayFont(_simHeaderText);
             PlaceTopLeft(_simHeaderText.rectTransform, 30f, -24f, 560f, 36f);
 
-            _simHintText = CreateText("Hint", _simulationsPanel.transform, "Hedefini GPS'e işaretle ve aracınla ulaş", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            _simHintText = CreateText("Hint", _simulationsPanel.transform, "Işınlan'a dokun, anında oradasın · ücretsiz", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
             RectTransform shRt = _simHintText.rectTransform;
             shRt.anchorMin = new Vector2(0f, 1f);
             shRt.anchorMax = new Vector2(1f, 1f);
@@ -342,6 +343,21 @@ namespace OurWorld.UI
                 statusGo.transform.SetAsLastSibling();
                 ((RectTransform)statusGo.transform).anchoredPosition = new Vector2(-12f, 70f);
 
+                // One tap: no need to pick the card first and find the button under the list
+                GameObject jump = CreateRoundedPanel("Btn_SimGo", card.transform, _pillSprite,
+                    new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                    new Vector2(-12f, 68f), new Vector2(124f, 44f), AccentGold, addBorder: false);
+                Image jumpBg = jump.GetComponent<Image>();
+                jumpBg.raycastTarget = true;
+                Button jumpBtn = jump.AddComponent<Button>();
+                jumpBtn.targetGraphic = jumpBg;
+                jumpBtn.onClick.AddListener(() => { _selectedSimIndex = idx; EnterWorldAtSimulation(idx); });
+                Text jumpLbl = CreateText("Label", jump.transform, "Işınlan", 18, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
+                StretchFull(jumpLbl.rectTransform, 8f, 0f);
+                FitSingleLineText(jumpLbl, 12);
+                jump.transform.SetAsLastSibling();
+                _simCardGo.Add(jumpLbl);
+
                 _simCardBgs.Add(bg);
                 _simCardBorders.Add(border);
                 _simCardBadges.Add(badgeLbl);
@@ -396,10 +412,10 @@ namespace OurWorld.UI
         private void RefreshSimulationCards()
         {
             bool en = IsEnglish();
-            if (_simHeaderText != null) _simHeaderText.text = en ? "CAREER & HUSTLE DIRECTORY" : "İŞLER & KARİYER REHBERİ";
+            if (_simHeaderText != null) _simHeaderText.text = en ? "TELEPORT TO SIMULATIONS" : "SİMÜLASYONLARA IŞINLAN";
             if (_simHintText != null) _simHintText.text = en
-                ? "Pick any job or activity and teleport there instantly for free"
-                : "İstediğin işi veya etkinliği seç, ücretsiz olarak anında ışınlan";
+                ? "Tap Teleport and you are there at once · free"
+                : "Işınlan'a dokun, anında oradasın · ücretsiz";
 
             Vector3 playerPos = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.ActiveWorldPosition
@@ -416,6 +432,7 @@ namespace OurWorld.UI
                 _simCardBorders[i].color = sel ? AccentGold : BorderSubtle;
                 _simCardBadges[i].text = en ? opt.BadgeEn : opt.BadgeTr;
                 if (i < _simCardStatus.Count) _simCardStatus[i].text = SimStatusText(opt, en);
+                _simCardGo[i].text = en ? "Teleport" : "Işınlan";
                 _simCardTitles[i].text = en ? opt.NameEn : opt.NameTr;
                 _simCardTags[i].text = $"{(en ? opt.TagEn : opt.TagTr)}  ·  {distLabel}";
             }
@@ -427,6 +444,16 @@ namespace OurWorld.UI
                     ? $"▶   FREE TELEPORT   ·   {(selOpt.NameEn).ToUpperInvariant()}"
                     : $"▶   ÜCRETSİZ IŞINLAN   ·   {selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))}";
             }
+        }
+
+        /// <summary>The player's own car waits at the simulation that is about it, unless the player came in it.</summary>
+        private static void BringOwnCar(SimulationTeleportOption opt)
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (opt.CarPos == Vector3.zero || mode == null || mode.IsDriving || mode.PlayerSedan == null) return;
+            var bay = OurWorld.Automotive.OwnCarBay.Instance;
+            if (bay != null && bay.CarInBay(out _)) return;
+            mode.PlayerSedan.TeleportAndReset(opt.CarPos, Quaternion.identity);
         }
 
         public void EnterWorldAtSimulation(int simIndex)

@@ -281,6 +281,7 @@ namespace OurWorld.UI
                     string simName = isEn ? s.NameEn : s.NameTr;
                     if (PhonePanelController.TeleportFreeFromMenu(s.SpawnPos, s.SpawnYaw))
                     {
+                        BringOwnCar(s);
                         arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + simName;
                         AnalyticsService.LogEvent("menu_fast_travel", ("kind", "simulation"), ("destination", simName));
                     }

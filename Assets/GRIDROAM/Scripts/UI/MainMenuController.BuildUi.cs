@@ -445,7 +445,7 @@ namespace OurWorld.UI
             (_navSimulationsBtn, _navSimulationsBg, _navSimulationsRim, _navSimulationsLabel, _navSimulationsSubLabel, _navSimulationsLayout) =
                 CreateMenuNavCard(
                     "Btn_Simulations", colGo.transform, OurWorldUiKit.IconSteeringWheel, AccentGold,
-                    "İşler & Kariyer", "",
+                    "Simülasyonlar", "",
                     () => OpenDrawer(MenuDrawer.Simulations));
 
             (_navSettingsBtn, _navSettingsBg, _navSettingsRim, _navSettingsLabel, _navSettingsSubLabel, _navSettingsLayout) =

@@ -35,7 +35,8 @@ namespace OurWorld.EditorTools
                 card.onClick.Invoke(); yield return 1.2f;
                 if (i == 0 || i == 2) FishShot("Sim_menu" + i);
                 FishShot("Sim_preview" + i, Camera.main.transform.position, Camera.main.transform.position + Camera.main.transform.forward);
-                Expect(FishPress("Btn_SimTeleport"), title + ": go button");
+                if (i % 2 == 0) Expect(FishPress("Btn_SimTeleport"), title + ": go button");
+                else card.transform.Find("Btn_SimGo").GetComponent<Button>().onClick.Invoke();
                 yield return FishUntil(() => !MainMenuController.IsMenuActive && !menu.IsTransitioning, 10f);
                 yield return 1.5f;
                 Vector3 at = Mode.FootController.transform.position;
