@@ -113,7 +113,8 @@ check!("Update AppStoreVersion (#{VERSION_STR}, copyright)", code, resp)
 
 # 2. Update AppInfo categories & localizations (tr + en-US)
 _, infos = api_req("GET", "https://api.appstoreconnect.apple.com/v1/apps/#{APP_ID}/appInfos?limit=5")
-app_info = (infos["data"] || []).first
+# The live version and the one being prepared each have their own record; only the latter can be edited.
+app_info = (infos["data"] || []).find { |i| i.dig("attributes", "state") == "PREPARE_FOR_SUBMISSION" } || (infos["data"] || []).first
 if app_info
   info_id = app_info["id"]
   code, resp = api_req("PATCH", "https://api.appstoreconnect.apple.com/v1/appInfos/#{info_id}", {
