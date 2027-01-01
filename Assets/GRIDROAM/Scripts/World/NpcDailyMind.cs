@@ -12,7 +12,7 @@ namespace OurWorld.World
     /// </summary>
     public sealed class NpcDailyMind
     {
-        public enum Doing { Nothing, GoingToChat, Listening, Chatting, Phone, Photo, GoingToWindow, Window, GoingToBench, TurningToSit, SittingDown, Seated, StandingUp }
+        public enum Doing { Nothing, GoingToChat, Listening, Chatting, Phone, Photo, WatchingEvent, GoingToWindow, Window, GoingToBench, TurningToSit, SittingDown, Seated, StandingUp }
 
         private static readonly List<NpcDailyMind> Minds = new List<NpcDailyMind>(128);
         private static readonly List<Vector3> Shops = new List<Vector3>(96);
@@ -33,6 +33,8 @@ namespace OurWorld.World
         private NpcDailyMind _with;
         private bool _leads, _phoneSeated, _dirty;
         private int _turn;
+        private int _seenEvent = -1;
+        private float _nextEventCheck;
         private string _answer;
         private Vector3 _goal, _look, _seatFrom, _standAt, _closeMark;
         private float _closeMarkAt;
@@ -74,6 +76,11 @@ namespace OurWorld.World
             {
                 if (now > _nextGreet) Greet(now);
                 if (_short || raining || playerSq > 50f * 50f) return false;
+                if (now >= _nextEventCheck)
+                {
+                    _nextEventCheck = now + 1.2f;
+                    if (NoticeGathering()) return true;
+                }
                 if ((_nextIdea -= dt) > 0f) return false;
                 _nextIdea = Random.Range(7f, 17f);
                 if (!HaveIdea(now)) return false;
@@ -94,6 +101,16 @@ namespace OurWorld.World
                     if (_clock > _length) { Cancel(); break; }
                     Stand(dt, _look);
                     HoldPhone(_doing == Doing.Photo ? 1.46f : 1.18f, _doing == Doing.Photo ? .42f : .34f);
+                    break;
+                case Doing.WatchingEvent:
+                    var gathering = DynamicStreetEventManager.Instance;
+                    if (gathering == null || !gathering.Gathering || gathering.EventNumber != _seenEvent || _clock >= _length)
+                    {
+                        Cancel();
+                        break;
+                    }
+                    Stand(dt, _look);
+                    _hum.SetLookAtPoint(true, _look + Vector3.up * 1.3f);
                     break;
                 case Doing.GoingToWindow:
                     if (_clock > 12f) Cancel();
@@ -158,6 +175,25 @@ namespace OurWorld.World
 
         // --- What to do next ---------------------------------------------------------------------
 
+        private bool NoticeGathering()
+        {
+            var events = DynamicStreetEventManager.Instance;
+            if (events == null || !events.Gathering || events.EventNumber == _seenEvent) return false;
+            Vector3 pos = _self.position;
+            Vector3 offset = events.ActiveEventTargetPos - pos;
+            bool music = events.ActiveKind == StreetEventKind.StreetMusician;
+            if (offset.sqrMagnitude > (music ? 144f : 64f) || offset.sqrMagnitude < 4f ||
+                Mathf.Abs(offset.y) > 2f || (!music && Vector3.Dot(_self.forward, offset) <= 0f)) return false;
+            if (NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _, .5f) ||
+                NpcSmartNavigation.IsInsideSportsCourt(pos, .45f) ||
+                !NpcPathPlanner.LineFree(_self, pos, events.ActiveEventTargetPos, out _)) return false;
+            _seenEvent = events.EventNumber;
+            if (Random.value > Mathf.Clamp01(.25f + _social * .45f)) return false;
+            _look = events.ActiveEventTargetPos;
+            Begin(Doing.WatchingEvent, music ? Random.Range(5f, 11f) : Random.Range(2f, 5f));
+            return true;
+        }
+
         private bool HaveIdea(float now)
         {
             Vector3 pos = _self.position;
@@ -176,23 +212,41 @@ namespace OurWorld.World
             return false;
         }
 
+        private bool WaitingForBag => DynamicStreetEventManager.Instance != null &&
+            DynamicStreetEventManager.Instance.WaitingForBag(_self);
+
         private bool FindCompany(float now, Vector3 pos)
         {
+            NpcDailyMind best = null;
+            float bestSq = 81f;
             foreach (NpcDailyMind m in Minds)
             {
                 if (m == this || m._short || m._doing != Doing.Nothing || now < m._chatAgain || m._self == null || !m._self.gameObject.activeInHierarchy || !m._hum.isActiveAndEnabled) continue;
+                if (m.WaitingForBag) continue;
                 Vector3 to = m._self.position - pos;
-                if (Mathf.Abs(to.y) > .6f || to.sqrMagnitude > 81f || to.sqrMagnitude < .3f) continue;
+                if (Mathf.Abs(to.y) > .6f || to.sqrMagnitude > bestSq || to.sqrMagnitude < .3f) continue;
                 if (NpcSmartNavigation.IsOnVehicleRoadway(m._self.position, out _, out _, .4f) ||
                     NpcSmartNavigation.IsInsideSportsCourt(m._self.position, .45f) ||
                     !NpcPathPlanner.LineFree(_self, pos, m._self.position, out _)) continue;
-                _with = m; m._with = this; _leads = true; m._leads = false;
-                float seconds = Random.Range(11f, 24f);
-                Begin(Doing.GoingToChat, seconds); m.Begin(Doing.Listening, seconds);
-                _hum.PlayWave();
-                return true;
+                // Do not invite someone across a traffic lane just because there is no wall.
+                bool crossesRoad = false;
+                float distance = to.magnitude;
+                for (float d = 1f; d < distance; d += 1f)
+                {
+                    if (!NpcSmartNavigation.IsOnVehicleRoadway(pos + to * (d / distance), out _, out _)) continue;
+                    crossesRoad = true;
+                    break;
+                }
+                if (crossesRoad) continue;
+                best = m;
+                bestSq = to.sqrMagnitude;
             }
-            return false;
+            if (best == null) return false;
+            _with = best; best._with = this; _leads = true; best._leads = false;
+            float seconds = Random.Range(11f, 24f);
+            Begin(Doing.GoingToChat, seconds); best.Begin(Doing.Listening, seconds);
+            _hum.PlayWave();
+            return true;
         }
 
         private bool FindBench(float now, Vector3 pos)
@@ -273,9 +327,11 @@ namespace OurWorld.World
             Vector3 pos = _self.position;
             foreach (NpcDailyMind m in Minds)
             {
-                if (m == this || m._self == null || m._greetClock > 0f || !m._self.gameObject.activeInHierarchy) continue;
+                if (m == this || m._self == null || m._doing != Doing.Nothing || m._greetClock > 0f || m._nextGreet > now + .4f || !m._self.gameObject.activeInHierarchy) continue;
+                if (m.WaitingForBag) continue;
                 Vector3 to = m._self.position - pos;
                 if (to.sqrMagnitude > 3.2f * 3.2f || Mathf.Abs(to.y) > 1f || Vector3.Dot(to.normalized, _self.forward) < .55f || Vector3.Dot(m._self.forward, _self.forward) > .2f) continue;
+                if (!NpcPathPlanner.LineFree(_self, pos, m._self.position, out _)) continue;
                 _greetClock = m._greetClock = 1.7f;
                 _nextGreet = now + 22f; m._nextGreet = now + 22f;
                 _hum.SetLookAtPoint(true, m._self.position + Vector3.up * 1.5f);

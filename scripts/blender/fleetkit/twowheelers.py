@@ -15,6 +15,19 @@ BIKE_STYLES = ("City", "Mountain", "BMX", "Road", "Electric")
 ALL_CYCLES = BIKE_STYLES + MOTO_STYLES
 
 
+class CycleBuilder(PartBuilder):
+    """Reserve the dense tube sections for large exhausts and tank rails."""
+    def __init__(self, lod, pivot):
+        super().__init__(lod, pivot)
+        self.compact_bevels = True
+
+    def tube(self, points, radius, mat, segs=None, **options):
+        if segs is None:
+            segs = (10 if radius>.02 else 9) if self.hi else (6 if self.mid else 4)
+        options.setdefault("samples_per_seg", 4)
+        return super().tube(points, radius, mat, segs=segs, **options)
+
+
 class CycleSpec:
     """Exact match to CycleFit(style, bars) in CoachMesh.Cycles.cs."""
 
@@ -81,7 +94,7 @@ def _fender_arc(pb, center, r_inner, half_w, deg_start, deg_end, mat, steps=12, 
 
 def build_cycle_fork(style, lod, bars=0, full_fender=False):
     c = CycleSpec(style, bars)
-    pb = PartBuilder(lod, pivot=c.front)
+    pb = CycleBuilder(lod, pivot=c.front)
     pb.add_ao_proxy_cylinder_x(c.front, c.radius, c.width)
 
     if c.motor:
@@ -165,6 +178,14 @@ def _build_moto_fork(pb, c):
             pb.tube([lev_base + Vector((0, 0, 0.015)), g + Vector((-s * 0.01, -0.012, 0.048)), g_out + Vector((0, -0.018, 0.036))],
                     0.0055, M.Alloy, smooth_path=True)
 
+            if pb.hi:
+                pb.tube([lev_base,g+Vector((-s*.16,-.034,.09)),upper_y,
+                         lower_clamp+Vector((s*.095,0,0)),c.front+Vector((s*.068,.07,-.10))],
+                        .004,M.Rubber,segs=4,samples_per_seg=3)
+                pb.box(g_in,(.029,.044,.044),M.Gunmetal,bevel=.004)
+                pb.box(g_in+Vector((0,.012,-.022)),(.018,.014,.009),M.BremboRed,bevel=0)
+            if c.touring:
+                pb.tube([g_out,g+Vector((0,.01,.074)),lev_base],.023,M.SatinBlack,segs=6)
             # Dirt handguards OR Street/Cruiser Rearview Mirrors
             if c.dirt:
                 pb.box(g + Vector((0, 0.008, 0.058)), (0.13, 0.068, 0.022), M.Paint, rot_deg=(0, -14 * s, 0), bevel=0.006)
@@ -249,6 +270,7 @@ def _build_bike_fork(pb, c, full_fender=False):
                     # Front BMX Freestyle Stunt Pegs!
                     pb.cyl(ax_p, ax_p + Vector((s * 0.095, 0, 0)), 0.019, M.Steel, segs=10)
 
+    pb.cyl(c.front-Vector((leg_x+.012,0,0)),c.front+Vector((leg_x+.012,0,0)),.009,M.Steel,segs=8)
     # Left-side Disc Brake Caliper
     if pb.mid:
         pb.box(c.front + Vector((-0.040, 0.046, -0.056)), (0.026, 0.052, 0.036), M.Gunmetal, rot_deg=(-30, 0, 0), bevel=0.004)
@@ -299,6 +321,30 @@ def _build_bike_fork(pb, c, full_fender=False):
             lev = g - Vector((s * 0.065, 0.008, -0.020))
             pb.tube([lev, lev + Vector((s * 0.05, -0.014, 0.032))], 0.0048, M.Alloy, smooth_path=False)
 
+        if pb.hi:
+            cable = hood_p if c.road else lev
+            pb.tube([cable, bar_clamp+Vector((s*.102,-.08,.116)),fork_crown,
+                     c.front+Vector((-.04,.046,-.056)) if s<0 else c.crown],
+                    .0028,M.Rubber,segs=4,samples_per_seg=3)
+            if not c.road:
+                pb.cyl(g,lev,.009,M.Gunmetal,segs=5)
+            if c.mountain:
+                pb.box(lev+Vector((0,-.016,-.013)),(.045,.008,.036),M.SatinBlack,bevel=0)
+    if c.city and pb.mid:
+        # Wire basket mounted at the fork crown and stem.
+        z = c.front.z+.062
+        for h,f in [(.762,.78),(.943,1)]:
+            pb.tube([(x*.174*f,h,z+d*.119*f) for x,d in [(-1,-1),(-1,1),(1,1),(1,-1)]],
+                    .006,M.Alloy,segs=5,closed=True,smooth_path=False)
+        for i in range(-3,4):
+            x=.058*i
+            pb.tube([(x,.943,z-.119),(x*.78,.762,z-.093),(x*.78,.762,z+.093),(x,.943,z+.119)],
+                    .0035,M.Steel,segs=4,smooth_path=False)
+        for side in (-1,1):
+            pb.cyl(fork_crown,(side*.13,.762,z-.093),.007,M.Gunmetal,segs=5)
+            pb.cyl(stem_base,(side*.168,.943,z-.119),.006,M.Gunmetal,segs=5)
+        bell=bar_clamp+Vector((-.078,.024,.009))
+        pb.cyl(bell-Vector((0,.021,0)),bell,.022,M.Chrome,r1=.012,segs=10)
     if c.bmx and pb.mid:
         pb.cyl((-0.155, c.grip.y - 0.078, c.grip.z + 0.004), (0.155, c.grip.y - 0.078, c.grip.z + 0.004), 0.009, M.SatinBlack, segs=8)
 
@@ -323,7 +369,7 @@ def _build_bike_fork(pb, c, full_fender=False):
 
 def build_bike_crank(style, lod):
     c = CycleSpec(style, 0)
-    pb = PartBuilder(lod, pivot=c.crank)
+    pb = CycleBuilder(lod, pivot=c.crank)
     b = c.crank
     crank_len = 0.152 if c.bmx else 0.168
     ring_r = 0.068 if c.bmx else (0.104 if c.road else 0.088)
@@ -339,8 +385,13 @@ def build_bike_crank(style, lod):
         for j in range(5):
             a = 2.0 * math.pi * j / 5.0
             pb.box((ring_x + 0.002, b.y + math.cos(a) * ring_r * 0.45, b.z + math.sin(a) * ring_r * 0.45),
-                   (0.008, ring_r * 0.85, 0.018), M.Alloy, rot_deg=(-math.degrees(a), 0, 0), bevel=0.002)
+                   (0.008, ring_r * 0.85, 0.018), M.Alloy, rot_deg=(math.degrees(a), 0, 0), bevel=0.002)
 
+    if pb.hi:
+        for j in range(24 if not c.bmx else 18):
+            a=math.tau*j/(24 if not c.bmx else 18)
+            pb.box((ring_x,b.y+ring_r*math.cos(a),b.z+ring_r*math.sin(a)),
+                   (.005,.009,.006),M.Steel,rot_deg=(math.degrees(a),0,0),bevel=0)
     # Forged Left (-Z) & Right (+Z) 170mm Crank Arms + Platform Pedals!
     for s in (-1.0, 1.0):
         ax_end = b + Vector((s * 0.076, 0.0, 0.0))
@@ -361,7 +412,7 @@ def build_bike_crank(style, lod):
 
 def build_cycle_frame(style, lod, panniers=False, full_fender=False):
     c = CycleSpec(style, 0)
-    pb = PartBuilder(lod, pivot=(0.0, 0.0, 0.0))
+    pb = CycleBuilder(lod, pivot=(0.0, 0.0, 0.0))
     pb.add_ao_proxy_cylinder_x(c.front, c.radius, c.width)
     pb.add_ao_proxy_cylinder_x(c.rear, c.radius, c.width * (1.29 if c.motor else 1.0))
 
@@ -486,7 +537,7 @@ def _sculpted_moto_saddle_and_tail(pb, c):
     # Sharp LED Taillight + License Plate Tail-Tidy Bracket
     pb.box((0.0, 0.935, -0.885), (0.14, 0.036, 0.042), M.Tail, bevel=0.006 if pb.mid else 0.0)
     if pb.mid:
-        pb.tube([(0.0, 0.87, -0.76), (0.0, 0.74, -0.88)], 0.012, M.SatinBlack, smooth_path=False)
+        pb.tube([(0.0, 0.913, -0.76), (0.0, 0.74, -0.88)], 0.012, M.SatinBlack, smooth_path=False)
         pb.box((0.0, 0.70, -0.90), (0.17, 0.13, 0.014), M.PlateWhite, rot_deg=(-24, 0, 0), bevel=0.002)
         for s in (-1.0, 1.0):
             pb.box((s * 0.11, 0.75, -0.88), (0.045, 0.018, 0.020), M.Amber, bevel=0.003)
@@ -690,6 +741,10 @@ def _build_moto_fairings(pb, c, panniers=False):
             ]
             pb.loft(sub_rings, M.SatinBlack, auto_angle=42.0, outward_hint=(s, 0.0, 0.0))
 
+    if c.touring and pb.mid:
+        pb.loft([[(s*w,y+dy,z) for s,dy in [(-1,0),(0,.036),(1,0)]]
+                 for w,y,z in [(.145,.84,.51),(.125,.84,.78),(.086,.81,.94)]],
+                M.Paint,outward_hint=(0,1,0))
     # Hard Adventure Side Pannier Cases (standard on Touring or optional panniers=True)
     if c.touring or panniers:
         for s in (-1.0, 1.0):
@@ -728,6 +783,43 @@ def _build_moto_frame(pb, c, panniers=False):
             peg_y = 0.39 if c.sport else (0.30 if c.cruiser else 0.35)
             pb.cyl((s * 0.13, peg_y, peg_z), (s * 0.25, peg_y, peg_z), 0.013, M.Alloy, segs=8)
 
+    if pb.mid:
+        base = Vector((-.143,peg_y,peg_z))
+        foot = base+Vector((-.032,-.078,-.246))
+        pb.cyl(base,foot,.011,M.Steel,segs=6)
+        pb.box(foot,(.05,.015,.061),M.DarkMetal,bevel=0)
+        if c.touring:
+            for sign in (-1,1):
+                pb.tube([(sign*.09,.85,-.53),(sign*.14,.92,-.7),(sign*.14,.92,-.91),
+                         (0,.92,-.91)],.011,M.Steel,segs=6,smooth_path=False)
+    if pb.mid:
+        # Continuous engine cradle and foot-rest carriers.
+        for side in (-1,1):
+            x=side*(.127 if c.dirt else .151)
+            pb.tube([(side*.06,.79,c.crown.z),(x,.52,.288),(x,.245,.156),
+                     (x,.242,-.12),(side*.10,.49,-.2),(side*.08,.70,-.31)],
+                    .018,M.Chrome if c.cruiser else M.Gunmetal,segs=7,smooth_path=False)
+            pb.cyl((x,.25,-.11),(side*.145,peg_y,peg_z),.014,M.Alloy,segs=5)
+            if pb.hi:
+                x=side*(.131 if c.dirt else (.144 if c.sport else .175))
+                for i in range(8):
+                    y=.40+.076*math.sin(i*math.pi/4)
+                    z=.01+.076*math.cos(i*math.pi/4)
+                    if not c.cruiser:
+                        pb.cyl((x-side*.009,y,z),(x+side*.004,y,z),.006,M.Chrome,segs=6)
+                if c.dirt:
+                    for i in range(7):
+                        pb.box((side*.107,.512+i*.021,.146),(.018,.009,.153),M.Alloy,bevel=0)
+                if c.cruiser:
+                    pb.cyl((side*.118,.46,-.16),(side*.12,.64,-.46),.021,M.Chrome,segs=8)
+                    pb.cyl((side*.12,.64,-.46),(side*.12,.34,-.78),.024,M.Chrome,segs=8)
+        if c.dirt:
+            pb.cyl((0,.77,.51),(0,.846,.61),.023,M.SatinBlack,segs=6)
+        if c.sport:
+            for sign in (-1,1):
+                for j in range(3):
+                    pb.box((sign*.242,.49+j*.058,.146+j*.018),(.024,.022,.19),
+                           M.Carbon,rot_deg=(-16,0,0),bevel=0)
     # Rear Axle + Rear Progressive Coilover Monoshock + Rear Hugger Fender + Chain & Sprocket
     pb.cyl(c.rear - Vector((sw_w + 0.02, 0, 0)), c.rear + Vector((sw_w + 0.02, 0, 0)), 0.015, M.Alloy, segs=10)
     if pb.mid:
@@ -820,6 +912,18 @@ def _build_bike_frame(pb, c, rack=False, full_fender=False):
         pb.cyl(b, ht_bot + Vector((0, 0.015, 0)), 0.019, M.Paint, segs=10)
         pb.cyl(seat_cluster, ht_top - Vector((0, 0.025, 0)), 0.018, M.Paint, segs=10)
 
+    if pb.mid:
+        if c.bmx:
+            pb.loft([[(x,.618,.221),(x,.679,.344),(x,.526,.299)] for x in (-.008,.008)],
+                    M.Paint,closed_ring=True,cap_ends=True)
+        pb.cyl(c.rear-Vector((.075,0,0)),c.rear+Vector((.075,0,0)),.009,M.Steel,segs=8)
+        if pb.hi:
+            for side in (-1,1):
+                pb.cyl(c.rear+Vector((side*.058,0,0)),c.rear+Vector((side*.078,0,0)),.016,M.Gunmetal,segs=6)
+            for y in (.012,.02,.028):
+                pb.cyl(ht_bot+Vector((0,y,0)),ht_bot+Vector((0,y+.003,0)),.024,M.Alloy,segs=10)
+            pb.cyl(seat_cluster,seat_cluster+Vector((0,.017,-.004)),.025,M.SatinBlack,segs=12)
+            pb.cyl(seat_cluster+Vector((-.03,.01,-.021)),seat_cluster+Vector((.03,.01,-.021)),.006,M.Alloy,segs=6)
     # 3. Rear Triangle (Chainstays + Seatstays + Dropouts)
     ss_attach = seat_cluster - Vector((0.0, 0.075 if c.road else 0.015, 0.0))  # Aero dropped seatstays on Road!
     drop_x = 0.062
@@ -832,6 +936,18 @@ def _build_bike_frame(pb, c, rack=False, full_fender=False):
             # Rear BMX Stunt Pegs!
             pb.cyl(ax_r, ax_r + Vector((s * 0.098, 0, 0)), 0.019, M.Steel, segs=10)
 
+    if c.electric:
+        pb.cyl(c.rear-Vector((.03,0,0)),c.rear+Vector((.03,0,0)),.086,M.Gunmetal,segs=24 if pb.hi else 10)
+    if pb.mid and (c.mountain or c.road):
+        # Twin spring rails hug the bottle, with a stop against the down tube.
+        for side in (-1,1):
+            pb.tube([b+Vector((0,.088,.14)), b+Vector((side*.033,.155,.113)),
+                     b+Vector((side*.033,.25,.218)),b+Vector((0,.227 if c.mountain else .254,.302))],
+                    .004,M.Carbon,segs=4,smooth_path=False)
+            if c.road:
+                pb.tube([b+Vector((0,.135,-.030)), b+Vector((side*.033,.133,.046)),
+                         b+Vector((side*.033,.287,.017)), b+Vector((0,.298,-.063))],
+                        .004,M.Alloy,segs=4,smooth_path=False)
     # 4. Seatpost Collar, Seatpost & Ergonomic Sculpted Bicycle Saddle (Narrow Nose -> Flared Sit-Bone Wings!)
     if pb.mid:
         pb.cyl(seat_cluster - Vector((0, 0.008, 0)), seat_cluster + Vector((0, 0.016, 0)), r_main * 1.18, M.SatinBlack, segs=10)
@@ -863,7 +979,7 @@ def _build_bike_frame(pb, c, rack=False, full_fender=False):
     if c.city or c.electric or full_fender:
         _fender_arc(pb, c.rear, c.radius + 0.018, c.width * 0.80, -76.0, 56.0, M.Paint if c.city else M.SatinBlack, steps=12 if pb.hi else 6, drop_lip=0.014)
 
-    if c.city or rack:
+    if c.city or c.electric or rack:
         rk_y = c.rear.y + c.radius + 0.055
         pb.box((0.0, rk_y, c.rear.z + 0.02), (0.145, 0.016, 0.34), M.Alloy if not c.city else M.Paint, bevel=0.005 if pb.mid else 0.0)
         if pb.mid:
@@ -872,6 +988,7 @@ def _build_bike_frame(pb, c, rack=False, full_fender=False):
                 pb.cyl(seat_cluster - Vector((0, 0.04, 0)), Vector((s * 0.068, rk_y, c.rear.z + 0.16)), 0.007, M.Alloy, segs=6)
         pb.box((0.0, rk_y - 0.005, c.rear.z - 0.158), (0.058, 0.026, 0.020), M.Tail, bevel=0.004 if pb.mid else 0.0)
     else:
+        pb.cyl(saddle-Vector((0,.055,0)),saddle-Vector((0,.055,.055)),.009,M.SatinBlack,segs=6)
         # Seatpost / Seatstay Red LED Safety Taillight
         pb.box(saddle - Vector((0.0, 0.055, 0.055)), (0.032, 0.048, 0.024), M.Tail, bevel=0.004 if pb.mid else 0.0)
 

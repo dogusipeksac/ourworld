@@ -1,6 +1,6 @@
 """High-craft Blender 3D wheels & brake calipers for cars, SUVs, trucks, tractors, motorcycles, and bicycles.
 Every wheel is centered at (0, 0, 0) with axle along local X and canonical reference radius R_REF = 0.34m
-(and canonical width W_REF = 0.22m for cars, 0.14m for motorcycles, 0.045m for bicycles),
+(and canonical width W_REF = 0.22m for cars, 0.147m for motorcycles, 0.044m for bicycles),
 so VehicleRig scales (width/W_REF, radius/R_REF, radius/R_REF) to match any vehicle's exact physics radius & width.
 """
 import math
@@ -59,6 +59,10 @@ def _tire_profile(r_outer, r_rim, half_w, crown_drop=0.012, bulge=0.014, moto=Fa
     ]
 
 
+def radial(angle, radius):
+    return math.cos(angle)*radius, math.sin(angle)*radius
+
+
 def build_car_wheel(lod, design="stock8", offroad=False, heavy=False):
     pb = PartBuilder(lod)
     r = CAR_R_REF
@@ -110,86 +114,43 @@ def build_car_wheel(lod, design="stock8", offroad=False, heavy=False):
 
     # 3. Sculpted concave outer spoke face (-X side; VehicleRig mirrors X for right-hand +X wheels)
     side = -1.0
-    if True:
-        face_x = side * hw * 0.80
-        dish_x = side * hw * 0.61
-        # Concave center hub bowl + black center cap + 5 chrome lug bolts
-        pb.cyl((dish_x - side * 0.022, 0, 0), (dish_x + side * 0.022, 0, 0), 0.064, M.Rim, segs=18 if pb.hi else 10, bevel=0.003, bevel_segs=1)
-        pb.cyl((dish_x + side * 0.020, 0, 0), (dish_x + side * 0.028, 0, 0), 0.026, M.SatinBlack, segs=14 if pb.hi else 8)
-        if pb.hi:
-            for b in range(5):
-                ba = 2.0 * math.pi * b / 5.0
-                bx = dish_x + side * 0.017
-                pb.cyl((bx, math.cos(ba) * 0.043, math.sin(ba) * 0.043),
-                       (bx + side * 0.011, math.cos(ba) * 0.043, math.sin(ba) * 0.043),
-                       0.0065, M.Chrome, segs=6)
-
-        if heavy:
-            # Pressed steel heavy-duty truck/tractor dish with hub flange & 8 lug bolts
-            pb.lathe_x((0, 0, 0), [
-                (0.062, dish_x + side * 0.04),
-                (r_rim * 0.54, dish_x + side * 0.07),
-                (r_rim * 0.93, face_x - side * 0.02),
-                (r_rim * 0.93, face_x - side * 0.036),
-                (0.062, dish_x),
-            ], M.Rim, segs=24 if pb.hi else 14)
-            pb.cyl((dish_x, 0, 0), (dish_x + side * 0.065, 0, 0), 0.082, M.DarkMetal, segs=16 if pb.hi else 10)
-        elif design == "sport5":
-            # Twin-split 5-spoke AMG/M-Sport concave wheel
-            for i in range(5):
-                base_a = 2.0 * math.pi * i / 5.0
-                for sub in (-0.115, 0.115):
-                    p_hub = (dish_x + side * 0.010, math.cos(base_a + sub * 0.44) * 0.054, math.sin(base_a + sub * 0.44) * 0.054)
-                    p_rim = (face_x, math.cos(base_a + sub) * (r_rim - 0.009), math.sin(base_a + sub) * (r_rim - 0.009))
-                    pb.cyl(p_hub, p_rim, 0.0135, M.Rim, r1=0.010, segs=8)
-        elif design == "multi12":
-            # 12-spoke BBS / Executive luxury wheel
-            sp_n = 12 if pb.hi else 8
-            for i in range(sp_n):
-                a = 2.0 * math.pi * i / sp_n
-                twist = 0.045 * (1 if i % 2 == 0 else -1)
-                p_hub = (dish_x + side * 0.012, math.cos(a) * 0.055, math.sin(a) * 0.055)
-                p_rim = (face_x, math.cos(a + twist) * (r_rim - 0.009), math.sin(a + twist) * (r_rim - 0.009))
-                pb.cyl(p_hub, p_rim, 0.011, M.Rim, r1=0.0085, segs=6)
-        elif design == "aero3":
-            # Modern 5-blade aero directional turbine wheel
-            for i in range(5):
-                a = 2.0 * math.pi * i / 5.0
-                mid = Vector((
-                    (dish_x + face_x) * 0.5 + side * 0.006,
-                    math.cos(a + 0.06) * (r_rim * 0.52),
-                    math.sin(a + 0.06) * (r_rim * 0.52),
-                ))
-                pb.box(mid, (0.018, r_rim * 0.74, 0.042), M.Rim, rot_deg=(math.degrees(a), 9.0 * side, -8.0 * side), bevel=0.004, bevel_segs=1)
-        else:
-            # Crisp 8-spoke OEM sculpted alloy wheel (+ beadlock bolts on offroad)
-            sp_n = 8
-            for i in range(sp_n):
-                a = 2.0 * math.pi * i / sp_n
-                p_hub = (dish_x + side * 0.012, math.cos(a) * 0.054, math.sin(a) * 0.054)
-                p_rim = (face_x, math.cos(a) * (r_rim - 0.009), math.sin(a) * (r_rim - 0.009))
-                pb.box(
-                    ((p_hub[0] + p_rim[0]) * 0.5, (p_hub[1] + p_rim[1]) * 0.5, (p_hub[2] + p_rim[2]) * 0.5),
-                    (0.020, r_rim - 0.052, 0.026),
-                    M.Rim,
-                    rot_deg=(math.degrees(a), 0.0, -9.0 * side),
-                    bevel=0.0035,
-                    bevel_segs=1,
-                )
-            if offroad and pb.hi:
-                for b in range(14):
-                    ba = 2.0 * math.pi * b / 14.0
-                    pb.cyl((face_x + side * 0.004, math.cos(ba) * (r_rim - 0.002), math.sin(ba) * (r_rim - 0.002)),
-                           (face_x + side * 0.010, math.cos(ba) * (r_rim - 0.002), math.sin(ba) * (r_rim - 0.002)),
-                           0.0045, M.Alloy, segs=6)
-
-        # 4. Ventilated stainless steel brake rotor recessed behind the spokes
-        if pb.hi and not heavy:
-            rx = side * hw * 0.34
-            r_disc = r_rim * 0.76
-            pb.cyl((rx - 0.008, 0, 0), (rx + 0.008, 0, 0), r_disc, M.Steel, segs=28)
-            pb.cyl((rx - 0.013, 0, 0), (rx + 0.013, 0, 0), r_disc * 0.50, M.DarkMetal, segs=18)
-
+    face_x, dish_x = -0.088, -0.062
+    pb.cyl((-0.084,0,0),(-0.042,0,0),0.075 if heavy else 0.061,M.Rim,segs=segs)
+    pb.cyl((-0.095,0,0),(-0.082,0,0),0.038 if heavy else 0.025,M.Gunmetal,segs=segs//2)
+    if pb.hi:
+        count = 8 if heavy else 5
+        for i in range(count):
+            a = math.tau*(i+.5)/count
+            y,z = radial(a,0.055 if heavy else 0.043)
+            pb.cyl((-.084,y,z),(-.096,y,z),.008,M.Chrome,segs=6)
+        # Machined outer lip and raised bead protector.
+        for radius,x,mat in [(r_rim,-.097,M.Chrome),(r_rim+.032,-hw-.007,M.Rubber)]:
+            pb.lathe_x((0,0,0),[(radius-.003,x+.005),(radius,x-.002),(radius+.003,x+.005)],mat,segs=segs)
+    count = dict(sport5=5,multi12=12,aero3=5,stock8=8)[design]
+    for i in range(count):
+        a = math.tau*i/count
+        # Cast trapezoid sections, broad pressed webs on commercial wheels.
+        for branch in ((-1,1) if design=='sport5' else (1,)):
+            sweep = dict(sport5=.125*branch,aero3=.34,multi12=.075*(-1)**i,stock8=0)[design]
+            width = .34 if heavy else dict(sport5=.056,aero3=.29,multi12=.061,stock8=.105)[design]
+            rings = []
+            for t in ([0,.46,1] if pb.hi else [0,1]):
+                radius = .052+(r_rim-.061)*t
+                x = dish_x+(face_x-dish_x)*t+(.016 if heavy else .007)*math.sin(math.pi*t)
+                rings.append([(x+d,*radial(a+sweep*t*t+w*width*(1.6-.6*t),radius))
+                              for d,w in [(-.009,-.7),(-.009,.7),(-.005,1),(.009,1),(.009,-1),(-.005,-1)]])
+            pb.loft(rings,M.Rim,closed_ring=True,cap_ends=True,auto_angle=32)
+        if offroad and pb.hi:
+            y,z = radial(a,r_rim)
+            pb.cyl((-.096,y,z),(-.105,y,z),.005,M.Alloy,segs=6)
+    if pb.hi:
+        outer = r_rim*.76
+        pb.cyl((-.045,0,0),(-.029,0,0),outer-.006,M.DarkMetal,segs=32)
+        for x in (-.049,-.030):
+            pb.lathe_x((0,0,0),[(.077,x),(outer,x),(outer,x+.005),(.077,x+.005)],M.Steel,segs=32)
+        for i in range(24):
+            y,z = radial(math.tau*i/24,outer-.004)
+            pb.cyl((-.044,y,z),(-.030,y,z),.0035,M.Steel,segs=4)
     return pb
 
 
@@ -224,7 +185,12 @@ def build_moto_wheel(lod, spoked=False, knobby=False):
     pb.lathe_x((0, 0, 0), hoop, M.Rim, segs=segs, auto_angle=38.0)
     pb.cyl((-hw * 0.72, 0, 0), (hw * 0.72, 0, 0), 0.044, M.Gunmetal, segs=18 if pb.hi else 10)
 
+    if pb.hi:
+        for side in (-1,1):
+            pb.lathe_x((0,0,0),[(r_rim+.022,side*hw*.84),(r_rim+.028,side*hw*.91),(r_rim+.032,side*hw*.91)],M.TireGroove,segs=segs)
     if lod == 2:
+        for i in range(5):
+            pb.cyl((0,0,0),(0,*radial(i*math.tau/5,r_rim-.014)),.011,M.Rim,segs=4)
         return pb
 
     if spoked:
@@ -307,6 +273,11 @@ def build_bike_wheel(lod, aero=False, knobby=False):
     for s in (-1.0, 1.0):
         pb.cyl((s * 0.028, 0, 0), (s * 0.033, 0, 0), 0.025, M.Alloy, segs=16 if pb.hi else 8)
 
+    if pb.hi:
+        pb.cyl((0,r_rim-rim_depth+.004,0),(0,r_rim-rim_depth-.023,0),.003,M.Chrome,segs=6)
+    if lod == 2:
+        for i in range(8):
+            pb.cyl((0,0,0),(0,*radial(i*math.tau/8,r_rim-rim_depth+.003)),.003,M.Chrome,segs=3)
     if lod < 2:
         sp_n = (20 if aero else 28) if pb.hi else 14
         for i in range(sp_n):
@@ -317,7 +288,7 @@ def build_bike_wheel(lod, aero=False, knobby=False):
                    (0.0, math.cos(a + cross) * (r_rim - rim_depth + 0.003), math.sin(a + cross) * (r_rim - rim_depth + 0.003)),
                    0.0016 if pb.hi else 0.0022, M.Chrome, segs=4)
 
-    if pb.hi and (aero or knobby):
+    if pb.hi:
         # Open-spider 160mm stainless disc brake rotor (airy outer ring + 6 slim carrier arms instead of solid disc!)
         pb.lathe_x((0, 0, 0), [
             (0.058, -0.037),

@@ -1193,17 +1193,17 @@ namespace OurWorld.Editor
                 NpcHarborReceiver = BuildNpcPrefab("NPC_HarborReceiver", "npc_harbor_receiver", mats, mats.ReceiverSuit, mats.CharPants, BlenderCharacterVariant.CasualFemale, mats.CharSkin, mats.CharHairBrown),
                 ApartmentBuilding = BuildApartmentPrefab(mats),
                 TrafficVehicle = BuildTrafficPlaceholderPrefab(mats),
-                ConcreteBarrier = BuildFbxPropPrefab("concrete_road_barrier", "Prop_ConcreteBarrier_Placeholder", 1.05f, addCollider: true, isStatic: true, fallbackMat: mats.Concrete, explicitColliderSize: new Vector3(1.90f, 1.05f, 0.68f)),
+                ConcreteBarrier = BuildWorldKitPropPrefab("concrete_road_barrier_1k", "concrete_road_barrier", "Prop_ConcreteBarrier_Placeholder", 1.05f, addCollider: true, isStatic: true, fallbackMat: mats.Concrete, explicitColliderSize: new Vector3(1.90f, 1.05f, 0.68f)),
                 StreetLamp = BuildBlenderPropPrefab("Street_Lamp.fbx", "Prop_StreetLamp_CC0", mats, useCapsulePoleCollider: true, colliderSize: new Vector3(0.32f, 5.2f, 0.32f), isStatic: true, addNightLampGlow: true),
-                WoodenCrate = BuildFbxPropPrefab("wooden_crate_01", "Prop_WoodenCrate_CC0", 0.90f, addCollider: true, isStatic: true, fallbackMat: mats.PlasterTrim, explicitColliderSize: new Vector3(0.95f, 0.90f, 0.85f)),
-                OilBarrel = BuildFbxPropPrefab("Barrel_01", "Prop_OilBarrel_CC0", 0.95f, addCollider: true, isStatic: true, fallbackMat: mats.ContainerRed, explicitColliderSize: new Vector3(0.62f, 0.95f, 0.62f)),
-                FireHydrant = BuildFbxPropPrefab("fire_hydrant", "Prop_FireHydrant_CC0", 0.85f, addCollider: true, isStatic: true, fallbackMat: mats.ContainerRed, explicitColliderSize: new Vector3(0.42f, 0.85f, 0.42f)),
+                WoodenCrate = BuildWorldKitPropPrefab("wooden_crate_01_1k", "wooden_crate_01", "Prop_WoodenCrate_CC0", 0.90f, addCollider: true, isStatic: true, fallbackMat: mats.PlasterTrim, explicitColliderSize: new Vector3(0.95f, 0.90f, 0.85f)),
+                OilBarrel = BuildWorldKitPropPrefab("Barrel_01_1k", "Barrel_01", "Prop_OilBarrel_CC0", 0.95f, addCollider: true, isStatic: true, fallbackMat: mats.ContainerRed, explicitColliderSize: new Vector3(0.62f, 0.95f, 0.62f)),
+                FireHydrant = BuildWorldKitPropPrefab("fire_hydrant_1k", "fire_hydrant", "Prop_FireHydrant_CC0", 0.85f, addCollider: true, isStatic: true, fallbackMat: mats.ContainerRed, explicitColliderSize: new Vector3(0.42f, 0.85f, 0.42f)),
                 TrashCan = BuildBlenderPropPrefab("Street_TrashCan.fbx", "Prop_TrashCan_CC0", mats, useCapsulePoleCollider: false, colliderSize: new Vector3(0.48f, 0.88f, 0.48f), isStatic: true),
-                ToolCart = BuildFbxPropPrefab("tool_cart", "Prop_ToolCart_CC0", 1.02f, addCollider: true, isStatic: true, fallbackMat: mats.ContainerRed, explicitColliderSize: new Vector3(0.95f, 1.02f, 0.65f)),
-                OldTyre = BuildFbxPropPrefab("old_tyre", "Prop_OldTyre_CC0", 0.30f, addCollider: false, isStatic: true, fallbackMat: mats.WheelRubber),
+                ToolCart = BuildWorldKitPropPrefab("tool_cart_1k", "tool_cart", "Prop_ToolCart_CC0", 1.02f, addCollider: true, isStatic: true, fallbackMat: mats.ContainerRed, explicitColliderSize: new Vector3(0.95f, 1.02f, 0.65f)),
+                OldTyre = BuildWorldKitPropPrefab("old_tyre_1k", "old_tyre", "Prop_OldTyre_CC0", 0.60f, addCollider: false, isStatic: true, fallbackMat: mats.WheelRubber),
                 FloodLights = BuildBlenderPropPrefab("Work_FloodLight.fbx", "Prop_FloodLights_CC0", mats, useCapsulePoleCollider: true, colliderSize: new Vector3(0.56f, 2.12f, 0.56f), isStatic: true),
-                OceanBuoy = BuildFbxPropPrefab("ocean_buoy", "Prop_OceanBuoy_CC0", 2.8f, addCollider: false, isStatic: false, fallbackMat: mats.ContainerRed),
-                RollerShutterDoor = BuildFbxPropPrefab("rollershutter_door", "Prop_RollerShutter_CC0", 3.6f, addCollider: false, isStatic: true, fallbackMat: mats.GarageRoofMetal),
+                OceanBuoy = BuildWorldKitPropPrefab("ocean_buoy_1k", "ocean_buoy", "Prop_OceanBuoy_CC0", 2.8f, addCollider: false, isStatic: false, fallbackMat: mats.ContainerRed),
+                RollerShutterDoor = BuildWorldKitPropPrefab("rollershutter_door_1k", "rollershutter_door", "Prop_RollerShutter_CC0", 3.6f, addCollider: false, isStatic: true, fallbackMat: mats.GarageRoofMetal),
                 WoodenBench = BuildBlenderPropPrefab("Town_ParkBench.fbx", "Prop_WoodenBench_CC0", mats, useCapsulePoleCollider: false, colliderSize: new Vector3(1.88f, 0.88f, 0.66f), isStatic: true)
             };
         }
@@ -1256,6 +1256,69 @@ namespace OurWorld.Editor
                 nl.Configure(null, new[] { bulbGo.GetComponent<Renderer>() }, new Color(1.0f, 0.80f, 0.42f) * 3.0f);
             }
 
+            return SaveAsPrefab(root, $"{PrefabDir}/{prefabName}.prefab");
+        }
+
+        private static GameObject BuildWorldKitPropPrefab(
+            string kitModelName,
+            string fallbackPolyHavenId,
+            string prefabName,
+            float targetHeightMeters,
+            bool addCollider,
+            bool isStatic,
+            Material fallbackMat,
+            Vector3? explicitColliderSize = null)
+        {
+            string kitPath = $"{WorldKitPostprocessor.Folder}{kitModelName}.fbx";
+            GameObject kitAsset = AssetDatabase.LoadAssetAtPath<GameObject>(kitPath);
+            if (kitAsset == null)
+            {
+                return BuildFbxPropPrefab(fallbackPolyHavenId, prefabName, targetHeightMeters, addCollider, isStatic, fallbackMat, explicitColliderSize: explicitColliderSize);
+            }
+
+            GameObject root = new GameObject(prefabName);
+            GameObject visualRoot = new GameObject("VisualRoot");
+            visualRoot.transform.SetParent(root.transform, false);
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(kitAsset, visualRoot.transform);
+            instance.name = "WK_" + kitModelName;
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * kitAsset.transform.localRotation;
+            instance.transform.localScale = Vector3.one;
+
+            Bounds combinedBounds = new Bounds(Vector3.up * (targetHeightMeters * 0.5f), Vector3.one * targetHeightMeters);
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                bool first = true;
+                foreach (Renderer r in renderers)
+                {
+                    if (!r.name.EndsWith("_LOD0") && r.name.Contains("_LOD")) continue;
+                    if (first) { combinedBounds = r.bounds; first = false; }
+                    else combinedBounds.Encapsulate(r.bounds);
+                }
+                if (first) combinedBounds = renderers[0].bounds;
+
+                float rawHeight = Mathf.Max(0.001f, combinedBounds.size.y);
+                float scaleFactor = targetHeightMeters / rawHeight;
+                instance.transform.localScale = Vector3.one * scaleFactor;
+                Bounds scaledBounds = new Bounds(combinedBounds.center * scaleFactor, combinedBounds.size * scaleFactor);
+                instance.transform.localPosition = new Vector3(-scaledBounds.center.x, -scaledBounds.min.y, -scaledBounds.center.z);
+                combinedBounds = new Bounds(new Vector3(0f, scaledBounds.size.y * 0.5f, 0f), scaledBounds.size);
+            }
+
+            if (addCollider)
+            {
+                BoxCollider box = root.AddComponent<BoxCollider>();
+                Vector3 s = explicitColliderSize ?? new Vector3(
+                    Mathf.Clamp(combinedBounds.size.x, 0.35f, 2.0f),
+                    Mathf.Clamp(combinedBounds.size.y, 0.35f, targetHeightMeters + 0.5f),
+                    Mathf.Clamp(combinedBounds.size.z, 0.35f, 2.0f));
+                box.center = new Vector3(0f, s.y * 0.5f, 0f);
+                box.size = s;
+            }
+
+            if (isStatic) MarkStaticEnvironment(root);
             return SaveAsPrefab(root, $"{PrefabDir}/{prefabName}.prefab");
         }
 
@@ -1591,95 +1654,31 @@ namespace OurWorld.Editor
             Material hairMat = null,
             float height = 1.78f)
         {
-            Material useSkin = skinMat != null ? skinMat : mats.CharSkin;
             Material useShirt = shirtMat != null ? shirtMat : mats.CharShirt;
-            Material usePants = pantsMat != null ? pantsMat : mats.CharPants;
-            Material useHair = hairMat != null ? hairMat : mats.CharHair;
-
-            string fbxName = variant == BlenderCharacterVariant.CasualFemale
-                ? "Character_CasualFemale.fbx"
-                : (variant == BlenderCharacterVariant.Worker ? "Character_Worker.fbx" : "Character_CasualMale.fbx");
-
-            string fbxPath = $"{BlenderModelsDir}/{fbxName}";
-            GameObject fbxAsset = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-            if (fbxAsset == null)
-            {
-                Debug.LogWarning($"[OurWorld] Character FBX not found at '{fbxPath}' — falling back to primitive humanoid.");
-                return ProceduralHumanoid.Build(parent, useSkin, useShirt, usePants, mats.CharShoes, useHair, height);
-            }
-
-            // Cache child sub-part templates by exact name inside the flat FBX asset
-            Dictionary<string, Transform> partTemplates = new Dictionary<string, Transform>();
-            foreach (Transform child in fbxAsset.transform)
-            {
-                partTemplates[child.name] = child;
-            }
-
             bool isFemale = variant == BlenderCharacterVariant.CasualFemale;
             float shldrX = isFemale ? 0.174f : 0.200f;
             float hipX = isFemale ? 0.102f : 0.106f;
 
+            // Unified Mixamo pipeline: build the lightweight 14-pivot skeleton with a zero-triangle
+            // disabled Part_Chest shirt-material carrier so MixamoNpcSkin.AutoAttachFromExistingRig
+            // (or MixamoCharacterImporterTool / SeatedPlayerDriverSkin for the player) dresses the
+            // character without embedding legacy 20K-tri Blender Character_*.fbx meshes.
             return ProceduralHumanoid.BuildWithCustomParts(
                 parent,
                 (partName, pivot) =>
                 {
-                    if (!partTemplates.TryGetValue(partName, out Transform srcPart) || srcPart == null)
-                    {
-                        return null;
-                    }
-
-                    GameObject partInst = Object.Instantiate(srcPart.gameObject, pivot, false);
-                    partInst.name = partName;
-                    partInst.transform.localPosition = Vector3.zero;
-                    partInst.transform.localRotation = Quaternion.identity;
-                    partInst.transform.localScale = Vector3.one;
-
-                    foreach (Collider c in partInst.GetComponentsInChildren<Collider>(true))
-                    {
-                        Object.DestroyImmediate(c);
-                    }
-
-                    foreach (Renderer r in partInst.GetComponentsInChildren<Renderer>(true))
-                    {
-                        Material[] srcMats = r.sharedMaterials;
-                        Material[] mapped = new Material[srcMats.Length];
-                        for (int i = 0; i < srcMats.Length; i++)
-                        {
-                            string slot = srcMats[i] != null ? srcMats[i].name : string.Empty;
-                            mapped[i] = ResolveCharacterUrpMaterial(slot, mats, useSkin, useShirt, usePants, useHair);
-                        }
-                        r.sharedMaterials = mapped;
-                    }
-
-                    return partInst.transform;
+                    if (partName != "Part_Chest") return null;
+                    GameObject carrier = new GameObject("Part_Chest");
+                    carrier.transform.SetParent(pivot, false);
+                    MeshRenderer mr = carrier.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = useShirt;
+                    mr.enabled = false;
+                    return carrier.transform;
                 },
                 height: height,
                 shoulderX: shldrX,
                 hipX: hipX,
                 shoulderY: 0.382f);
-        }
-
-        private static Material ResolveCharacterUrpMaterial(
-            string slot,
-            MaterialSet mats,
-            Material skin,
-            Material shirt,
-            Material pants,
-            Material hair)
-        {
-            if (slot.StartsWith("CharSkin")) return skin;
-            if (slot.StartsWith("CharShirt")) return shirt;
-            if (slot.StartsWith("CharUndershirt")) return mats.CharUndershirt;
-            if (slot.StartsWith("CharPants")) return pants;
-            if (slot.StartsWith("CharBelt")) return mats.CharBelt;
-            if (slot.StartsWith("CharBuckle")) return mats.SedanChrome;
-            if (slot.StartsWith("CharShoeSole")) return mats.CharShoeSole;
-            if (slot.StartsWith("CharShoes")) return mats.CharShoes;
-            if (slot.StartsWith("CharHair")) return hair;
-            if (slot.StartsWith("CharEyeWhite")) return mats.CharEyeWhite;
-            if (slot.StartsWith("CharEyeIris")) return mats.CharEyeIris;
-            if (slot.StartsWith("CharLips")) return mats.CharLips;
-            return shirt;
         }
 
         private static GameObject BuildPlayerPrefab(MaterialSet mats)
@@ -1796,20 +1795,11 @@ namespace OurWorld.Editor
                 : ((isSuv || isVan) ? 0.88f : 0.84f));
             float frontZ = halfLen + 0.02f;
 
-            string carFbx = isPickup ? "Car_Pickup.fbx"
-                : (isHatchback ? "Car_Hatchback.fbx"
-                : (isSports ? "Car_SportsCoupe.fbx"
-                : (isSuv ? "Car_SUV.fbx"
-                : (isVan ? "Car_DeliveryVan.fbx" : "Car_Sedan.fbx"))));
-            GameObject blenderCar = InstantiateBlenderModel(carFbx, "BlenderCarMesh", visualRoot.transform, mats, bodyPaintOverride: bodyMat);
-            if (blenderCar == null)
-            {
-                // Fallback primitive body if FBX hasn't imported yet
-                CreatePrimitiveChild("Placeholder_LowerBody", PrimitiveType.Cube, visualRoot.transform,
-                    new Vector3(0f, 0.62f, 0f), new Vector3(bodyWidth, 0.56f, bodyLength), bodyMat, removeCollider: true);
-                CreatePrimitiveChild("Placeholder_CabinRoof", PrimitiveType.Cube, visualRoot.transform,
-                    new Vector3(0f, 1.28f, -0.20f), new Vector3(bodyWidth * 0.82f, 0.42f, bodyLength * 0.42f), mats.SedanGlass, removeCollider: true);
-            }
+            // Paint-carrier placeholder immediately replaced on Awake by FleetKit (VehicleRig.Install -> Resources/Fleet/Coach_*.fbx)
+            CreatePrimitiveChild("Placeholder_LowerBody", PrimitiveType.Cube, visualRoot.transform,
+                new Vector3(0f, 0.62f, 0f), new Vector3(bodyWidth, 0.56f, bodyLength), bodyMat, removeCollider: true);
+            CreatePrimitiveChild("Placeholder_CabinRoof", PrimitiveType.Cube, visualRoot.transform,
+                new Vector3(0f, 1.28f, -0.20f), new Vector3(bodyWidth * 0.82f, 0.42f, bodyLength * 0.42f), mats.SedanGlass, removeCollider: true);
 
             float driverSeatY = isVan ? 0.68f : (isSuv ? 0.60f : (isPickup ? 0.52f : (isSports ? 0.34f : 0.45f)));
             float driverSeatZ = isVan ? 0.90f : (isPickup ? 0.12f : (isSports ? -0.32f : -0.25f));
@@ -1969,22 +1959,14 @@ namespace OurWorld.Editor
             pivot.transform.SetParent(parent, false);
             pivot.transform.localPosition = localPos;
 
-            GameObject blenderWheel = InstantiateBlenderModel("Car_Wheel.fbx", "BlenderWheelMesh", pivot.transform, mats);
-            if (blenderWheel != null)
-            {
-                float s = wheelRadius / 0.34f;
-                blenderWheel.transform.localScale = Vector3.one * s;
-            }
-            else
-            {
-                GameObject cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                cyl.name = "Placeholder_TireMesh";
-                cyl.transform.SetParent(pivot.transform, false);
-                cyl.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                cyl.transform.localScale = new Vector3(wheelRadius * 2f, 0.14f, wheelRadius * 2f);
-                Object.DestroyImmediate(cyl.GetComponent<Collider>());
-                cyl.GetComponent<Renderer>().sharedMaterial = mats.WheelRubber;
-            }
+            // Lightweight wheel pivot immediately replaced at runtime by FleetKit (Wheels_Fleet.fbx via VehicleRig)
+            GameObject cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cyl.name = "Placeholder_TireMesh";
+            cyl.transform.SetParent(pivot.transform, false);
+            cyl.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            cyl.transform.localScale = new Vector3(wheelRadius * 2f, 0.14f, wheelRadius * 2f);
+            Object.DestroyImmediate(cyl.GetComponent<Collider>());
+            cyl.GetComponent<Renderer>().sharedMaterial = mats.WheelRubber;
 
             return pivot.transform;
         }
@@ -2096,31 +2078,16 @@ namespace OurWorld.Editor
             visualRoot.transform.SetParent(root.transform, false);
 
             List<Renderer> headlightRenderers = new List<Renderer>();
-            GameObject blenderCar = InstantiateBlenderModel("Car_Sedan.fbx", "BlenderTrafficSedan", visualRoot.transform, mats, bodyPaintOverride: mats.TrafficBody);
-            if (blenderCar != null)
-            {
-                // Add all 4 sculpted Blender alloy wheels
-                CreateWheelVisual("TrafficWheel_FL", visualRoot.transform, new Vector3(-0.84f, 0.34f, 1.38f), mats, 0.34f);
-                CreateWheelVisual("TrafficWheel_FR", visualRoot.transform, new Vector3(0.84f, 0.34f, 1.38f), mats, 0.34f);
-                CreateWheelVisual("TrafficWheel_RL", visualRoot.transform, new Vector3(-0.84f, 0.34f, -1.32f), mats, 0.34f);
-                CreateWheelVisual("TrafficWheel_RR", visualRoot.transform, new Vector3(0.84f, 0.34f, -1.32f), mats, 0.34f);
-
-                foreach (Renderer r in blenderCar.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (r.gameObject.name == "Car_Headlights")
-                    {
-                        headlightRenderers.Add(r);
-                    }
-                }
-            }
-            else
-            {
-                CreatePrimitiveChild("Body", PrimitiveType.Cube, visualRoot.transform,
-                    new Vector3(0f, 0.58f, 0f), new Vector3(1.82f, 0.56f, 4.10f), mats.TrafficBody, removeCollider: true);
-                GameObject headL = CreatePrimitiveChild("HeadL", PrimitiveType.Cube, visualRoot.transform,
-                    new Vector3(-0.62f, 0.62f, 2.06f), new Vector3(0.32f, 0.14f, 0.06f), mats.LampGlow, removeCollider: true);
-                headlightRenderers.Add(headL.GetComponent<Renderer>());
-            }
+            // Lightweight traffic carrier immediately replaced at runtime by FleetKit (VehicleRig.Traffic -> Coach_* + Wheels_Fleet)
+            CreatePrimitiveChild("Placeholder_LowerBody", PrimitiveType.Cube, visualRoot.transform,
+                new Vector3(0f, 0.58f, 0f), new Vector3(1.82f, 0.56f, 4.10f), mats.TrafficBody, removeCollider: true);
+            CreateWheelVisual("TrafficWheel_FL", visualRoot.transform, new Vector3(-0.84f, 0.34f, 1.38f), mats, 0.34f);
+            CreateWheelVisual("TrafficWheel_FR", visualRoot.transform, new Vector3(0.84f, 0.34f, 1.38f), mats, 0.34f);
+            CreateWheelVisual("TrafficWheel_RL", visualRoot.transform, new Vector3(-0.84f, 0.34f, -1.32f), mats, 0.34f);
+            CreateWheelVisual("TrafficWheel_RR", visualRoot.transform, new Vector3(0.84f, 0.34f, -1.32f), mats, 0.34f);
+            GameObject headL = CreatePrimitiveChild("Placeholder_HeadlightL", PrimitiveType.Cube, visualRoot.transform,
+                new Vector3(-0.62f, 0.62f, 2.06f), new Vector3(0.32f, 0.14f, 0.06f), mats.LampGlow, removeCollider: true);
+            headlightRenderers.Add(headL.GetComponent<Renderer>());
 
             // E2: Traffic vehicle headlights glow at night (20:00-06:00) and turn off during day
             NightLight trafficHeadlights = root.AddComponent<NightLight>();

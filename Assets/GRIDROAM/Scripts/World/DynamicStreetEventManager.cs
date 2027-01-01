@@ -15,7 +15,8 @@ namespace OurWorld.World
         MarketFlashSale = 2,    // Pazarda anlık %50 indirim saati + sepet
         UrgentPharmacy = 3,     // Acil eczane / kurye teslimatı (süreli)
         StreetMusician = 4,     // Sokak müzisyeni performansı (enerji + moral)
-        DroppedGrocery = 5      // Komşunun düşen pazar poşeti
+        DroppedGrocery = 5,     // Komşunun düşen pazar poşeti
+        LostLuggage = 6
     }
 
     /// <summary>
@@ -74,7 +75,13 @@ namespace OurWorld.World
             new Vector3(-928.0f,0.12f,-195.0f)  // Kapalıçarşı
         };
 
-        private float _cooldown = 38f;
+        private float _cooldown = 25f;
+        private StreetEventKind? _previousKind;
+        private Transform _owner;
+        internal bool Gathering => HasActiveEvent && !_inDeliveryStage &&
+            (_activeKind == StreetEventKind.StreetMusician || _activeKind == StreetEventKind.MarketFlashSale);
+        internal int EventNumber { get; private set; }
+        internal bool WaitingForBag(Transform person) => _owner != null && _owner == person && HasActiveEvent;
         private GameObject _activeEventGo;
         private Transform _activeRingTransform;
         private Renderer _hazardRenderer;
@@ -161,6 +168,9 @@ namespace OurWorld.World
             if (!HasActiveEvent) return en ? "No active street event" : "Aktif sokak olayı yok";
             return _activeKind switch
             {
+                StreetEventKind.LostLuggage => _inDeliveryStage
+                    ? (en ? "Return the suitcase" : "Valizi teslim et")
+                    : (en ? "Lost suitcase" : "Unutulmuş valiz"),
                 StreetEventKind.StrandedDriver => en ? "Stranded Motorist (Battery/Tow Help)" : "Yolda Kalan Sürücü (Akü/Çekici Yardımı)",
                 StreetEventKind.LostCatRescue => _inDeliveryStage
                     ? (en ? "Return Lost Cat to Owner" : "Kaçan Kediyi Sahibine Teslim Et")
@@ -224,8 +234,18 @@ namespace OurWorld.World
                 Vector3 targetPos = ActiveEventTargetPos;
                 Vector3 diff = mode.ActiveWorldPosition - targetPos;
                 diff.y = 0f;
+                if (_owner != null && (!_owner.gameObject.activeInHierarchy ||
+                    (_owner.position - targetPos).sqrMagnitude > 4f))
+                {
+                    _owner = null;
+                    PlayerModeController.Instance.RaiseStatusMessage(LocalizationService.IsEnglish
+                        ? "They had to leave. Leave the case at the marked meeting point."
+                        : "Yolcu ayrılmak zorunda kaldı. Valizi işaretli buluşma noktasına bırak.");
+                }
                 float reachSq = mode.IsDriving ? 14.5f : 6.25f;
-                if (diff.sqrMagnitude <= reachSq)
+                if (diff.sqrMagnitude <= reachSq && (_activeKind != StreetEventKind.LostLuggage ||
+                    (!mode.IsDriving && Mathf.Abs(mode.ActiveWorldPosition.y - targetPos.y) < 2f &&
+                     NpcPathPlanner.LineFree(mode.transform, mode.ActiveWorldPosition, targetPos, out _))))
                 {
                     HandleReachedEventPoint();
                     return;
@@ -234,7 +254,7 @@ namespace OurWorld.World
                 if (_activeTimeLeft <= 0f)
                 {
                     ClearActiveEvent();
-                    _cooldown = Random.Range(65f, 100f);
+                    _cooldown = Random.Range(40f, 70f);
                 }
                 return;
             }
@@ -246,6 +266,33 @@ namespace OurWorld.World
             if (_cooldown > 0f) return;
 
             TrySpawnNearbyEvent(mode.ActiveWorldPosition, null, allowAnyDistance: false);
+        }
+
+        public static bool Eligible(StreetEventKind kind, StreetEventKind? previous, float hour, bool raining, bool saleActive)
+        {
+            if (previous == kind) return false;
+            if (kind == StreetEventKind.StreetMusician) return !raining && hour >= 10f && hour < 22f;
+            if (kind == StreetEventKind.MarketFlashSale && saleActive) return false;
+            if (kind == StreetEventKind.MarketFlashSale || kind == StreetEventKind.DroppedGrocery)
+                return hour >= 7f && hour < 20f;
+            return true;
+        }
+
+        private StreetEventKind ChooseEvent()
+        {
+            float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
+            bool raining = NeighborhoodWeatherSystem.Instance != null &&
+                NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower;
+            // Reservoir sampling keeps all eligible events equally likely without a temporary list.
+            StreetEventKind choice = StreetEventKind.StrandedDriver;
+            int count = 0;
+            for (int i = 0; i <= (int)StreetEventKind.LostLuggage; i++)
+            {
+                var kind = (StreetEventKind)i;
+                if (!Eligible(kind, _previousKind, hour, raining, IsFlashSaleActive)) continue;
+                if (Random.Range(0, ++count) == 0) choice = kind;
+            }
+            return choice;
         }
 
         private bool TrySpawnNearbyEvent(Vector3 playerPos, StreetEventKind? forcedKind, bool allowAnyDistance)
@@ -275,12 +322,15 @@ namespace OurWorld.World
                 return false;
             }
 
-            _activeKind = forcedKind ?? (StreetEventKind)Random.Range(0, 6);
+            _activeKind = forcedKind ?? ChooseEvent();
+            _previousKind = _activeKind;
+            EventNumber++;
             _inDeliveryStage = false;
             _activeEventPos = bestSpot;
             _activeTimeLeft = 75f;
             _activeReward = _activeKind switch
             {
+                StreetEventKind.LostLuggage => 110,
                 StreetEventKind.StrandedDriver => 125,
                 StreetEventKind.LostCatRescue => 135,
                 StreetEventKind.MarketFlashSale => 90,
@@ -294,6 +344,9 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             string msg = _activeKind switch
             {
+                StreetEventKind.LostLuggage => en
+                    ? "A passenger left a suitcase behind. Pick it up on foot and return it (+110 ₺)."
+                    : "Bir yolcu valizini unutmuş. Yaya olarak alıp teslim et (+110 ₺).",
                 StreetEventKind.StrandedDriver => en
                     ? "🚗 Street Event: Stranded motorist nearby with smoke & hazards! Give a battery jump (+125 ₺)."
                     : "🚗 Sokak Olayı: Yakında yolda kalmış bir sürücü var! Akü takviyesi & çekici yardımı yap (+125 ₺).",
@@ -436,12 +489,21 @@ namespace OurWorld.World
         {
             bool en = LocalizationService.IsEnglish;
 
-            // Two-stage events: Lost Cat Rescue & Urgent Pharmacy require delivering to a nearby house!
-            if (!_inDeliveryStage && (_activeKind == StreetEventKind.LostCatRescue || _activeKind == StreetEventKind.UrgentPharmacy))
+            if (!_inDeliveryStage && (_activeKind == StreetEventKind.LostCatRescue || _activeKind == StreetEventKind.UrgentPharmacy || _activeKind == StreetEventKind.LostLuggage))
             {
                 _inDeliveryStage = true;
                 _activeTimeLeft = 75f;
-                _deliveryTargetPos = PickDeliverySpot(_activeEventPos);
+                string ownerName = null;
+                if (_activeKind == StreetEventKind.LostLuggage && IslandCitizensPopulator.Instance != null)
+                    _owner = IslandCitizensPopulator.Instance.FindPassenger(_activeEventPos, out ownerName);
+                _deliveryTargetPos = _owner != null ? _owner.position : PickDeliverySpot(_activeEventPos);
+                if ((_deliveryTargetPos - _activeEventPos).sqrMagnitude < 36f)
+                {
+                    ClearActiveEvent();
+                    _cooldown = 15f;
+                    PlayerModeController.Instance?.RaiseStatusMessage(en ? "No safe delivery point nearby." : "Yakında güvenli teslim noktası yok.");
+                    return;
+                }
                 BuildEventVisual(_deliveryTargetPos, isDeliveryRing: true);
                 GameFeelAudio.PlayUiClick();
                 GameFeelAudio.SpawnBurst(_activeEventPos + Vector3.up * 0.5f, new Color(1.0f, 0.80f, 0.22f), 12, 0.55f);
@@ -450,6 +512,10 @@ namespace OurWorld.World
                 string stageMsg = _activeKind == StreetEventKind.LostCatRescue
                     ? (en ? "🐱 Cat rescued safely! Bring it to the golden owner doorstep beacon!" : "🐱 Kaçan kediyi yakaladın! Şimdi altın işaretteki sahibinin kapısına götür!")
                     : (en ? "💊 Urgent medicine picked up! Rush it to the golden doorstep beacon!" : "💊 Acil ilaç alındı! Altın işaretteki adrese hemen yetiştir!");
+                if (_activeKind == StreetEventKind.LostLuggage)
+                    stageMsg = _owner != null
+                        ? (en ? $"{ownerName} is waiting at the gold marker. Return the case on foot." : $"{ownerName} altın işaretin yanında bekliyor. Valizi yaya olarak teslim et.")
+                        : (en ? "Take the case to the marked address on foot." : "Valizi işaretli adrese yaya olarak götür.");
                 PlayerModeController.Instance?.RaiseStatusMessage(stageMsg);
                 return;
             }
@@ -478,8 +544,10 @@ namespace OurWorld.World
         private void CompleteEvent()
         {
             Vector3 burstPos = ActiveEventTargetPos;
+            if (_activeKind != StreetEventKind.MarketFlashSale && _activeKind != StreetEventKind.StreetMusician)
+                NpcWorldAwareness.NotifyGoodDeed(burstPos, _activeKind.ToString());
             ClearActiveEvent();
-            _cooldown = Random.Range(68f, 105f);
+            _cooldown = Random.Range(45f, 75f);
 
             SaveManager sm = SaveManager.Instance;
             if (sm != null && sm.Data != null)
@@ -506,6 +574,9 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             string thanks = _activeKind switch
             {
+                StreetEventKind.LostLuggage => en
+                    ? "Suitcase returned! +110 ₺ and +25 Rep."
+                    : "Valizi teslim ettin! +110 ₺ ve +25 saygınlık.",
                 StreetEventKind.StrandedDriver => en
                     ? $"🔧 Car battery jump-started! Grateful driver paid +{_activeReward} ₺ & +25 Rep!"
                     : $"🔧 Akü takviyesi başarılı! Sürücü teşekkür edip +{_activeReward} ₺ & +25 Saygınlık verdi!",
@@ -531,6 +602,7 @@ namespace OurWorld.World
         private void ClearActiveEvent()
         {
             if (_activeEventGo != null) Destroy(_activeEventGo);
+            _owner = null;
             _activeEventGo = null;
             _activeRingTransform = null;
             _hazardRenderer = null;

@@ -1,6 +1,7 @@
 using System.Collections;
 using OurWorld.Core;
 using OurWorld.Player;
+using OurWorld.Vehicle;
 using OurWorld.World;
 using UnityEngine;
 
@@ -193,13 +194,13 @@ namespace OurWorld.Diving
             }
             Vector3 q = Outward(AgroundAngle), ship = ShoreAt(AgroundAngle, 0f, -3f);
             Quaternion lie = Quaternion.LookRotation(Quaternion.Euler(0f, 142f, 0f) * q) * Quaternion.Euler(-6f, 0f, 13f);
-            WorldKit.Place("Ship_Aground", transform, ship, lie);
+            VehicleRig.Marine(transform, MarineStyle.Trawler, new Color(0.42f, 0.24f, 0.16f), ship, lie);
             Vector3 alongBeach = new Vector3(-q.z, 0f, q.x);
             WorldKit.Place("Beach_Ring", transform, ship - q * 3.8f + alongBeach * 2.4f + Vector3.up * 0.04f, 35f);
             WorldKit.Place("Nat_RockCluster", transform, ship + q * 2.8f - alongBeach * 4.2f, 110f);
-            BoxCollider hull = WorldKit.Solid("AgroundHull", transform, ship + lie * Vector3.up * .05f, new Vector3(3.7f, 2.6f, 11.4f));
+            BoxCollider hull = WorldKit.Solid("AgroundHull", transform, ship + lie * Vector3.up * .05f, new Vector3(4.1f, 2.6f, 12.6f));
             hull.transform.rotation = lie;
-            BoxCollider house = WorldKit.Solid("AgroundHouse", transform, ship + lie * new Vector3(0f, 2.4f, .6f), new Vector3(2.5f, 2.6f, 2.8f));
+            BoxCollider house = WorldKit.Solid("AgroundHouse", transform, ship + lie * new Vector3(0f, 2.4f, 1.65f), new Vector3(2.7f, 2.6f, 3.2f));
             house.transform.rotation = lie;
             _lantern = new GameObject("AgroundFind");
             _lantern.transform.SetParent(transform, false);

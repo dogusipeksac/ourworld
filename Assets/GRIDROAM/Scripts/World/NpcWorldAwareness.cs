@@ -40,6 +40,16 @@ namespace OurWorld.World
             OnViolenceOccurred?.Invoke(incidentPos, attackerPos, victim);
         }
 
+        public static bool InHornPath(Vector3 offset, Vector3 forward)
+        {
+            forward.y = 0f;
+            if (forward.sqrMagnitude < .01f) return false;
+            forward.Normalize();
+            float ahead = Vector3.Dot(offset, forward);
+            return ahead >= 0f && ahead <= 13.5f &&
+                Mathf.Abs(Vector3.Dot(offset, Vector3.Cross(Vector3.up, forward))) <= 1.85f;
+        }
+
         public static void NotifyHorn(Vector3 carPos, Vector3 carForward)
         {
             OnHornHeard?.Invoke(carPos, carForward);

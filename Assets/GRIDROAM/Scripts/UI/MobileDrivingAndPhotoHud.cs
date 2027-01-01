@@ -31,6 +31,8 @@ namespace OurWorld.UI
         private Text _photoBtnLabel;
         private GameObject _cityHubBtnObject;
         private Text _cityHubBtnLabel;
+        private GameObject _guideBtnObject;
+        private Text _guideBtnLabel;
         private GameObject _photoExitOverlay;
         private Text _photoExitLabel;
         private Text _photoSnapLabel;
@@ -116,6 +118,11 @@ namespace OurWorld.UI
                 {
                     bool showHub = !_inPhotoMode && !inSport && pm != null && !pm.IsModalLocked && !MainMenuController.IsMenuActive;
                     if (_cityHubBtnObject.activeSelf != showHub) _cityHubBtnObject.SetActive(showHub);
+                }
+                if (_guideBtnObject != null)
+                {
+                    bool showGuide = !_inPhotoMode && !inSport && pm != null && !pm.IsModalLocked && !MainMenuController.IsMenuActive;
+                    if (_guideBtnObject.activeSelf != showGuide) _guideBtnObject.SetActive(showGuide);
                 }
             }
 
@@ -267,6 +274,24 @@ namespace OurWorld.UI
             hrt.anchoredPosition = new Vector2(-175f, -100f);
             hrt.sizeDelta = new Vector2(72f, 46f);
 
+            // One-tap "Rehber / Guide" compass pill beside Btn_Phone (under MissionBox, zero overlap)
+            Button guideBtn = OurWorldUiKit.CreatePillButton("Btn_WorldGuide", safeArea, "Rehber", 19,
+                new Color(0.068f, 0.210f, 0.280f, 0.94f), OurWorldUiKit.AccentTeal,
+                new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.65f),
+                out _guideBtnLabel, () =>
+                {
+                    WorldGuidePanel.OpenGuide(-1);
+                });
+            UiArt.AddTabIcon(guideBtn, _guideBtnLabel, OurWorldIconId.UiCompass, 40f);
+            _guideBtnObject = guideBtn.gameObject;
+            RectTransform grt = (RectTransform)guideBtn.transform;
+            grt.anchorMin = new Vector2(0f, 1f);
+            grt.anchorMax = new Vector2(0f, 1f);
+            grt.pivot = new Vector2(0f, 1f);
+            grt.anchoredPosition = new Vector2(192f, -176f);
+            grt.sizeDelta = new Vector2(154f, 68f);
+            if (MainMenuController.IsMenuActive) _guideBtnObject.SetActive(false);
+
             // Dedicated minimal exit button on its own safe-area overlay canvas so it stays visible while HUD is hidden!
             GameObject cGo = new GameObject("PhotoModeExitCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             cGo.transform.SetParent(transform, false);
@@ -346,6 +371,7 @@ namespace OurWorld.UI
             if (_footCamLabel != null) _footCamLabel.text = camBtnText;
             if (_photoBtnLabel != null) _photoBtnLabel.text = isEn ? "Photo" : "Foto";
             if (_cityHubBtnLabel != null) _cityHubBtnLabel.text = isEn ? "City" : "Şehir";
+            if (_guideBtnLabel != null) _guideBtnLabel.text = isEn ? "Guide" : "Rehber";
             if (_photoExitLabel != null) _photoExitLabel.text = isEn ? "✕ Exit Photo" : "✕ Çık";
             if (_photoSnapLabel != null) _photoSnapLabel.text = isEn ? "Snap Photo" : "Fotoğraf Çek";
         }

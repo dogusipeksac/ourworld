@@ -71,20 +71,86 @@ def kiosk(k):
 
 @model('Prop_ATM', cat='street', lods=3)
 def atm(k):
+    """360-degree detailed modern Istanbul bank ATM kiosk (1.0 x 0.85 x 2.15 m, screen faces +y).
+    Also drives WorldKit Istanbul_ATM via fittings.py."""
     b = navy
+    b_hi = Mat(PMETAL, '#275382')
+    canopy = Mat(PMETAL, '#1D7E84')
+    cyan_scr = Mat(EMIT, '#58D6CE')
+    sign_glow = Mat(EMIT, '#3490D6')
+    grn_led = Mat(EMIT, '#56DC7E')
     if k.far:
-        k.span(-.48, .48, -.38, .38, 0, 2.1, b, skip='d')
-        k.face([(.34, .385, 1.18), (-.34, .385, 1.18), (-.34, .385, 1.58), (.34, .385, 1.58)], Mat(EMIT, '#4FB7B0'))
+        k.span(-.48, .48, -.38, .34, 0, 1.72, b, skip='d')
+        k.span(-.52, .52, -.40, .52, 1.72, 2.14, canopy)
+        k.face([(.34, .345, 1.18), (-.34, .345, 1.18), (-.34, .345, 1.58), (.34, .345, 1.58)], cyan_scr)
         return
-    k.span(-.47, .47, -.37, .3, 0, 2.1, b, bevel=.04, skip='d'); k.span(-.5, .5, -.4, .4, 0, .12, P.dark); k.span(-.46, .46, .3, .38, 1.68, 2.08, Mat(EMIT, '#2F6FB0'), bevel=.02)
-    if k.hi: k.lettering(0, 1.88, .7, .26, .385, P.white, 'ATM')
-    for s in (-1, 1): k.span(s * .43 - .035, s * .43 + .035, .3, .4, .12, 1.68, b.dark(1.2))
-    k.face([(.36, .31, 1.15), (-.36, .31, 1.15), (-.36, .305, 1.6), (.36, .305, 1.6)], P.dark); k.face([(.3, .32, 1.2), (-.02, .32, 1.2), (-.02, .315, 1.55), (.3, .315, 1.55)], Mat(EMIT, '#4FB7B0')); k.span(-.36, .36, .3, .52, .86, .92, P.chrome, bevel=.01)
-    k.face([(.36, .52, .92), (-.36, .52, .92), (-.36, .31, 1.12), (.36, .31, 1.12)], P.galv)
+    # Heavy charcoal base plinth + main bevelled bank kiosk chassis
+    k.span(-.50, .50, -.40, .42, 0, .14, P.dark, bevel=.015, skip='d')
+    k.span(-.46, .46, -.37, .30, .14, 1.74, b, bevel=.032, skip='d')
+    # Wrap-around teal accent collar band & overhanging illuminated bank canopy hood (reads cleanly from all 4 sides!)
+    k.span(-.485, .485, -.385, .36, 1.66, 1.74, canopy, bevel=.012)
+    k.span(-.52, .52, -.40, .52, 1.74, 2.14, b_hi, bevel=.028)
+    k.span(-.53, .53, -.41, .53, 2.08, 2.15, canopy, bevel=.012)
+    # Illuminated front ATM header lightbox + 3D lettering + side canopy accent light strips
+    k.span(-.46, .46, .48, .535, 1.79, 2.05, sign_glow, bevel=.015)
     if k.hi:
+        k.lettering(0, 1.92, .68, .22, .540, P.white, 'ATM')
+    for sx in (-1, 1):
+        # Side illuminated canopy bars + brushed chrome vertical corner trim strips (no blank blue sides!)
+        k.span(*sorted((sx * .505, sx * .530)), -.28, .44, 1.84, 2.00, canopy, bevel=.006)
+        k.span(*sorted((sx * .452, sx * .472)), -.28, .22, .20, 1.62, b_hi, bevel=.008)
+        k.span(*sorted((sx * .460, sx * .476)), -.22, .16, 1.38, 1.46, canopy)
+        for ys in (-.34, .26):
+            k.span(*sorted((sx * .448, sx * .470)), ys - .025, ys + .025, .14, 1.66, P.galv)
+    # Rear technician maintenance door, brushed steel frame, lock & cooling louvers (no blank back box!)
+    k.span(-.34, .34, -.382, -.366, .22, 1.30, b.dark(.84), bevel=.008)
+    k.span(-.36, .36, -.376, -.366, .20, 1.32, P.galv)
+    k.span(.22, .28, -.390, -.376, .74, .88, P.chrome, bevel=.004)
+    for i in range(4 if k.hi else 2):
+        zl = 1.40 + i * .055
+        k.span(-.32, .32, -.384, -.368, zl, zl + .024, P.dark)
+
+    # Front architectural privacy side wings flanking the interactive console (+Y face)
+    for sx in (-1, 1):
+        k.span(sx * .42 - .042, sx * .42 + .042, .30, .44, .14, 1.66, b_hi, bevel=.012)
+        k.span(sx * .42 - .024, sx * .42 + .024, .42, .455, .94, 1.62, canopy, bevel=.006)
+
+    # Brushed stainless fascia surround + recessed screen bezel + glowing bank display
+    k.span(-.38, .38, .29, .325, .88, 1.64, P.galv, bevel=.010)
+    k.span(-.34, .08, .315, .342, 1.16, 1.58, P.dark, bevel=.008)
+    k.face([(.05, .345, 1.20), (-.31, .345, 1.20), (-.31, .345, 1.54), (.05, .345, 1.54)], cyan_scr)
+    if k.hi:
+        # Screen UI header bar + 4+4 flanking stainless function keys
+        k.face([(.05, .348, 1.48), (-.31, .348, 1.48), (-.31, .348, 1.54), (.05, .348, 1.54)], b_hi)
+        for j in range(4):
+            zb = 1.24 + j * .068
+            for xb in (-.335, .075):
+                k.box((xb, .346, zb), (.028, .016, .030), P.chrome)
+
+    # Right column on fascia: green glowing contactless/card slot + receipt printer slot
+    k.span(.13, .34, .32, .358, 1.40, 1.47, grn_led, bevel=.006)
+    k.span(.16, .31, .350, .368, 1.425, 1.445, P.dark)
+    k.span(.13, .34, .32, .352, 1.24, 1.34, P.chrome, bevel=.005)
+    k.span(.16, .31, .346, .360, 1.28, 1.30, P.dark)
+    # Mini overhead security camera dome under canopy + warm downlight bar
+    k.beam((-.38, .44, 1.73), (.38, .44, 1.73), .05, .025, P.lamp)
+    if k.hi:
+        k.lathe_at(0, .35, 1.62, [(.045, 0), (.042, -.025), (.028, -.042), (0, -.048)], 10, P.dark)
+
+    # Sloped stainless PIN keypad shelf + sculpted keypad + lower cash dispenser bay
+    k.span(-.37, .37, .30, .52, .86, .92, P.chrome, bevel=.012)
+    k.face([(.36, .52, .92), (-.36, .52, .92), (-.36, .32, 1.12), (.36, .32, 1.12)], P.galv)
+    if k.hi:
+        # 3x4 PIN keypad + colored Cancel/Clear/Enter keys
         for i in range(3):
-            for j in range(3): k.box((-.14 - .07 * i + .2, .455 - .05 * j, 1.0 + .047 * j), (.045, .035, .02), P.dark)
-        k.span(-.3, -.1, .305, .33, 1.42, 1.46, Mat(EMIT, '#7BD88A')); k.span(-.32, -.08, .305, .32, 1.24, 1.32, P.chrome); k.span(-.34, .34, .3, .31, .4, .78, b.dark(.8)); k.beam((-.42, .41, 2.1), (.42, .41, 2.1), .06, .04, P.lamp)
+            for j in range(4):
+                k.box((-.22 + i * .062, .475 - j * .036, .955 + j * .036), (.042, .026, .016), P.dark)
+        for j, cm in enumerate((P.red, P.yellow, grn_led)):
+            k.box((.01, .465 - j * .042, .965 + j * .042), (.052, .028, .018), cm)
+    # Cash dispenser recessed pocket + lower front cabinet service panel
+    k.span(-.34, .34, .30, .335, .64, .79, P.dark, bevel=.008)
+    k.span(-.24, .24, .325, .365, .69, .74, P.chrome, bevel=.005)
+    k.span(-.34, .34, .30, .318, .22, .58, b.dark(.86), bevel=.006)
 
 
 @model('Prop_SimitCart', cat='street', lods=3)

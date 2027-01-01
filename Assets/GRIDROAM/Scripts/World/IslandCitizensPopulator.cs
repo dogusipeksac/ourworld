@@ -65,6 +65,11 @@ namespace OurWorld.World
             public float PauseTimer;
             public float PlayActionTimer;
             public float GreetingCooldown;
+            public string RememberedDeed;
+            public float RememberUntil, AlertUntil, WatchUntil;
+            public Vector3 WatchPoint;
+            public float NextSightCheck;
+            public bool CanSeePlayer;
             public float TalkTimer;
             public float LookRetarget;
             public string[] LinesTr;
@@ -187,6 +192,8 @@ namespace OurWorld.World
             NpcWorldAwareness.OnCarAlarmSounded += HandleWorldAlarm;
             NpcWorldAwareness.OnPropImpactOccurred += HandleWorldPropImpact;
             NpcWorldAwareness.OnRecklessDriving += HandleWorldRecklessDriving;
+            NpcWorldAwareness.OnGoodDeedWitnessed += RememberHelp;
+            NpcWorldAwareness.OnStoreAlarmTriggered += HandleShopAlarm;
 
             Debug.Log($"[Kuzeyyaka IslandDiverseCitizensPopulator] Populated {_citizens.Count} diverse Kuzeyyaka Island citizens (children, families, elders, students, sweepers, couriers, workers & Zabıta) across Çınarlı + 6 Kuzeyyaka districts.");
         }
@@ -198,6 +205,8 @@ namespace OurWorld.World
             NpcWorldAwareness.OnCarAlarmSounded -= HandleWorldAlarm;
             NpcWorldAwareness.OnPropImpactOccurred -= HandleWorldPropImpact;
             NpcWorldAwareness.OnRecklessDriving -= HandleWorldRecklessDriving;
+            NpcWorldAwareness.OnGoodDeedWitnessed -= RememberHelp;
+            NpcWorldAwareness.OnStoreAlarmTriggered -= HandleShopAlarm;
 
             if (_subscribed && PlayerModeController.Instance != null)
             {
@@ -714,6 +723,16 @@ namespace OurWorld.World
             // smoothly across the entire 1.5 km x 1.4 km real Hamidiye street grid!
             // -----------------------------------------------------------------
             PopulateHamidiyeFullStreetsCitizens(root, template, ref idSeq, lowTier);
+
+            // Append so existing interaction IDs stay stable. Walk back along established pavements.
+            string[] classmates = { "Deniz", "İpek", "Ozan", "Duru", "Barış", "Cansu", "Aras", "İdil", "Eren", "Damla" };
+            for (int i = 0; i < maxStudents; i += lowTier ? 2 : 1)
+            {
+                Vector3[] route = studentConfigs[i].route;
+                SpawnCitizen(root, template, idSeq++, classmates[i], "Öğrenci", "Student",
+                    CitizenArchetype.Student, new[] { route[1], route[0] }, UnityEngine.Random.Range(1.49f, 1.86f),
+                    StudentLinesTr, StudentLinesEn, accessoryVariant: i + 10);
+            }
         }
 
         private void PopulateHamidiyeFullStreetsCitizens(Transform root, ProceduralHumanoid template, ref int idSeq, bool lowTier)
@@ -1351,6 +1370,11 @@ namespace OurWorld.World
         // =====================================================================
         // UPDATE LOOP — 3-TIER DISTANCE LOD + REALISTIC ARCHETYPE AI
         // =====================================================================
+        // Keep the original list stable for interaction IDs, families and staggered updates.
+        private readonly List<(int index, float distanceSq, float priority)> _nearby = new(128);
+        private static readonly System.Comparison<(int index, float distanceSq, float priority)> ByPriority =
+            (a, b) => a.priority != b.priority ? a.priority.CompareTo(b.priority) : a.index.CompareTo(b.index);
+
         private void Update()
         {
             float dt = Time.deltaTime;
@@ -1370,7 +1394,8 @@ namespace OurWorld.World
             float nearR = isLowMob ? 24f : 32f;
             float cullDistSq = cullR * cullR;
             float nearDistSq = nearR * nearR;
-            int maxActive = isLowMob ? 10 : 20;
+            int maxActive = isLowMob ? 12 : 26;
+            _nearby.Clear();
             int activeCount = 0;
             float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
 
@@ -1384,17 +1409,38 @@ namespace OurWorld.World
                 float dz = pos.z - view.z;
                 float distSq = dx * dx + dz * dz;
 
-                // Tier 3: Far distance cull + Hard Android Simultaneous Active Skinned Character Cap!
-                if (distSq > cullDistSq || (activeCount >= maxActive && distSq > 18f * 18f))
+                if (distSq > cullDistSq)
                 {
-                    if (c.Root.activeSelf) c.Root.SetActive(false);
+                    if (c.Root.activeSelf)
+                    {
+                        c.Mind?.Cancel();
+                        c.Root.SetActive(false);
+                    }
                     continue;
                 }
-                if (!c.Root.activeSelf)
+                if (!c.Root.activeSelf && AtHome(c, i, hour)) continue;
+                // A small preference for visible actors prevents swapping at the budget boundary.
+                float priority = distSq <= 18f * 18f ? 0f : distSq * (c.Root.activeSelf ? .85f : 1f);
+                _nearby.Add((i, distSq, priority));
+            }
+
+            _nearby.Sort(ByPriority);
+            foreach (var candidate in _nearby)
+            {
+                int i = candidate.index;
+                float distSq = candidate.distanceSq;
+                DiverseCitizen c = _citizens[i];
+                if (activeCount >= maxActive && distSq > 18f * 18f)
                 {
-                    if (AtHome(c, i, hour)) continue;
-                    c.Root.SetActive(true);
+                    if (c.Root.activeSelf)
+                    {
+                        c.Mind?.Cancel();
+                        c.Root.SetActive(false);
+                    }
+                    continue;
                 }
+                if (!c.Root.activeSelf) c.Root.SetActive(true);
+                Vector3 pos = c.Root.transform.position;
                 activeCount++;
 
                 // Tier 2: Mid-range throttle (44..98m) — update 1/4th per frame with 4x dt
@@ -1529,6 +1575,18 @@ namespace OurWorld.World
             {
                 c.FleeTimer -= dt;
                 float fleeSpeed = c.IsChild ? 3.55f : 3.95f;
+                if (c.ParentPartner?.Root != null && c.ParentPartner.Root.activeInHierarchy &&
+                    c.ParentPartner.FleeTimer > 0f)
+                {
+                    // Follow the fleeing adult without cutting back through the source of danger.
+                    Vector3 towardParent = c.ParentPartner.Root.transform.position - tr.position;
+                    towardParent.y = 0f;
+                    if (Vector3.Dot(towardParent, c.FleeDir) >= 0f && towardParent.sqrMagnitude > 2.25f)
+                    {
+                        c.FleeDir = towardParent.normalized;
+                        fleeSpeed = 4.35f;
+                    }
+                }
                 Vector3 dir = NpcSmartNavigation.ComputeSmartSteering(tr, c.FleeDir, 2.0f, c.IsChild ? 0.24f : 0.30f, avoidPlayer: false);
                 bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, dir * (fleeSpeed * dt), ref c.FleeDir, true, c.IsChild ? 0.24f : 0.30f, urgent: true);
                 if (moved)
@@ -1551,9 +1609,23 @@ namespace OurWorld.World
                 return;
             }
 
+            bool waiting = DynamicStreetEventManager.Instance != null && DynamicStreetEventManager.Instance.WaitingForBag(tr);
+            if (!onRoadway && (waiting || Time.time < c.WatchUntil))
+            {
+                Vector3 target = waiting ? focusPos : c.WatchPoint;
+                Vector3 toward = target - tr.position;
+                toward.y = 0f;
+                if (toward.sqrMagnitude > .01f)
+                    tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(toward), 1f - Mathf.Exp(-5f * dt));
+                NpcPathPlanner.ResetMotion(tr);
+                c.Humanoid?.SetLocomotion(0f, true, 0f);
+                c.Humanoid?.SetLookAtPoint(true, target + Vector3.up * 1.3f);
+                return;
+            }
+
             if (c.Mind != null)
             {
-                if (onRoadway || c.PauseTimer > 4.8f) c.Mind.Cancel();
+                if (onRoadway || c.PauseTimer > 4.8f || Time.time < c.AlertUntil) c.Mind.Cancel();
                 else if (c.Mind.Tick(dt, focusPos, distSq, isRaining)) return;
             }
 
@@ -1764,12 +1836,39 @@ namespace OurWorld.World
 
         private void UpdateProximityRealism(DiverseCitizen c, float dt, Vector3 focusPos, float distSq, bool en)
         {
-            if (distSq < 9.5f * 9.5f)
+            if (distSq < 9.5f * 9.5f && Time.time >= c.NextSightCheck)
+            {
+                c.NextSightCheck = Time.time + .25f;
+                Transform body = c.Root.transform;
+                Vector3 delta = focusPos - body.position;
+                c.CanSeePlayer = Mathf.Abs(delta.y) < 2f &&
+                    (distSq < 2.25f || Vector3.Dot(body.forward, delta) > 0f) &&
+                    NpcPathPlanner.LineFree(body, body.position, focusPos, out _);
+            }
+            if (distSq < 9.5f * 9.5f && c.CanSeePlayer)
             {
                 if (c.Mind == null || !c.Mind.Looking) c.Humanoid?.SetLookAtPoint(true, focusPos + Vector3.up * 1.42f);
 
                 if (distSq < 5.5f * 5.5f && c.GreetingCooldown <= 0f && _globalBubbleCooldown <= 0f)
                 {
+                    if (Time.time < c.AlertUntil) return;
+                    if (Time.time < c.RememberUntil && c.RememberedDeed != null)
+                    {
+                        string thanks = c.RememberedDeed switch
+                        {
+                            nameof(StreetEventKind.LostLuggage) => en ? "Good thing you found that suitcase!" : "İyi ki o valizi buldun!",
+                            nameof(StreetEventKind.LostCatRescue) => en ? "That cat is finally home!" : "Kedi de sonunda evine kavuştu!",
+                            nameof(StreetEventKind.UrgentPharmacy) => en ? "You got the medicine there in time!" : "İlacı tam vaktinde yetiştirdin!",
+                            nameof(StreetEventKind.StrandedDriver) => en ? "That driver would still be stuck without you." : "Sen olmasan o araba hâlâ yoldaydı.",
+                            _ => en ? "I saw you help our neighbor. Thanks!" : "Komşuya yardım ettiğini gördüm. Sağ ol!"
+                        };
+                        c.RememberedDeed = null;
+                        c.GreetingCooldown = 28f;
+                        _globalBubbleCooldown = 4.2f;
+                        c.Humanoid?.PlayWave();
+                        NpcSpeechBubbleManager.Say(c.Root.transform, c.DisplayName, thanks, 3f, NpcBubbleMood.Friendly, c.BubbleHeight);
+                        return;
+                    }
                     // Context + memory aware: time, weather, player state, archetype, place, acquaintance, own lines.
                     if (!NpcDialogueBrain.TryPickGreeting(c.Root.transform, DialogueRoleOf(c), en, c.LinesTr, c.LinesEn, 0,
                             out string line, out NpcBubbleMood mood))
@@ -2263,6 +2362,51 @@ namespace OurWorld.World
         // =====================================================================
         // WORLD AWARENESS EVENT REACTIONS
         // =====================================================================
+        private static bool Available(DiverseCitizen c) =>
+            c.Root != null && c.Root.activeInHierarchy && !c.IsAirborne && c.KnockdownTimer <= 0f &&
+            c.FightTimer <= 0f && c.FleeTimer <= 0f && c.SidestepTimer <= 0f && c.StumbleVel.sqrMagnitude < .04f;
+
+        internal Transform FindPassenger(Vector3 bag, out string name)
+        {
+            DiverseCitizen best = null;
+            float bestSq = 35f * 35f;
+            foreach (var c in _citizens)
+            {
+                if (!Available(c) || c.IsChild || c.IsAuthority || c.Archetype == CitizenArchetype.Courier ||
+                    c.Archetype == CitizenArchetype.Sweeper || c.Archetype == CitizenArchetype.Worker ||
+                    c.PauseTimer > 0f || c.AlertUntil > Time.time || c.Mind?.Now != NpcDailyMind.Doing.Nothing) continue;
+                Vector3 pos = c.Root.transform.position;
+                float sq = (pos - bag).sqrMagnitude;
+                if (sq < 9f * 9f || sq >= bestSq || NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _) ||
+                    NpcPathPlanner.OverWater(pos) || NpcSmartNavigation.IsInsideSportsCourt(pos, .45f)) continue;
+                bestSq = sq;
+                best = c;
+            }
+            name = best?.DisplayName;
+            if (best == null) return null;
+            best.Humanoid?.PlayWave();
+            return best.Root.transform;
+        }
+
+        private void RememberHelp(Vector3 point, string tag)
+        {
+            foreach (var c in _citizens)
+            {
+                if (!Available(c) || c.AlertUntil > Time.time) continue;
+                Transform body = c.Root.transform;
+                Vector3 delta = point - body.position;
+                if (delta.sqrMagnitude > 14f * 14f || Mathf.Abs(delta.y) > 2f ||
+                    (delta.sqrMagnitude > 16f && Vector3.Dot(delta, body.forward) < 0f) ||
+                    !NpcPathPlanner.LineFree(body, body.position, point, out _)) continue;
+                c.RememberedDeed = tag;
+                c.RememberUntil = Time.time + 180f;
+                c.GreetingCooldown = 9f;
+                if (delta.sqrMagnitude < 36f && c.Mind?.Now == NpcDailyMind.Doing.Nothing) c.Humanoid?.PlayWave();
+            }
+        }
+
+        private void HandleShopAlarm(Vector3 point, string shop) => HandleWorldAlarm(point);
+
         private void HandleWorldViolence(Vector3 incidentPos, Vector3 attackerPos, TownPedestrian victim)
         {
             bool en = LocalizationService.IsEnglish;
@@ -2275,6 +2419,12 @@ namespace OurWorld.World
                 d.y = 0f;
                 if (d.sqrMagnitude > 18f * 18f) continue;
 
+                Transform witness = c.Root.transform;
+                if (!NpcPathPlanner.LineFree(witness, witness.position, incidentPos, out _)) continue;
+                c.AlertUntil = Time.time + (c.IsChild ? 32f : 21f);
+                c.WatchUntil = 0f;
+                c.RememberedDeed = null;
+                c.Mind?.Cancel();
                 if (c.IsAuthority && c.FightTimer <= 0f)
                 {
                     c.FightTimer = 11f;
@@ -2285,10 +2435,19 @@ namespace OurWorld.World
                 }
                 else if (c.FleeTimer <= 0f && c.FightTimer <= 0f)
                 {
+                    // Distant adults keep watch from the pavement instead of joining the stampede.
+                    if (!c.IsChild && d.sqrMagnitude > 100f && c.Archetype != CitizenArchetype.Mother &&
+                        c.Archetype != CitizenArchetype.Father && !NpcSmartNavigation.IsOnVehicleRoadway(witness.position, out _, out _))
+                    {
+                        c.WatchPoint = incidentPos;
+                        c.WatchUntil = Time.time + UnityEngine.Random.Range(2f, 4f);
+                        continue;
+                    }
                     Vector3 away = c.Root.transform.position - attackerPos;
                     away.y = 0f;
                     c.FleeDir = away.sqrMagnitude > 0.01f ? away.normalized : c.Root.transform.forward;
-                    c.FleeTimer = UnityEngine.Random.Range(4.2f, 6.8f);
+                    c.FleeTimer = c.ParentPartner != null && c.ParentPartner.FleeTimer > 0f
+                        ? c.ParentPartner.FleeTimer : UnityEngine.Random.Range(4.2f, 6.8f);
                     c.Humanoid?.PlayStartled(0.80f, incidentPos);
                     if (reacted < 2)
                     {
@@ -2308,13 +2467,24 @@ namespace OurWorld.World
             for (int i = 0; i < _citizens.Count; i++)
             {
                 DiverseCitizen c = _citizens[i];
-                if (c == null || c.Root == null || !c.Root.activeInHierarchy || c.CarDodgeCooldown > 0f) continue;
+                if (!Available(c) || c.CarDodgeCooldown > 0f || c.Mind?.Seated == true) continue;
                 Vector3 toMe = c.Root.transform.position - carPos;
                 toMe.y = 0f;
                 if (toMe.sqrMagnitude > 13f * 13f) continue;
 
+                if (!NpcWorldAwareness.InHornPath(toMe, carFwd))
+                {
+                    if (toMe.sqrMagnitude < 36f && c.EventReactCooldown <= 0f && c.Mind?.Now == NpcDailyMind.Doing.Nothing)
+                    {
+                        c.EventReactCooldown = 5f;
+                        c.WatchPoint = carPos;
+                        c.WatchUntil = Time.time + .75f;
+                    }
+                    continue;
+                }
+                c.Mind?.Cancel();
                 float side = Vector3.Dot(toMe, right) >= 0f ? 1f : -1f;
-                c.SidestepDir = right * side;
+                c.SidestepDir = NpcSmartNavigation.IsOnVehicleRoadway(c.Root.transform.position, out Vector3 curb, out _) ? curb : right * side;
                 c.SidestepDuration = 0.78f;
                 c.SidestepTimer = 0.78f;
                 c.SidestepPeakSpeed = 2.9f;
@@ -2332,9 +2502,12 @@ namespace OurWorld.World
                 Vector3 d = alarmPos - c.Root.transform.position;
                 d.y = 0f;
                 if (d.sqrMagnitude > 18f * 18f) continue;
+                if (!Available(c) || c.Mind?.Seated == true || Time.time < c.AlertUntil) continue;
+                c.Mind?.Cancel();
                 c.EventReactCooldown = 10f;
-                c.PauseTimer = Mathf.Max(c.PauseTimer, 2.0f);
-                c.Humanoid?.SetLookAtPoint(true, alarmPos + Vector3.up);
+                c.WatchPoint = alarmPos;
+                c.WatchUntil = Time.time + (c.IsAuthority ? 4f : UnityEngine.Random.Range(.8f, 2.3f));
+                c.AlertUntil = Time.time + (c.IsChild ? 15f : 8f);
             }
         }
 

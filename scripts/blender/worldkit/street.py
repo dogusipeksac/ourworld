@@ -125,8 +125,36 @@ def pad(k):
     [k.beam((-a, s * .7, -.2), (a, s * .7, -.2), .12, .1, steel_l) for s in (-1, 1)]
 
 
-@model('Prop_ParkourPost', cat='street', lods=1)
-def ppost(k): k.span(-.12, .12, -.12, .12, 0, 1, steel_l, skip='td')
+@model('Prop_ParkourPost', cat='street', lods=3)
+def ppost(k):
+    """Architectural steel truss support column (0.28 x 0.28 x 1.0 m, scaled vertically by ParkourAndPhotoQuestManager).
+    Vertical steel flanges and channel ribs stay crisp under any Y scale factor."""
+    if k.far:
+        k.span(-.125, .125, -.125, .125, 0, 1.0, steel_l, skip='td')
+        return
+    # Slim anchor baseplate & top mounting capital flange
+    k.span(-.155, .155, -.155, .155, .000, .024, steel, bevel=.006 if k.hi else 0, skip='d')
+    k.span(-.155, .155, -.155, .155, .976, 1.000, steel, bevel=.006 if k.hi else 0, skip='t')
+    # Recessed dark steel core column
+    k.span(-.086, .086, -.086, .086, .022, .978, P.dark, skip='td')
+    # 4 chamfered projecting galvanized corner L-chords (structural H/box-truss silhouette)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x0, x1 = sorted((sx * .072, sx * .136))
+            y0, y1 = sorted((sy * .072, sy * .136))
+            k.span(x0, x1, y0, y1, .022, .978, steel_l, bevel=.008 if k.hi else 0, skip='td')
+    # High-vis safety-yellow vertical guide ribs nestled cleanly inside all 4 recessed channels
+    for s in (-1, 1):
+        k.span(-.026, .026, *sorted((s * .084, s * .102)), .024, .976, P.yellow, skip='td')
+        k.span(*sorted((s * .084, s * .102)), -.026, .026, .024, .976, P.yellow, skip='td')
+    # Intermediate steel collar tie-bands (adds industrial detail without excessive stretch distortion)
+    if k.hi:
+        for zc in (.33, .67):
+            k.span(-.144, .144, -.144, .144, zc - .014, zc + .014, steel, bevel=.004)
+            # Small bolted corner gusset plates
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    k.box((sx * .142, sy * .142, zc), (.020, .020, .042), P.galv)
 
 
 @model('Prop_ParkourStart', cat='street', lods=3)

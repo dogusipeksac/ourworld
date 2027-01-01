@@ -1032,20 +1032,35 @@ namespace OurWorld.World
         }
 
         /// <summary>
-        /// Spawns GPU-instanced, LOD-distance-culled Cycles-baked cast-iron ISKI manhole covers
-        /// and curbside storm drain grates along Selman Sokağı and major signalized intersections.
+        /// Spawns single-material SRP-batched WorldKit cast-iron ISKI manhole covers (Road_ManholeCover)
+        /// and curbside storm drain grates (Road_StormDrain) along Selman Sokağı and major signalized intersections.
         /// Zero colliders and flush Y=+0.014m offset eliminate physics bumps and Z-fighting.
+        /// Falls back to legacy RoadInfra meshes only if WorldKit models are unavailable.
         /// </summary>
         private void SpawnRoadMicroDetails()
         {
-            GameObject manholePrefab = Resources.Load<GameObject>("RoadInfra/Street_ManholeCover");
-            GameObject drainPrefab = Resources.Load<GameObject>("RoadInfra/Street_StormDrain");
-            Material manholeMat = Resources.Load<Material>("RoadInfra/M_PBR_ManholeCover");
-            Material drainMat = Resources.Load<Material>("RoadInfra/M_PBR_StormDrain");
+            bool useKitManhole = WorldKit.Has("Road_ManholeCover");
+            bool useKitDrain = WorldKit.Has("Road_StormDrain");
 
-            Mesh manholeMesh = manholePrefab != null ? manholePrefab.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
-            Mesh drainMesh = drainPrefab != null ? drainPrefab.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
-            if ((manholeMesh == null || manholeMat == null) && (drainMesh == null || drainMat == null))
+            Mesh manholeMesh = null;
+            Material manholeMat = null;
+            Mesh drainMesh = null;
+            Material drainMat = null;
+
+            if (!useKitManhole)
+            {
+                GameObject manholePrefab = Resources.Load<GameObject>("RoadInfra/Street_ManholeCover");
+                manholeMat = Resources.Load<Material>("RoadInfra/M_PBR_ManholeCover");
+                manholeMesh = manholePrefab != null ? manholePrefab.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
+            }
+            if (!useKitDrain)
+            {
+                GameObject drainPrefab = Resources.Load<GameObject>("RoadInfra/Street_StormDrain");
+                drainMat = Resources.Load<Material>("RoadInfra/M_PBR_StormDrain");
+                drainMesh = drainPrefab != null ? drainPrefab.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
+            }
+
+            if (!useKitManhole && !useKitDrain && (manholeMesh == null || manholeMat == null) && (drainMesh == null || drainMat == null))
             {
                 return;
             }
@@ -1057,17 +1072,22 @@ namespace OurWorld.World
                             Application.platform == RuntimePlatform.IPhonePlayer;
             float mobileCullScale = isMobile ? 1.65f : 1.0f;
 
-            void PlaceProp(string name, Mesh mesh, Material mat, Vector3 pos, float yawDeg, float cullHeightPct)
+            void PlaceMicroDetail(string name, string kitModel, bool useKit, Mesh fallbackMesh, Material fallbackMat, Vector3 pos, float yawDeg, float cullHeightPct)
             {
-                if (mesh == null || mat == null) return;
+                if (useKit)
+                {
+                    WorldKit.Place(kitModel, infraRoot, pos, yawDeg, shadows: false, name: name);
+                    return;
+                }
+                if (fallbackMesh == null || fallbackMat == null) return;
                 GameObject go = new GameObject(name);
                 go.transform.SetParent(infraRoot, false);
                 go.transform.position = pos;
                 go.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
                 MeshFilter mf = go.AddComponent<MeshFilter>();
-                mf.sharedMesh = mesh;
+                mf.sharedMesh = fallbackMesh;
                 MeshRenderer mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = mat;
+                mr.sharedMaterial = fallbackMat;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = true;
                 LODGroup lg = go.AddComponent<LODGroup>();
@@ -1082,11 +1102,11 @@ namespace OurWorld.World
             for (float x = -72f; x <= 84f; x += 26f)
             {
                 if (Mathf.Abs(x - (-3.5f)) < 5.5f) continue; // Keep clear of mid-block crosswalk zebra
-                PlaceProp($"ISKI_Manhole_Selman_{manholeCount++}", manholeMesh, manholeMat,
+                PlaceMicroDetail($"ISKI_Manhole_Selman_{manholeCount++}", "Road_ManholeCover", useKitManhole, manholeMesh, manholeMat,
                     new Vector3(x, 0.014f, 1.35f), (x * 17f) % 360f, 0.014f);
-                PlaceProp($"StormDrain_SelmanN_{drainCount++}", drainMesh, drainMat,
+                PlaceMicroDetail($"StormDrain_SelmanN_{drainCount++}", "Road_StormDrain", useKitDrain, drainMesh, drainMat,
                     new Vector3(x + 6.5f, 0.014f, 3.35f), 0f, 0.016f);
-                PlaceProp($"StormDrain_SelmanS_{drainCount++}", drainMesh, drainMat,
+                PlaceMicroDetail($"StormDrain_SelmanS_{drainCount++}", "Road_StormDrain", useKitDrain, drainMesh, drainMat,
                     new Vector3(x - 6.5f, 0.014f, -3.35f), 180f, 0.016f);
             }
 
@@ -1100,14 +1120,14 @@ namespace OurWorld.World
                 Vector3 curbB = z.Center - z.CrossAxis * (z.HalfRoadWidth - 0.35f) - z.RoadAxis * 3.8f;
                 curbA.y = 0.014f;
                 curbB.y = 0.014f;
-                PlaceProp($"StormDrain_CW_{i}_A", drainMesh, drainMat, curbA, yaw + 90f, 0.016f);
-                PlaceProp($"StormDrain_CW_{i}_B", drainMesh, drainMat, curbB, yaw - 90f, 0.016f);
+                PlaceMicroDetail($"StormDrain_CW_{i}_A", "Road_StormDrain", useKitDrain, drainMesh, drainMat, curbA, yaw + 90f, 0.016f);
+                PlaceMicroDetail($"StormDrain_CW_{i}_B", "Road_StormDrain", useKitDrain, drainMesh, drainMat, curbB, yaw - 90f, 0.016f);
 
                 if (i % 2 == 0)
                 {
                     Vector3 mhPos = z.Center + z.RoadAxis * 5.2f + z.CrossAxis * 1.25f;
                     mhPos.y = 0.014f;
-                    PlaceProp($"ISKI_Manhole_CW_{manholeCount++}", manholeMesh, manholeMat, mhPos, (i * 47f) % 360f, 0.014f);
+                    PlaceMicroDetail($"ISKI_Manhole_CW_{manholeCount++}", "Road_ManholeCover", useKitManhole, manholeMesh, manholeMat, mhPos, (i * 47f) % 360f, 0.014f);
                 }
             }
         }

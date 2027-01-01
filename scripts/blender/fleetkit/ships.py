@@ -180,15 +180,16 @@ def build_naval_hull(
         if rub_rail_r > 0.0 and pb.mid:
             pb.tube(gunwale_pts, rub_rail_r, gunwale_mat, segs=6 if pb.hi else 5, smooth_path=False)
 
-    # Transom Stern Closure (at st[0])
-    s0 = st[0]
-    if s0[1] > 0.12:
-        u_wl0 = u_at_y(s0, waterline_y)
-        u_bt0 = max(u_wl0 + 0.03, u_at_y(s0, waterline_y + boot_h))
-        for u_a, u_b, m_tr in ((0.0, u_wl0, lower_mat), (u_wl0, u_bt0, boot_mat), (u_bt0, 1.0, topside_mat)):
-            pa_l, pa_r = section_pt(s0, -1.0, u_a), section_pt(s0, 1.0, u_a)
-            pb_l, pb_r = section_pt(s0, -1.0, u_b), section_pt(s0, 1.0, u_b)
-            pb.loft([[pa_l, pa_r], [pb_l, pb_r]], m_tr, outward_hint=(0.0, -0.1, -1.0))
+    # Close both ends with exactly the same stations as the side skins.
+    for row,normal in [(st[0],-1),(st[-1],1)]:
+        wl = u_at_y(row,waterline_y)
+        boot = max(wl+.03,u_at_y(row,waterline_y+boot_h))
+        for start,end,mat in [(0,wl,lower_mat),(wl,boot,boot_mat),(boot,1,topside_mat)]:
+            samples = [0,1]
+            if mat is not boot_mat:
+                samples = ([0,.38,.74,1] if start==0 else [0,.35,.70,1]) if pb.hi else ([0,.5,1] if pb.mid else samples)
+            pb.loft([[section_pt(row,side,lerp(start,end,t)) for side in (-1,1)] for t in samples],
+                    mat,outward_hint=(0,0,normal))
 
     # Weather Deck / Recessed Open Cockpit Sole
     deck_rings = []
@@ -213,6 +214,37 @@ def build_naval_hull(
     pb.loft(deck_rings, deck_mat, auto_angle=44.0, outward_hint=(0.0, 1.0, 0.0))
 
 
+    length = st[-1][0]-st[0][0]
+    if pb.hi:
+        # Caulking follows camber and cockpit depth. Keep a clear margin at the gunwale.
+        for index in (1,3):
+            for j in range(1,7):
+                path = [row[2].lerp(row[index], j/7)+Vector((0,.002,0)) for row in deck_rings]
+                pb.tube(path,min(.009,.002+length*.00016),M_TEAK_DARK if deck_mat!=M_TEAK_DARK else M_TEAK,
+                        segs=3,smooth_path=False)
+        for side in (1,-1):
+            for fraction in (.15,.76):
+                row = deck_rings[int(fraction*(len(st)-1))]
+                _add_cleat(pb,row[2].lerp(row[1 if side<0 else 3],.94),scale=min(1.65,length*.095))
+        # Split windlass with a central chain gypsy.
+        pos = deck_rings[-3][2]
+        scale = min(2,length*.078)
+        pb.cyl(pos-Vector((0,.035,0)),pos+Vector((0,.12*scale,0)),.095*scale,M.DarkMetal,segs=10)
+        for side in (-1,1):
+            for x,r in [(.066,.082),(.115,.108)]:
+                pb.cyl(pos+Vector((side*x,.113,0))*scale,pos+Vector((side*(x+.055),.113,0))*scale,
+                       r*scale,M.Chrome if x>.1 else M_BRASS,segs=10)
+        if length<10:
+            _add_lifebuoy(pb,deck_rings[len(st)//3][0]+Vector((-.04,-.14,0)),radius=.155)
+        elif length>14:
+            if length>30 or 15<length<20:
+                for sign in (-1,1):
+                    _add_lifebuoy(pb,deck_rings[len(st)//3][0 if sign<0 else 4]+Vector((sign*.05,-.24,0)),radius=.23)
+            for side in (-1,1):
+                rail=[row[0 if side<0 else 4] for row in deck_rings[-6:-1]]
+                _add_stanchion_railing(pb,rail,.68,M.Chrome,post_every=2)
+
+
 def _add_propeller_and_rudder(pb, pos, r_prop=0.28, rudder_h=0.65, twin=False):
     """Adds bronze marine propeller(s), shaft(s) & rudder blade(s) under the stern."""
     if not pb.mid:
@@ -227,6 +259,11 @@ def _add_propeller_and_rudder(pb, pos, r_prop=0.28, rudder_h=0.65, twin=False):
                 rad = math.radians(a)
                 bp = p + Vector((math.cos(rad) * r_prop * 0.55, math.sin(rad) * r_prop * 0.55, -0.02))
                 pb.box(bp, (r_prop * 0.85, r_prop * 0.34, 0.025), M_BRASS, rot_deg=(0, 22, a), bevel=0.004)
+        if rudder_h < .3:
+            # Steerable lower units carry a skeg directly below the gearcase.
+            pb.box(p+Vector((0,-.085,.102)),(.032,.18,.135),M.Gunmetal,bevel=.005)
+            continue
+        pb.cyl(p+Vector((0,0,-.28)),p+Vector((0,-p.y+.15,-.28)),.042,M_BRONZE,segs=6)
         pb.box(p + Vector((0, 0.05, -0.28)), (0.05, rudder_h, rudder_h * 0.58), M_ANTIFOUL, bevel=0.008)
 
 
@@ -378,7 +415,7 @@ def _build_glazed_deckhouse(
             zt = lerp(z0 + 0.07, z_at_y(z1, True, wy1) - 0.07, tk)
             w_post = 0.16 if (k == 0 or k == n_m) else 0.075
             pb.box((s * hw, (wy0 + wy1) * 0.5, (zb + zt) * 0.5),
-                   (0.06, wy1 - wy0 + 0.04, w_post), wall_mat,
+                   (0.06, math.hypot(wy1-wy0,zt-zb)+.04, w_post), wall_mat,
                    rot_deg=(math.degrees(math.atan2(zt - zb, wy1 - wy0)), 0, 0), bevel=0.0)
 
     # Front Bridge / Saloon Wall (+Z)
@@ -388,8 +425,8 @@ def _build_glazed_deckhouse(
     pb.loft([[Vector((-hw, wy1, zf_w1)), Vector((hw, wy1, zf_w1))], [Vector((-hw, y1, zf1)), Vector((hw, y1, zf1))]],
             wall_mat, outward_hint=(0.0, 0.1, 1.0))
     pb.loft([
-        [Vector((-hw + 0.12, wy0, zf_w0 - 0.025)), Vector((hw - 0.12, wy0, zf_w0 - 0.025))],
-        [Vector((-hw + 0.12, wy1, zf_w1 - 0.025)), Vector((hw - 0.12, wy1, zf_w1 - 0.025))],
+        [Vector((-hw, wy0, zf_w0)), Vector((hw, wy0, zf_w0))],
+        [Vector((-hw, wy1, zf_w1)), Vector((hw, wy1, zf_w1))],
     ], M.Glass, outward_hint=(0.0, 0.15, 1.0))
     if pb.mid:
         for fx in (-hw + 0.07, -hw * 0.33, hw * 0.33, hw - 0.07):
@@ -402,8 +439,8 @@ def _build_glazed_deckhouse(
         pb.loft([[Vector((-hw, wy1, z0)), Vector((hw, wy1, z0))], [Vector((-hw, y1, z0)), Vector((hw, y1, z0))]],
                 wall_mat, outward_hint=(0.0, 0.0, -1.0))
         pb.loft([
-            [Vector((-hw + 0.14, wy0, z0 + 0.025)), Vector((hw - 0.14, wy0, z0 + 0.025))],
-            [Vector((-hw + 0.14, wy1, z0 + 0.025)), Vector((hw - 0.14, wy1, z0 + 0.025))],
+            [Vector((-hw, wy0, z0)), Vector((hw, wy0, z0))],
+            [Vector((-hw, wy1, z0)), Vector((hw, wy1, z0))],
         ], M.Glass, outward_hint=(0.0, 0.0, -1.0))
 
     # Recessed Warm Interior Ceiling Light Core (visible through M.Glass at night without overpowering daylight!)
@@ -412,10 +449,10 @@ def _build_glazed_deckhouse(
         inner_z0 = z0 + 0.35
         inner_z1 = min(zf_w0, zf_w1) - 0.35
         if inner_z1 > inner_z0 + 0.3:
-            pb.box((0.0, lerp(wy0, wy1, 0.72), (inner_z0 + inner_z1) * 0.5),
-                   (inner_hw * 1.45, 0.08, inner_z1 - inner_z0), M_CABIN_WARM, bevel=0.0)
-            pb.box((0.0, lerp(y0, wy0, 0.55), (inner_z0 + inner_z1) * 0.5),
-                   (inner_hw * 1.65, 0.12, inner_z1 - inner_z0), M_TEAK_DARK, bevel=0.0)
+            pb.box((0.0, y1-.054, (inner_z0 + inner_z1) * 0.5),
+                   (inner_hw * .28, 0.055, inner_z1 - inner_z0), M_CABIN_WARM, bevel=0.0)
+            pb.box((0.0, y0-.035, (inner_z0 + inner_z1) * 0.5),
+                   (hw*2, 0.08, inner_z1 - inner_z0+.68), M_TEAK_DARK, bevel=0.0)
 
     # Overhanging Cambered Roof Cap with Sun-Visor Brow
     over = 0.16
@@ -427,6 +464,51 @@ def _build_glazed_deckhouse(
 # ==============================================================================
 # 1. MARINE_SPEEDBOAT (5.8m Riva Aquarama / Chris-Craft Sport Runabout)
 # ==============================================================================
+
+def _bridge(pb,x,y,z,floor,wood=False):
+    if not pb.mid:
+        return
+    leather = M.LeatherBrown if wood else M.LeatherBlack
+    seat_z = z-.67
+    pb.cyl((x,floor-.05,seat_z),(x,y-.29,seat_z),.078,M.Steel,segs=10)
+    pb.box((x,y-.252,seat_z),(.51,.103,.48),leather,bevel=.03)
+    pb.box((x,y+.014,seat_z-.216),(.49,.54,.12),leather,rot_deg=(-9,0,0),bevel=.032)
+    pb.cyl((x,y,z),(x,y-.07,z+.33),.048,M_BRASS if wood else M.Gunmetal,segs=8)
+    pb.box((x,y-.12,z+.33),(1.31,.17,.31),M_MAHOGANY if wood else M.DarkMetal,bevel=.015)
+    pb.box((x,(floor+y-.17)/2,z+.35),(.68,y-floor-.13,.28),M_NAVY,bevel=.01)
+    for side in (-1,1):
+        pb.box((x+side*.233,y-.067,seat_z),(.065,.062,.43),leather,bevel=.015)
+        pb.cyl((x+side*.233,y-.26,seat_z),(x+side*.233,y-.07,seat_z),.018,M.Alloy,segs=6)
+        # Throttle and reversing lever on quadrant.
+        tx=x+.49+side*.045
+        pb.cyl((tx,y-.056,z+.214),(tx,y+.112,z+.115),.012,M.Chrome,segs=6)
+        pb.cyl((tx-.032,y+.112,z+.115),(tx+.032,y+.112,z+.115),.023,M.BremboRed if side>0 else M.SatinBlack,segs=8)
+    cx=x-.422
+    pb.box((cx,y+.085,z+.24),(.363,.26,.074),M.SatinBlack,bevel=.012)
+    pb.box((cx,y+.085,z+.201),(.318,.218,.009),M.IntScreenBase,bevel=0)
+    if pb.hi:
+        for r in (.045,.088):
+            pb.tube([(cx+r*math.sin(i*math.pi/8),y+.085+r*math.cos(i*math.pi/8),z+.194)
+                     for i in range(16)],.003,M_NAV_GREEN,segs=3,closed=True,smooth_path=False)
+        pb.cyl((cx,y+.085,z+.193),(cx+.055,y+.15,z+.193),.004,M.DashGlow,segs=4)
+        for j in range(6):
+            pb.box((cx-.125+j*.05,y-.012,z+.19),(.026,.009,.009),M_CABIN_WARM,bevel=0)
+
+
+def _salon(pb,y,z,leather):
+    if not pb.mid:
+        return
+    for sign in (-1,1):
+        pb.box((sign*1.21,y+.21,z),(.62,.4,2.54),leather,bevel=.045)
+        pb.box((sign*1.49,y+.64,z),(.16,.58,2.54),leather,bevel=.036)
+        if pb.hi:
+            for i in (-1,0,1):
+                pb.box((sign*1.14,y+.43,z+i*.819),(.55,.1,.80),leather,bevel=.028)
+    pb.box((.71,y+.24,z-1.02),(.55,.43,.51),leather,bevel=.03)
+    pb.box((0,y+.62,z),(.87,.074,1.54),M_TEAK,bevel=.022)
+    for offset in (-.51,.51):
+        pb.cyl((0,y-.05,z+offset),(0,y+.61,z+offset),.055,M.Chrome,segs=8)
+
 
 def build_speedboat(lod):
     pb = PartBuilder(lod)
@@ -478,7 +560,16 @@ def build_speedboat(lod):
     # Cockpit Dashboard, Glowing Marine Gauges, 3D Steering Wheel & Bolstered Leather Seats + Aft Sunpad
     pb.box((0.0, 0.54, 0.68), (1.48, 0.18, 0.32), M_MAHOGANY, bevel=0.020 if pb.mid else 0.0)
     if pb.mid:
-        pb.box((-0.36, 0.58, 0.51), (0.34, 0.09, 0.02), M.DashGlow, bevel=0.0)
+        for hx in (-.47,-.36,-.25):
+            pb.cyl((hx,.58,.525),(hx,.58,.493),.046,M.Chrome,segs=14)
+            pb.cyl((hx,.58,.494),(hx,.58,.489),.038,M.IntPianoBlack,segs=14)
+            pb.cyl((hx,.58,.488),(hx+.013,.605,.488),.003,M_CABIN_WARM,segs=4)
+        pb.cyl((-.36,.56,.44),(-.36,.535,.545),.031,M.Chrome,segs=8)
+        pb.cyl((-.06,.59,.57),(-.06,.70,.452),.011,M.Chrome,segs=8)
+        pb.box((-.06,.70,.452),(.078,.035,.033),M.LeatherBrown,bevel=.009)
+        pb.box((0,.49,-1.19),(1.34,.28,.115),M_CREAM,bevel=.03)
+        for side in (-1,1):
+            pb.box((side*.608,.43,-.65),(.175,.24,.68),M_CREAM,bevel=.035)
         _add_ships_wheel(pb, (-0.36, 0.56, 0.44), radius=0.17, tilt_deg=26.0, wooden=False)
         for s in (-1.0, 1.0):
             pb.box((s * 0.38, 0.34, 0.05), (0.50, 0.14, 0.48), M_CREAM, bevel=0.026)
@@ -539,6 +630,16 @@ def build_skiff(lod):
             sx = lerp(-0.42, 0.42, si / float(max(1, n_slats - 1)))
             pb.box((sx, 0.185, -0.25), (0.095, 0.022, 2.95), M_TEAK_DARK, bevel=0.0)
 
+    if pb.hi:
+        # Overlapping plank laps follow the same frames as the topsides.
+        for side in (-1,1):
+            for h in (.52,.69,.86):
+                points=[]
+                for z,w,sy,ky,flare in _interp_stations(stations,3):
+                    u=(sy*h-ky)/(sy-ky)
+                    x=w*(math.sin(u*math.pi/2)**.58+flare*(max(0,u-.55)/.45)**1.6)
+                    points.append((side*x,sy*h,z))
+                pb.tube(points,.011,M_TEAK_DARK,segs=4,smooth_path=False)
     # 3 Cambered Teak Thwart Benches with Side Knees + Oarlocks (Iskarmoz) + Contoured Wooden Oars
     for bz, bw in ((-1.42, 1.24), (-0.22, 1.48), (0.90, 1.18)):
         pb.box((0.0, 0.40, bz), (bw, 0.055, 0.31), M_TEAK, bevel=0.008 if pb.hi else 0.0)
@@ -611,6 +712,11 @@ def build_sailboat(lod):
         wall_mat=M_CREAM, roof_mat=M_CREAM, rake_front=0.72, win_y=(0.36, 0.80), mullions=3, warm_interior=True,
     )
     if pb.mid:
+        for side in (-1,1):
+            pb.box((side*.605,.862,.17),(.37,.20,1.79),M_CREAM,bevel=.023)
+            pb.box((side*.35,1.02,-.978),(.046,.59,.058),M_TEAK,bevel=0)
+        pb.box((0,.94,-.973),(.65,.413,.037),M_MAHOGANY,bevel=.008)
+        pb.box((.218,1.08,-1.01),(.14,.025,.042),M_BRASS,bevel=.004)
         # Forward smoked deck hatch + coachroof stainless grab rails
         pb.box((0.0, 1.12, 2.52), (0.58, 0.08, 0.56), M.SatinBlack, rot_deg=(-4, 0, 0), bevel=0.010)
         pb.box((0.0, 1.155, 2.52), (0.48, 0.02, 0.46), M.Glass, rot_deg=(-4, 0, 0), bevel=0.0)
@@ -750,6 +856,7 @@ def build_trawler(lod):
         pb, hw=1.38, z0=0.05, z1=3.08, y0=1.18, y1=3.58,
         wall_mat=M_CREAM, roof_mat=M.Paint, rake_front=-0.26, win_y=(0.48, 0.84), mullions=3, warm_interior=True,
     )
+    _bridge(pb,0,2.38,2.45,1.18,True)
     _add_ships_wheel(pb, (0.0, 2.38, 2.45), radius=0.30, tilt_deg=18.0, wooden=True)
     if pb.mid:
         pb.box((0.0, 2.28, 2.74), (1.88, 0.22, 0.42), M.DarkMetal, bevel=0.014)
@@ -857,6 +964,8 @@ def build_yacht(lod):
         pb, hw=1.78, z0=-4.25, z1=3.55, y0=1.42, y1=3.08,
         wall_mat=M_CREAM, roof_mat=M_CREAM, rake_front=1.75, win_y=(0.34, 0.84), mullions=4, warm_interior=True,
     )
+    _salon(pb,1.44,-1.87,M_CREAM)
+    _bridge(pb,-.52,2.25,1.85,1.42)
     _add_ships_wheel(pb, (-0.52, 2.25, 1.85), radius=0.22, tilt_deg=26.0, wooden=False)
     if pb.mid:
         pb.box((0.0, 2.15, 2.35), (2.80, 0.26, 0.58), M.SatinBlack, bevel=0.018)
@@ -933,6 +1042,9 @@ def build_gulet(lod):
         pb, hw=1.40, z0=-6.65, z1=-3.75, y0=1.40, y1=3.24,
         wall_mat=M_MAHOGANY, roof_mat=M_CREAM, rake_front=0.25, win_y=(0.44, 0.84), mullions=2, warm_interior=True,
     )
+    _salon(pb,1.38,0,M.LeatherBrown)
+    _add_ships_wheel(pb,(0,2.34,-4.42),.26,wooden=True)
+    _bridge(pb,0,2.34,-4.42,1.40,True)
     _add_ships_wheel(pb, (0.0, 2.34, -6.95), radius=0.38, tilt_deg=14.0, wooden=True)
     # Missing Port/Starboard Nav Lamps FIXED on Gulet Wheelhouse Wings!
     _add_nav_lamp_pair(pb, 1.46, 2.96, -4.45, scale=0.85, hood_mat=M_MAHOGANY)
@@ -1043,9 +1155,15 @@ def build_ferry(lod):
     )
     if pb.mid:
         for deck_y, z_span in ((1.48, (-8.0, 5.2)), (3.65, (-5.8, 3.2))):
-            for bz in range(int(z_span[0]), int(z_span[1]), 3):
+            for bz in range(int(z_span[0]), int(z_span[1]), 1):
                 for sx in (-1.65, 1.65):
-                    pb.box((sx, deck_y + 0.22, float(bz)), (1.15, 0.42, 0.52), M_TEAK, bevel=0.0)
+                    for leg in (-.44,.44):
+                        pb.box((sx+leg,deck_y+.12,bz),(.049,.56,.385),M_NAVY,bevel=0)
+                    for j in range(3 if pb.hi else 1):
+                        pb.box((sx,deck_y+.417,bz+.158*(j-1) if pb.hi else bz),
+                               (1.17,.046,.146 if pb.hi else .46),M_TEAK,bevel=0)
+                        pb.box((sx,deck_y+.52+j*.124,bz-.232-.02*j),
+                               (1.17,.116 if pb.hi else .35,.049),M_MAHOGANY,rot_deg=(-9,0,0),bevel=0)
 
     # 2. Upper Promenade Deck Saloon + Open Aft Sundeck Benches + Warm Night Glow
     pb.box((0.0, 3.48, -1.20), (6.15, 0.14, 18.80), M_TEAK, bevel=0.020 if pb.mid else 0.0)
@@ -1060,6 +1178,7 @@ def build_ferry(lod):
         wall_mat=M_CREAM, roof_mat=M.Paint, rake_front=0.38, win_y=(0.38, 0.84), mullions=3, warm_interior=True,
     )
     pb.box((0.0, 5.54, 3.10), (5.20, 0.12, 1.65), M_CREAM, bevel=0.018 if pb.mid else 0.0)
+    _bridge(pb,0,6.08,3.72,5.58,True)
     _add_ships_wheel(pb, (0.0, 6.08, 3.72), radius=0.30, tilt_deg=18.0, wooden=True)
     _add_nav_lamp_pair(pb, 2.52, 5.88, 3.20, scale=1.05, hood_mat=M_NAVY)
     if pb.mid:
@@ -1131,16 +1250,24 @@ def build_cargo(lod):
     stack_heights = (3, 2, 3, 2)
     for b_idx, bz in enumerate(bay_zs):
         for col in (-1, 0, 1):
-            h_count = stack_heights[b_idx] - (1 if (col == 0 and b_idx == 2) else 0)
+            # Keep the centre sightline from the bridge clear.
+            h_count = min(stack_heights[b_idx],2 if col==0 else 3)
             for row_h in range(h_count):
                 cmat = CONTAINER_MATS[(b_idx * 5 + (col + 1) * 3 + row_h * 2) % len(CONTAINER_MATS)]
                 cx = col * 2.46
                 cy = 3.92 + (row_h + 0.5) * 2.44
-                pb.box((cx, cy, bz), (2.36, 2.40, 5.98), cmat, bevel=0.0)
+                long_box = row_h==0 and col!=0
+                if long_box and b_idx%2:
+                    continue
+                mid_z = bz+3.15 if long_box else bz
+                pb.box((cx,cy,mid_z),(2.36,2.40,12.19 if long_box else 5.98),cmat,bevel=0)
                 if pb.hi and col != 0:
-                    for rib in (-3, -1, 1, 3):
-                        pb.box((cx + col * 1.18, cy, bz + rib * 0.72), (0.04, 2.16, 0.15), M.Gunmetal, bevel=0.0)
+                    for rib in (range(-19,20) if long_box else range(-9,10)):
+                        pb.box((cx + col * 1.18, cy, mid_z + rib * 0.303), (0.08, 2.28, 0.12), cmat, bevel=0.0)
 
+                if pb.hi and b_idx==3:
+                    for dx in (-.92,-.28,.28,.92):
+                        pb.cyl((cx+dx,cy-1.08,bz+3.01),(cx+dx,cy+1.08,bz+3.01),.028,M.Alloy,segs=5)
     # Twin Port-Side Pedestal Luffing Cargo Cranes
     for cz in (-2.6, 9.8):
         pb.cyl((-3.95, 3.10, cz), (-3.95, 11.40, cz), 0.42, M_ORANGE, r1=0.32, segs=10 if pb.hi else 6)
@@ -1163,6 +1290,7 @@ def build_cargo(lod):
         wall_mat=M_CREAM, roof_mat=M_CREAM, rake_front=-0.32, win_y=(0.42, 0.84), mullions=5, warm_interior=True,
     )
     pb.box((0.0, 8.62, -13.5), (9.50, 0.18, 2.45), M_CREAM, bevel=0.020 if pb.mid else 0.0)
+    _bridge(pb,0,9.75,-13.1,8.70)
     _add_ships_wheel(pb, (0.0, 9.75, -13.1), radius=0.34, tilt_deg=16.0, wooden=False)
     _add_nav_lamp_pair(pb, 4.68, 9.18, -13.2, scale=1.35, hood_mat=M_NAVY)
     if pb.mid:

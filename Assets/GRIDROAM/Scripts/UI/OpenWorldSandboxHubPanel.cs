@@ -145,7 +145,19 @@ namespace OurWorld.UI
             _titleText.resizeTextMaxSize = 32;
             RectTransform trt = _titleText.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f); trt.anchorMax = new Vector2(1f, 1f); trt.pivot = new Vector2(0f, 1f);
-            trt.anchoredPosition = new Vector2(32f, -20f); trt.sizeDelta = new Vector2(-548f, 48f);
+            trt.anchoredPosition = new Vector2(32f, -20f); trt.sizeDelta = new Vector2(-744f, 48f);
+
+            Button guideQuickBtn = OurWorldUiKit.CreatePillButton("BtnOpenWorldGuide", card.transform,
+                LocalizationService.IsEnglish ? "Guide" : "Rehber", 19,
+                OurWorldUiKit.SurfaceSoft, OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentTeal, out Text gqLabel, () =>
+                {
+                    Close();
+                    WorldGuidePanel.OpenGuide(-1);
+                });
+            UiArt.AddTabIcon(guideQuickBtn, gqLabel, OurWorldIconId.UiCompass, 38f);
+            RectTransform gqrt = (RectTransform)guideQuickBtn.transform;
+            gqrt.anchorMin = gqrt.anchorMax = gqrt.pivot = new Vector2(1f, 1f);
+            gqrt.anchoredPosition = new Vector2(-504f, -18f); gqrt.sizeDelta = new Vector2(174f, 52f);
 
             _balanceText = UiArt.AddWallet(card.transform, new Vector2(-300f, -20f), 190f);
 

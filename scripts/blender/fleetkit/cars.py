@@ -260,6 +260,7 @@ class CarArchitect:
         return Vector((x, y, z + dz * abs(2.0 * t - 1.0)))
 
     def build_all(self):
+        self.pb.compact_bevels = True
         pb = self.pb
         z_stats = _sorted_stations(self.hl, self.axle_r, self.axle_f, self.r_arch, self.lod)
 
@@ -270,7 +271,7 @@ class CarArchitect:
 
         # 2. Continuous 3D Left & Right Sculpted Body Flanks (with real semicircular wheel openings & fender flares)
         v_samples = [0.0, 0.10, 0.20, 0.34, 0.48, 0.63, 0.76, 0.84, 0.93, 1.0] if pb.hi else (
-            [0.0, 0.10, 0.30, 0.56, 0.80, 0.92, 1.0] if pb.mid else [0.10, 0.45, 0.82, 1.0]
+            [0.0, 0.10, 0.30, 0.56, 0.80, 0.92, 1.0] if pb.mid else [0, 0.16, 0.45, 0.74, 0.9, 1.0]
         )
         for side in (-1.0, 1.0):
             flank_rings = []
@@ -279,7 +280,7 @@ class CarArchitect:
             pb.loft(flank_rings, M.Paint, auto_angle=46.0, outward_hint=(side, 0.12, 0.0))
 
         # 3. Sculpted Hood & Front Wraparound Fascia
-        nx = 14 if pb.hi else (8 if pb.mid else 4)
+        nx = 14 if pb.hi else (8 if pb.mid else 8)
         xs = [-1.0 + 2.0 * i / float(nx) for i in range(nx + 1)]
         hood_nz = 10 if pb.hi else (6 if pb.mid else 3)
         hood_rings = []
@@ -747,6 +748,7 @@ class CarArchitect:
             hx = side * self.hw * (0.68 if self.sport else 0.66)
             hy = y_top - (0.068 if self.sport else (0.115 if self.classic else 0.095))
             hz = self.hl + self.sweep_dz(abs(hx) / self.hw, self.hl) + 0.016
+            hz += .028 if self.sport else .012
             yaw = 18.0 * side
 
             if self.classic:
@@ -899,8 +901,26 @@ class CarArchitect:
         mir_y = self.belt_y(mir_z) + (0.14 if not self.tall else 0.18)
         cap_mat = M.Chrome if self.classic else (M.Carbon if self.sport else (M.SatinBlack if (self.van or self.pickup) else M.Paint))
         for side in (-1.0, 1.0):
+            # Follow the skin rather than cutting planar lines across the fender bulge.
+            if pb.hi:
+                seams = [self.c["front"]-.08, (-.25 if self.sport else .025)]
+                if not self.sport:
+                    seams.append(-1.66 if self.van else (-.65 if self.pickup else -.84))
+                for z in seams:
+                    path = [self.side_point(side, z+.045*(v-.6)**2, v)
+                            + Vector((side*.0015,0,0)) for v in (.08,.2,.34,.48,.63,.76,.84,.93,1)]
+                    pb.tube(path,.004,M.DeepWell,segs=4,smooth_path=False)
+                for start,end in [(self.c["front"],self.hl),(-self.hl,self.c["rear"])]:
+                    if start<0 and (self.van or self.pickup):
+                        continue
+                    path = [self.deck_point(side*(.64+.12*i/8),lerp(start,end,i/8))
+                            + Vector((0,.002,0)) for i in range(9)]
+                    pb.tube(path,.004,M.DeepWell,segs=4,smooth_path=False)
             sill = self.side_point(side, mir_z, 0.96)
             mc = Vector((side * (self.hw + 0.085), mir_y, mir_z - 0.04))
+            if pb.hi:
+                pb.box(mc+Vector((side*.016,0,.056 if self.tall else .064)),(.11,.009,.009),M.Amber,
+                       rot_deg=(0,-12*side,0),bevel=0)
             pb.cyl(sill, mc - Vector((side * 0.03, 0.02, -0.02)), 0.018, M.SatinBlack, segs=8)
             if self.van or self.pickup:
                 pb.box(mc, (0.15, 0.24, 0.10), cap_mat, rot_deg=(0, -10 * side, 0), bevel=0.020)
@@ -985,10 +1005,9 @@ class CarArchitect:
 
         elif (self.exec_ or self.coupe) and pb.mid:
             # Flush dark-tinted panoramic glass roof panel
-            p0 = self.roof_point(0.0, 0.36)
-            p1 = self.roof_point(0.0, 0.86)
-            pb.box(((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 + 0.004, (p0.z + p1.z) * 0.5),
-                   (self.hw * self.roof_hw_factor() * 1.32, 0.012, abs(p1.z - p0.z)), M.SatinBlack, bevel=0.004)
+            pb.loft([[self.roof_point(x/9, .32+j*.09)+Vector((0,.005,0))
+                      for x in range(-6,7)] for j in range(7)], M.SatinBlack,
+                    outward_hint=(0,1,0))
 
         elif self.patrol:
             # Highway Patrol Interceptor PIT Push-Bar + Aerodynamic Roof LED Lightbar (StrobeRed + StrobeBlue on L0!)
@@ -1005,6 +1024,9 @@ class CarArchitect:
                 pb.cyl((-self.hw * 0.84, self.c["belt"] + 0.19, self.c["front"] - 0.14),
                        (-self.hw * 0.84, self.c["belt"] + 0.19, self.c["front"] - 0.06), 0.044, M.SatinBlack, segs=10)
 
+            if pb.mid:
+                base = self.roof_point(.42,.12)
+                pb.cyl(base,base+Vector((0,.38,-.12)),.009,M.SatinBlack,r1=.003,segs=6)
             # Roof lightbar mounting bar + Red/Blue LED pods (Red & Blue emitted on LOD0; VehicleRig shares them to LOD1/2!)
             ry = self.H + 0.045
             rz = -0.18
@@ -1079,6 +1101,26 @@ def build_transit_bus_glazing(lod):
     side_windows(1.0, -4.94, -0.99, 3)
     side_windows(1.0, 0.29, 3.05, 2)
 
+    # Bus_Body supplies the poles and straps. Close each strap with a moulded hand loop.
+    if pb.mid:
+        for side in (-1,1):
+            for z in (-2.8,-2,-.6,.1,1.4,2.1):
+                pb.tube([(side*.48,y,z+dz) for y,dz in [(2.46,0),(2.34,-.084),(2.32,-.064),
+                         (2.32,.064),(2.34,.084)]],.012,M.OhlinsGold,segs=6 if pb.hi else 4,
+                         closed=True,smooth_path=False)
+        for x in (-.68,.36):
+            pb.tube([(x,1.57,5.03-.08*x*x),(x+.2,1.66,5.04),(x+.64,1.68,5.03-.08*(x+.64)**2)],
+                    .013,M.SatinBlack,segs=6,smooth_path=False)
+        pb.box((0,2.69,4.67),(1.74,.236,.12),M.DeepWell,bevel=.012)
+        if pb.hi:
+            for x in range(-14,15):
+                pb.box((x*.053,2.69,4.733),(.036,.058 if x%4 else .094,.009),M.Amber,bevel=0)
+            for side in (-1,1):
+                for z in (-4.1,-3.1,-2.1,-1.1,.7,1.7,2.7):
+                    if side>0 and z==-1.1:
+                        continue
+                    pb.box((side*.82,1.64,z-.318),(.39,.12,.044),M.IntMattePlastic,bevel=.014)
+                    pb.box((side*.82,1.64,z-.34),(.28,.03,.01),M.IntBrushedAlu,bevel=0)
     # Rear triple LED taillight pods (keep Tail & Trim across all 3 LODs for clean LOD hierarchy)
     for s in (-1.0, 1.0):
         pb.box((1.026 * s, 1.226, -5.129), (0.29, 0.75, 0.09), M.Gunmetal, bevel=0.014 if pb.mid else 0.0)
@@ -1136,7 +1178,43 @@ def build_tractor_or_combine(lod, combine=False):
             pb.cyl((step_x + s * 0.05, cy, cz + 0.32), (step_x + s * 0.05, cy - 0.66, cz + 0.32), 0.016, M.DarkMetal, segs=6)
             pb.cyl((step_x + s * 0.05, cy, cz - 0.01), (step_x + s * 0.05, cy - 0.66, cz - 0.01), 0.016, M.DarkMetal, segs=6)
 
+    if pb.mid:
+        # Right-hand hydraulic console, joystick, and pillar-mounted field computer.
+        pb.box((.405,cy+.29,cz),(.22,.44,.55),M.IntLowerPlastic,bevel=.026)
+        for j in range(3):
+            x=.333+.068*j
+            pb.cyl((x,cy+.49,cz+.1),(x,cy+.65+j*.04,cz+.056),.012,M.Steel,segs=6)
+            pb.box((x,cy+.66+j*.04,cz+.056),(.048,.071,.061),
+                   M.OhlinsGold if j==2 else M.Rubber,bevel=.014)
+        pb.cyl(cab_corner(1,1,.61),(.445,cy+.94,cz+.448),.02,M.Gunmetal,segs=6)
+        pb.box((.445,cy+.94,cz+.438),(.29,.213,.049),M.SatinBlack,bevel=.012)
+        pb.box((.445,cy+.94,cz+.411),(.26,.184,.01),M.IntScreenBase,bevel=0)
+        if pb.hi:
+            for i in range(7):
+                pb.box((.36+.027*i,cy+.932,cz+.404),(.012,.13-.014*(i%4),.006),M.DashGlow,bevel=0)
+            for sign in (-1,1):
+                pb.box((sign*.213,cy+.37,cz-.107),(.093,.135,.398),M.LeatherBlack,bevel=.03)
+                pb.cyl((sign*.213,cy+.38,cz-.25),(sign*.213,cy+.14,cz-.25),.024,M.Steel,segs=8)
     if combine:
+        # Bolster the runtime seat and grain tank without duplicating the animated feeder.
+        if pb.mid:
+            pb.box((0,2.39,1.59),(.35,.16,.124),M.Rubber,bevel=.03)
+            for side in (-1,1):
+                pb.box((side*.228,2.06,1.65),(.078,.55,.16),M.LeatherBlack,bevel=.032)
+                pb.box((side*1.15,2.92,-.7),(.068,.12,2.44),M.Gunmetal,bevel=.012)
+                for z in (-1.84,-1.12,-.34,.44):
+                    pb.cyl((side*1.19,2.3,z),(side*1.15,2.93,z),.037,M.Steel,segs=6)
+                for j in range(10):
+                    pb.box((side*1.171,2.07,-2.33+j*.115),(.086,.46,.057),M.Gunmetal,
+                           rot_deg=(17,0,0),bevel=.008)
+        # Access gallery over the rear wheels, clear of the runtime grain tank and lift.
+        for sign in (-1,1):
+            pb.box((sign*1.21,2.07,.45),(.36,.08,1.9),M.DarkMetal,bevel=.012)
+            if pb.mid:
+                for z in (-.45,.43,1.34):
+                    pb.cyl((sign*1.34,2.10,z),(sign*1.34,2.91,z),.023,M.Alloy,segs=6)
+                for y in (2.52,2.91):
+                    pb.cyl((sign*1.34,y,-.45),(sign*1.34,y,1.34),.023,M.Alloy,segs=6)
         # Combine Harvester Sculpted Rear Engine House & Radiator Cooling Grille
         pb.box((0.0, 1.77, -0.52), (2.40, 1.58, 4.22), M.Paint, taper_top=0.93, bevel=0.065 if pb.mid else 0.0)
         pb.box((0.0, 1.78, -2.62), (1.88, 1.04, 0.12), M.DarkMetal, bevel=0.018 if pb.mid else 0.0)
@@ -1218,7 +1296,14 @@ def build_tractor_or_combine(lod, combine=False):
         pb.box((0.0, 1.36, -0.56), (0.50, 0.16, 0.50), M.LeatherBlack, bevel=0.024)
         pb.box((0.0, 1.66, -0.78), (0.48, 0.56, 0.14), M.LeatherBlack, rot_deg=(-10, 0, 0), bevel=0.024)
         pb.cyl((0.0, 1.12, -0.05), (0.0, 1.56, -0.22), 0.036, M.SatinBlack, segs=8)
-        pb.cyl((0.0, 1.56, -0.22), (0.0, 1.59, -0.23), 0.18, M.LeatherBlack, segs=14 if pb.hi else 8)
+        hub = Vector((0,1.56,-.22))
+        ring = [hub+Vector((.18*math.cos(a),.064*math.sin(a),.168*math.sin(a)))
+                for a in (math.tau*i/18 for i in range(18))]
+        pb.tube(ring,.016,M.Rubber,segs=6,closed=True,smooth_path=False)
+        for pt in ring[::6]:
+            pb.cyl(hub,pt,.018,M.Gunmetal,segs=6)
+        for i in range(5):
+            pb.box((0,1.087+i*.047,-.56),(.32,.046,.32),M.Rubber,bevel=.012)
 
     # AO Wheel Blockers for tractor's 4 huge agricultural tires
     for s in (-1.0, 1.0):
@@ -1230,8 +1315,13 @@ def build_tractor_or_combine(lod, combine=False):
 
 def export_car_style(style, out_folder):
     clear_scene()
+    from interior import build_steering_wheel_part
+    arches = [CarArchitect(style,l) for l in range(3)]
+    for arch in arches:
+        arch.include_steering_wheel_in_body = False
     groups = {
-        "Body": [CarArchitect(style, l).build_all() for l in range(3)],
+        "Body": [arch.build_all() for arch in arches],
+        "Steer": [build_steering_wheel_part(arch) for arch in arches],
     }
     if style != "Patrol":
         groups["Aero1"] = [build_aero_kit(style, l, level=1) for l in range(3)]

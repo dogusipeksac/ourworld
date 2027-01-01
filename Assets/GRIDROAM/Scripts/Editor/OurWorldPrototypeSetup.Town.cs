@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OurWorld.Jobs;
 using OurWorld.Player;
+using OurWorld.Vehicle;
 using OurWorld.World;
 using UnityEngine;
 
@@ -10,9 +11,6 @@ namespace OurWorld.Editor
     public static partial class OurWorldPrototypeSetup
     {
         private static GameObject _activeBenchPrefab;
-        private static Mesh _cachedTreeTrunkMesh;
-        private static Mesh _cachedTreeCanopyMeshA;
-        private static Mesh _cachedTreeCanopyMeshB;
 
         /// <summary>
         /// Builds the clean, compact, 100% walkable & drivable "Çınarlı Kasabası" small town:
@@ -857,7 +855,8 @@ namespace OurWorld.Editor
             galata.transform.SetParent(parent, false);
             galata.transform.position = basePos;
 
-            GameObject mesh = InstantiateBlenderModel("Istanbul_GalataTower.fbx", "GalataTowerMesh", galata.transform, mats);
+            GameObject mesh = WorldKit.Place("Land_GalataTower", galata.transform, Vector3.zero, 0f, scale: Vector3.one * 0.74f, name: "GalataTowerMesh")
+                              ?? InstantiateBlenderModel("Istanbul_GalataTower.fbx", "GalataTowerMesh", galata.transform, mats);
             if (mesh != null)
             {
                 CapsuleCollider col = galata.AddComponent<CapsuleCollider>();
@@ -883,7 +882,7 @@ namespace OurWorld.Editor
             GameObject tram = new GameObject("Istanbul_IstiklalTramvayi");
             tram.transform.SetParent(parent, false);
             tram.transform.position = new Vector3(10.2f, 0.03f, 65.5f);
-            GameObject tramMesh = InstantiateBlenderModel("Istanbul_Tram.fbx", "IstiklalTramMesh", tram.transform, mats);
+            GameObject tramMesh = WorldKit.Place("Vehicle_Tram", tram.transform, Vector3.zero, name: "IstiklalTramMesh");
             if (tramMesh != null)
             {
                 BoxCollider tCol = tram.AddComponent<BoxCollider>();
@@ -1095,7 +1094,8 @@ namespace OurWorld.Editor
             GameObject mosqueGo = new GameObject("Istanbul_BogazCamii");
             mosqueGo.transform.SetParent(parkRoot.transform, false);
             mosqueGo.transform.SetPositionAndRotation(new Vector3(0f, 0.02f, 155.5f), Quaternion.Euler(0f, 180f, 0f));
-            GameObject mosqueMesh = InstantiateBlenderModel("Istanbul_Mosque.fbx", "IstanbulMosqueMesh", mosqueGo.transform, mats);
+            GameObject mosqueMesh = WorldKit.Place("Land_BlueMosque", mosqueGo.transform, Vector3.zero, 0f, scale: Vector3.one * 0.62f, name: "IstanbulMosqueMesh")
+                                    ?? InstantiateBlenderModel("Istanbul_Mosque.fbx", "IstanbulMosqueMesh", mosqueGo.transform, mats);
             if (mosqueMesh != null)
             {
                 BoxCollider mCol = mosqueGo.AddComponent<BoxCollider>();
@@ -1217,7 +1217,8 @@ namespace OurWorld.Editor
             GameObject kizTower = new GameObject("Istanbul_KizKulesi");
             kizTower.transform.SetParent(kizRoot.transform, false);
             kizTower.transform.position = new Vector3(113f, 0.60f, 10f);
-            GameObject kizMesh = InstantiateBlenderModel("Istanbul_KizKulesi.fbx", "KizKulesiMesh", kizTower.transform, mats);
+            GameObject kizMesh = WorldKit.Place("Land_KizKulesi", kizTower.transform, Vector3.zero, 0f, scale: Vector3.one * 0.68f, name: "KizKulesiMesh")
+                                 ?? InstantiateBlenderModel("Istanbul_KizKulesi.fbx", "KizKulesiMesh", kizTower.transform, mats);
             if (kizMesh != null)
             {
                 BoxCollider kCol = kizTower.AddComponent<BoxCollider>();
@@ -1240,8 +1241,8 @@ namespace OurWorld.Editor
             GameObject ferryObj = new GameObject("Istanbul_SehirHatlariVapuru");
             ferryObj.transform.SetParent(istRoot.transform, false);
             ferryObj.transform.SetPositionAndRotation(new Vector3(86.2f, -0.35f, 80f), Quaternion.identity);
-            GameObject ferryMesh = InstantiateBlenderModel("Istanbul_Ferry.fbx", "BogazVapuruMesh", ferryObj.transform, mats);
-            if (ferryMesh != null)
+            VehicleRig ferryRig = VehicleRig.Marine(ferryObj.transform, MarineStyle.Ferry, new Color(0.10f, 0.17f, 0.29f));
+            if (ferryRig != null)
             {
                 BoxCollider fCol = ferryObj.AddComponent<BoxCollider>();
                 fCol.center = new Vector3(0f, 2.5f, 0f);
@@ -1379,7 +1380,8 @@ namespace OurWorld.Editor
                 GameObject pylon = new GameObject($"Bosphorus_Pylon_{t + 1}");
                 pylon.transform.SetParent(bridge.transform, false);
                 pylon.transform.position = new Vector3(towerXs[t], -2.60f, zCenter);
-                InstantiateBlenderModel("Istanbul_BosphorusBridgeTower.fbx", $"PylonMesh_{t + 1}", pylon.transform, mats);
+                if (WorldKit.Place("Land_BosphorusPylon", pylon.transform, Vector3.zero, 0f, scale: Vector3.one * 0.80f, name: $"PylonMesh_{t + 1}") == null)
+                    InstantiateBlenderModel("Istanbul_BosphorusBridgeTower.fbx", $"PylonMesh_{t + 1}", pylon.transform, mats);
                 MarkStaticEnvironment(pylon);
             }
 
@@ -1948,33 +1950,10 @@ namespace OurWorld.Editor
             tree.transform.localRotation = Quaternion.Euler(0f, (variantSeed * 67f) % 360f, 0f);
             tree.transform.localScale = Vector3.one * scale;
 
-            Material folA = (variantSeed % 2 == 0) ? mats.TownFoliageA : mats.TownFoliageB;
-            Material folB = (variantSeed % 2 == 0) ? mats.TownFoliageB : mats.TownFoliageA;
-
-            GameObject blenderTree = InstantiateBlenderModel(
-                "Tree_PlaneTree.fbx",
-                "BlenderPlaneTreeMesh",
-                tree.transform,
-                mats,
-                foliageAOverride: folA,
-                foliageBOverride: folB);
-
-            if (blenderTree == null)
-            {
-                if (_cachedTreeTrunkMesh == null) _cachedTreeTrunkMesh = BuildOrganicTreeTrunkMesh();
-                if (_cachedTreeCanopyMeshA == null) _cachedTreeCanopyMeshA = BuildOrganicTreeCanopyMesh(seed: 101, horizontalRadius: 1.55f, verticalRadius: 1.28f);
-
-                GameObject trunkObj = new GameObject("OrganicTrunk");
-                trunkObj.transform.SetParent(tree.transform, false);
-                trunkObj.AddComponent<MeshFilter>().sharedMesh = _cachedTreeTrunkMesh;
-                trunkObj.AddComponent<MeshRenderer>().sharedMaterial = mats.TownBark;
-
-                GameObject canopyObj = new GameObject("FoliageCluster_Fallback");
-                canopyObj.transform.SetParent(tree.transform, false);
-                canopyObj.transform.localPosition = new Vector3(0f, 3.85f, 0f);
-                canopyObj.AddComponent<MeshFilter>().sharedMesh = _cachedTreeCanopyMeshA;
-                canopyObj.AddComponent<MeshRenderer>().sharedMaterial = folA;
-            }
+            // Unified OurWorldTrees pipeline: place lightweight marker upgraded to TR_Cinar at runtime
+            // by RealisticTreeUpgrader without embedding legacy Art/Models/Blender/Tree_PlaneTree.fbx meshes.
+            GameObject marker = new GameObject("BlenderPlaneTreeMesh");
+            marker.transform.SetParent(tree.transform, false);
 
             CapsuleCollider trunkCol = tree.AddComponent<CapsuleCollider>();
             trunkCol.center = new Vector3(0f, 1.55f, 0f);
@@ -1982,141 +1961,6 @@ namespace OurWorld.Editor
             trunkCol.height = 3.1f;
 
             MarkStaticEnvironment(tree);
-        }
-
-        private static Mesh BuildOrganicTreeTrunkMesh()
-        {
-            List<Vector3> verts = new List<Vector3>();
-            List<Vector2> uvs = new List<Vector2>();
-            List<int> tris = new List<int>();
-
-            void AddTaperedLimb(Vector3 p0, Vector3 p1, Vector3 p2, float r0, float r1, float r2, int sides)
-            {
-                int baseIdx = verts.Count;
-                Vector3[] centers = { p0, p1, p2 };
-                float[] radii = { r0, r1, r2 };
-                float[] vCoords = { 0f, 0.55f, 1.1f };
-
-                for (int ring = 0; ring < 3; ring++)
-                {
-                    Vector3 tangent = ring == 0 ? (p1 - p0).normalized : (p2 - p0).normalized;
-                    Vector3 right = Vector3.Cross(Vector3.forward, tangent);
-                    if (right.sqrMagnitude < 0.01f) right = Vector3.right;
-                    right.Normalize();
-                    Vector3 fwd = Vector3.Cross(tangent, right).normalized;
-
-                    for (int s = 0; s <= sides; s++)
-                    {
-                        float frac = s / (float)sides;
-                        float ang = frac * Mathf.PI * 2f;
-                        float groove = 1f + Mathf.Sin(ang * 5f + ring * 1.1f) * 0.07f;
-                        float r = radii[ring] * groove;
-                        Vector3 offset = (right * Mathf.Cos(ang) + fwd * Mathf.Sin(ang)) * r;
-                        verts.Add(centers[ring] + offset);
-                        uvs.Add(new Vector2(frac, vCoords[ring]));
-                    }
-                }
-
-                int stride = sides + 1;
-                for (int ring = 0; ring < 2; ring++)
-                {
-                    int row0 = baseIdx + ring * stride;
-                    int row1 = row0 + stride;
-                    for (int s = 0; s < sides; s++)
-                    {
-                        tris.Add(row0 + s);
-                        tris.Add(row1 + s);
-                        tris.Add(row1 + s + 1);
-                        tris.Add(row0 + s);
-                        tris.Add(row1 + s + 1);
-                        tris.Add(row0 + s + 1);
-                    }
-                }
-            }
-
-            AddTaperedLimb(new Vector3(0f, 0f, 0f), new Vector3(0.04f, 1.35f, -0.02f), new Vector3(0.02f, 2.65f, 0.03f), 0.24f, 0.17f, 0.12f, 8);
-            AddTaperedLimb(new Vector3(0.02f, 2.35f, 0.02f), new Vector3(0.45f, 2.95f, 0.25f), new Vector3(0.84f, 3.45f, 0.48f), 0.11f, 0.08f, 0.05f, 6);
-            AddTaperedLimb(new Vector3(0.01f, 2.40f, 0.01f), new Vector3(-0.42f, 3.00f, -0.24f), new Vector3(-0.80f, 3.50f, -0.45f), 0.11f, 0.08f, 0.05f, 6);
-            AddTaperedLimb(new Vector3(0.02f, 2.45f, 0.02f), new Vector3(-0.18f, 2.95f, 0.42f), new Vector3(-0.36f, 3.35f, 0.78f), 0.10f, 0.07f, 0.04f, 6);
-
-            Mesh m = new Mesh
-            {
-                name = "OrganicTreeTrunk_Mesh",
-                vertices = verts.ToArray(),
-                uv = uvs.ToArray(),
-                triangles = tris.ToArray()
-            };
-            m.RecalculateNormals();
-            m.RecalculateTangents();
-            m.RecalculateBounds();
-            return m;
-        }
-
-        private static Mesh BuildOrganicTreeCanopyMesh(int seed, float horizontalRadius, float verticalRadius)
-        {
-            const int latSegments = 8;
-            const int lonSegments = 12;
-            List<Vector3> verts = new List<Vector3>();
-            List<Vector2> uvs = new List<Vector2>();
-            List<int> tris = new List<int>();
-
-            float seedOffset = seed * 0.73f;
-            for (int lat = 0; lat <= latSegments; lat++)
-            {
-                float v = lat / (float)latSegments;
-                float phi = v * Mathf.PI;
-                float sinPhi = Mathf.Sin(phi);
-                float cosPhi = Mathf.Cos(phi);
-
-                for (int lon = 0; lon <= lonSegments; lon++)
-                {
-                    float u = lon / (float)lonSegments;
-                    float theta = u * Mathf.PI * 2f;
-
-                    Vector3 dir = new Vector3(sinPhi * Mathf.Cos(theta), cosPhi, sinPhi * Mathf.Sin(theta));
-                    float lobe1 = Mathf.Sin(dir.x * 3.8f + seedOffset) * Mathf.Cos(dir.z * 3.8f - seedOffset);
-                    float lobe2 = Mathf.Sin(dir.y * 4.5f + dir.x * 2.7f + seedOffset * 1.4f);
-                    float displacement = 1f + lobe1 * 0.18f + lobe2 * 0.11f;
-
-                    float yFactor = dir.y < 0f ? 0.72f : 1.0f;
-                    Vector3 pos = new Vector3(
-                        dir.x * horizontalRadius * displacement,
-                        dir.y * verticalRadius * yFactor * displacement,
-                        dir.z * horizontalRadius * displacement);
-
-                    verts.Add(pos);
-                    uvs.Add(new Vector2(u * 2f, v * 2f));
-                }
-            }
-
-            int stride = lonSegments + 1;
-            for (int lat = 0; lat < latSegments; lat++)
-            {
-                int row0 = lat * stride;
-                int row1 = row0 + stride;
-                for (int lon = 0; lon < lonSegments; lon++)
-                {
-                    tris.Add(row0 + lon);
-                    tris.Add(row1 + lon + 1);
-                    tris.Add(row1 + lon);
-
-                    tris.Add(row0 + lon);
-                    tris.Add(row0 + lon + 1);
-                    tris.Add(row1 + lon + 1);
-                }
-            }
-
-            Mesh m = new Mesh
-            {
-                name = $"OrganicTreeCanopy_{seed}_Mesh",
-                vertices = verts.ToArray(),
-                uv = uvs.ToArray(),
-                triangles = tris.ToArray()
-            };
-            m.RecalculateNormals();
-            m.RecalculateTangents();
-            m.RecalculateBounds();
-            return m;
         }
 
         private static void BuildTownPedestrians(

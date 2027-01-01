@@ -19,6 +19,7 @@ namespace OurWorld.UI
         private bool _activityPinsVisible = true;
         private Text _activityToggleLabel;
         private Text _activityListBtnLabel;
+        private Text _mapGuideBtnLabel;
         private float _activityPinsBuiltAt = -999f;
 
         private GameObject _activitySheet;
@@ -48,17 +49,24 @@ namespace OurWorld.UI
             brt.anchoredPosition = new Vector2(8f, -4f);
             brt.sizeDelta = new Vector2(692f, 52f);
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 10f;
+            hlg.spacing = 8f;
             hlg.childControlWidth = hlg.childControlHeight = true;
             hlg.childForceExpandWidth = hlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_ActivityList", bar.transform, "Para Kazan", 20,
+            OurWorldUiKit.CreatePillButton("Btn_WorldGuideMap", bar.transform, "Keşfet", 19,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _mapGuideBtnLabel, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    Close();
+                    WorldGuidePanel.OpenGuide(_mapCategoryFilter);
+                });
+            OurWorldUiKit.CreatePillButton("Btn_ActivityList", bar.transform, "Para Kazan", 19,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _activityListBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     OpenActivitySheet();
                 });
-            OurWorldUiKit.CreatePillButton("Btn_ActivityToggle", bar.transform, "İşler: Açık", 18,
+            OurWorldUiKit.CreatePillButton("Btn_ActivityToggle", bar.transform, "İşler: Açık", 17,
                 OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _activityToggleLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -67,6 +75,7 @@ namespace OurWorld.UI
                     RefreshActivityTexts();
                 });
             BuildGoalsUi(bar.transform);
+            UiArt.AddTabIcon(bar.transform.Find("Btn_WorldGuideMap").GetComponent<Button>(), _mapGuideBtnLabel, OurWorldIconId.UiCompass);
             UiArt.AddTabIcon(bar.transform.Find("Btn_ActivityList").GetComponent<Button>(), _activityListBtnLabel, OurWorldIconId.UiCoins);
             UiArt.AddTabIcon(bar.transform.Find("Btn_ActivityToggle").GetComponent<Button>(), _activityToggleLabel, OurWorldIconId.UiPin);
             UiArt.AddTabIcon(bar.transform.Find("Btn_Goals").GetComponent<Button>(), _goalsBtnLabel, OurWorldIconId.TrophyStar);
@@ -86,12 +95,14 @@ namespace OurWorld.UI
             foreach (ActivitySpot spot in ActivityDirectory.All)
             {
                 ActivitySpot s = spot;
-                Color col = ActivityDirectory.CategoryColor(s.Category);
+                GuideCategory gCat = WorldGuideDirectory.MapActivityCategory(s.Category, s.Id);
+                Color col = WorldGuideDirectory.CategoryColor(gCat);
                 RectTransform rt = CreateMapPin("ActivityPin_" + s.Id, _activityPinLayer, ActivityIcon(s), col, 34f, () =>
                 {
                     GameFeelAudio.PlayUiClick();
-                    SetCustomWaypoint(s.Position);
-                    PlayerModeController.Instance?.RaiseStatusMessage($"{s.Name} · {s.Pay}");
+                    SelectMapPlace(s.Position, UiArt.Clean(s.Name), col, UiArt.Clean(s.Pay));
+                    FocusMapOnWorldPoint(s.Position, zoom: 2.2f);
+                    PlayerModeController.Instance?.RaiseStatusMessage($"{UiArt.Clean(s.Name)} · {UiArt.Clean(s.Pay)}");
                 });
                 _activityPins.Add((rt, s));
             }
@@ -112,6 +123,7 @@ namespace OurWorld.UI
         private void RefreshActivityTexts()
         {
             bool en = LocalizationService.IsEnglish;
+            if (_mapGuideBtnLabel != null) _mapGuideBtnLabel.text = en ? "Explore" : "Keşfet";
             if (_activityListBtnLabel != null) _activityListBtnLabel.text = en ? "Earn Money" : "Para Kazan";
             if (_activityToggleLabel != null)
                 _activityToggleLabel.text = en ? (_activityPinsVisible ? "Jobs: On" : "Jobs: Off") : (_activityPinsVisible ? "İşler: Açık" : "İşler: Kapalı");

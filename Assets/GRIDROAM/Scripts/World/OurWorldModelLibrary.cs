@@ -165,8 +165,29 @@ namespace OurWorld.World
                 if (shrub != null) return shrub;
             }
 
-            // Furniture the player buys and the castle have a WorldKit version; the holder keeps the old name and +Z as its front.
-            string kit = modelName == "OW_AydosCastle" ? "Land_AydosCastle" : modelName.StartsWith("OW_Home", StringComparison.Ordinal) ? modelName : null;
+            if (modelName == "OW_PlaneTree" || modelName == "OW_CypressTree" || modelName == "OW_AydosPineTree")
+            {
+                return RealisticTreeUpgrader.MakeTree(modelName, parent, localPos, localRot, localScale ?? Vector3.one);
+            }
+
+            // Models that have a superior WorldKit counterpart redirect automatically; the holder keeps the old name and +Z front.
+            if (modelName == "OW_HydraulicCarLift" && WorldKit.Has("Service_LiftFrame"))
+            {
+                var holder = new GameObject(modelName);
+                holder.transform.SetParent(parent, false);
+                holder.transform.localPosition = localPos;
+                holder.transform.localRotation = localRot;
+                holder.transform.localScale = localScale ?? Vector3.one;
+                WorldKit.Place("Service_LiftFrame", holder.transform, Vector3.zero);
+                if (WorldKit.Has("Service_LiftCarriage"))
+                    WorldKit.Place("Service_LiftCarriage", holder.transform, Vector3.zero);
+                return holder;
+            }
+
+            string kit = modelName == "OW_AydosCastle" ? "Land_AydosCastle"
+                : modelName == "OW_GarageToolStation" ? "Service_Bench"
+                : modelName.StartsWith("OW_Home", StringComparison.Ordinal) ? modelName
+                : null;
             if (kit != null && WorldKit.Has(kit))
             {
                 var holder = new GameObject(modelName);
@@ -257,8 +278,6 @@ namespace OurWorld.World
             }
 
             EnsureUrpMaterials(inst);
-            if (modelName == "OW_PlaneTree" || modelName == "OW_CypressTree" || modelName == "OW_AydosPineTree")
-                RealisticTreeUpgrader.UpgradeLate(inst.transform);
 
             if (RiggedReverseFrontModels.Contains(modelName))
             {

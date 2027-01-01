@@ -44,9 +44,18 @@ namespace OurWorld.UI
         private int? _secondPointer;
         private Vector2 _secondPosition;
         private Text _mapLiveStatusText;
+        private Text _mapPlaceSummaryText;
+        private Button _mapCardRouteBtn;
+        private Text _mapCardRouteLabel;
+        private Button _mapCardGoBtn;
+        private Text _mapCardGoLabel;
+        private string _selectedPlaceSummary = string.Empty;
+        private int _mapCategoryFilter = -1; // -1 = All, 0..4 = GuideCategory
+        private readonly List<GuideCategory> _landmarkCategories = new List<GuideCategory>(40);
+        private readonly List<(Button btn, Text lbl, int cat)> _mapFilterChips = new List<(Button, Text, int)>(6);
         private RectTransform _quickRegionsContent;
-        private readonly List<(Text distLbl, Text nameLbl, string tr, string en, Vector3 pos)> _quickRegionRows
-            = new List<(Text, Text, string, string, Vector3)>();
+        private readonly List<(Text distLbl, Text nameLbl, string tr, string en, Vector3 pos, GuideCategory cat, GameObject rowGo)> _quickRegionRows
+            = new List<(Text, Text, string, string, Vector3, GuideCategory, GameObject)>();
         private float _nextQuickDirRefresh;
         private bool _mapProBuilt;
         private bool _showCarsOnMap; // off until asked for: a dot per parked car hides the streets
@@ -291,61 +300,132 @@ namespace OurWorld.UI
             Transform sidebar = mapLegendText != null ? mapLegendText.transform.parent : null;
             if (sidebar == null) return;
 
-            // Tighten top hint & legend so the right sidebar cleanly houses Live Status + Quick Districts Directory!
+            // Tighten top hint & legend so the right sidebar cleanly houses Selected Place Info Card + Category Filters + Places Directory!
             if (mapHintLabel != null)
             {
                 RectTransform hrt = mapHintLabel.rectTransform;
-                hrt.anchoredPosition = new Vector2(20f, -14f);
-                hrt.sizeDelta = new Vector2(430f, 36f);
-                mapHintLabel.fontSize = 18;
+                hrt.anchoredPosition = new Vector2(20f, -10f);
+                hrt.sizeDelta = new Vector2(430f, 26f);
+                mapHintLabel.fontSize = 16;
             }
 
-            // Live Player Location & Active Target Status Card
+            // Live Player Location & Selected Place Info Card ("Ne yapılır?" + Rota Çiz / Hızlı Git)
             GameObject statusCard = new GameObject("MapPro_LiveStatusCard", typeof(RectTransform), typeof(Image));
             statusCard.transform.SetParent(sidebar, false);
             RectTransform stRt = (RectTransform)statusCard.transform;
             stRt.anchorMin = stRt.anchorMax = new Vector2(0.5f, 1f);
             stRt.pivot = new Vector2(0.5f, 1f);
-            stRt.anchoredPosition = new Vector2(0f, -54f);
-            stRt.sizeDelta = new Vector2(434f, 116f);
-            OurWorldUiKit.ApplyRounded(statusCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.179f, 0.276f, 0.94f));
-            OurWorldUiKit.AddHairlineBorder(statusCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.24f, 0.82f, 0.76f, 0.35f));
+            stRt.anchoredPosition = new Vector2(0f, -40f);
+            stRt.sizeDelta = new Vector2(434f, 134f);
+            OurWorldUiKit.ApplyRounded(statusCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.179f, 0.276f, 0.96f));
+            OurWorldUiKit.AddHairlineBorder(statusCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.24f, 0.82f, 0.76f, 0.40f));
 
-            _mapLiveStatusText = OurWorldUiKit.CreateStretchText("Text", statusCard.transform, "", 17,
-                FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-            RectTransform picture = UiArt.Box("Picture", statusCard.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(6f, 6f), new Vector2(142f, -6f));
+            RectTransform picture = UiArt.Box("Picture", statusCard.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(8f, 8f), new Vector2(114f, -8f));
             picture.gameObject.AddComponent<RectMask2D>();
             _targetPhoto = UiArt.Picture("Photo", picture, null, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _targetPhoto.preserveAspect = false;
-            _targetIcon = UiArt.IconAt(picture, OurWorldIconId.UiPin, 84f, new Vector2(.5f, .5f), Vector2.zero);
-            _mapLiveStatusText.rectTransform.offsetMin = new Vector2(156f, 6f);
-            _mapLiveStatusText.rectTransform.offsetMax = new Vector2(-14f, -6f);
-            _mapLiveStatusText.lineSpacing = 1.06f;
-            _mapLiveStatusText.resizeTextForBestFit=true;
-            _mapLiveStatusText.resizeTextMinSize=12;
-            _mapLiveStatusText.resizeTextMaxSize=17;
+            _targetIcon = UiArt.IconAt(picture, OurWorldIconId.UiPin, 74f, new Vector2(.5f, .5f), Vector2.zero);
+
+            _mapLiveStatusText = OurWorldUiKit.CreateStretchText("Text", statusCard.transform, "", 16,
+                FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.UpperLeft);
+            _mapLiveStatusText.rectTransform.offsetMin = new Vector2(124f, 82f);
+            _mapLiveStatusText.rectTransform.offsetMax = new Vector2(-12f, -6f);
+            _mapLiveStatusText.lineSpacing = 1.02f;
+            _mapLiveStatusText.resizeTextForBestFit = true;
+            _mapLiveStatusText.resizeTextMinSize = 11;
+            _mapLiveStatusText.resizeTextMaxSize = 16;
+            _mapLiveStatusText.raycastTarget = false;
+
+            _mapPlaceSummaryText = OurWorldUiKit.CreateStretchText("Summary", statusCard.transform, "", 13,
+                FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.UpperLeft);
+            _mapPlaceSummaryText.rectTransform.offsetMin = new Vector2(124f, 44f);
+            _mapPlaceSummaryText.rectTransform.offsetMax = new Vector2(-12f, -52f);
+            _mapPlaceSummaryText.lineSpacing = 1.02f;
+            _mapPlaceSummaryText.resizeTextForBestFit = true;
+            _mapPlaceSummaryText.resizeTextMinSize = 10;
+            _mapPlaceSummaryText.resizeTextMaxSize = 13;
+            _mapPlaceSummaryText.raycastTarget = false;
+
+            // Inline 1-tap actions on the Selected Place Card: "Rota Çiz" (close & follow GPS) + "Hızlı Git"
+            GameObject cardActions = new GameObject("MapPro_CardActions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            cardActions.transform.SetParent(statusCard.transform, false);
+            RectTransform caRt = (RectTransform)cardActions.transform;
+            caRt.anchorMin = new Vector2(0f, 0f);
+            caRt.anchorMax = new Vector2(1f, 0f);
+            caRt.offsetMin = new Vector2(124f, 8f);
+            caRt.offsetMax = new Vector2(-10f, 40f);
+            HorizontalLayoutGroup cahlg = cardActions.GetComponent<HorizontalLayoutGroup>();
+            cahlg.spacing = 8f;
+            cahlg.childControlWidth = cahlg.childControlHeight = true;
+            cahlg.childForceExpandWidth = cahlg.childForceExpandHeight = true;
+
+            _mapCardRouteBtn = OurWorldUiKit.CreatePillButton("Btn_CardFollowRoute", cardActions.transform, "Rota Çiz", 14,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _mapCardRouteLabel, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    if (HasCustomWaypoint)
+                    {
+                        Close();
+                    }
+                    else
+                    {
+                        Close();
+                        WorldGuidePanel.OpenGuide(_mapCategoryFilter);
+                    }
+                });
+            _mapCardGoBtn = OurWorldUiKit.CreatePillButton("Btn_CardFastGo", cardActions.transform, "Hızlı Git", 14,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _mapCardGoLabel, HandleFastTravelToWaypoint);
 
             // The icons explain themselves, so the old symbol legend stays hidden.
             mapLegendText.gameObject.SetActive(false);
 
+            // Color-coded Category Filter Bar (filters BOTH Map Pins AND Sidebar Places!)
+            GameObject filterRow = new GameObject("MapPro_CategoryFilterRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            filterRow.transform.SetParent(sidebar, false);
+            RectTransform fRt = (RectTransform)filterRow.transform;
+            fRt.anchorMin = fRt.anchorMax = new Vector2(0.5f, 1f);
+            fRt.pivot = new Vector2(0.5f, 1f);
+            fRt.anchoredPosition = new Vector2(0f, -180f);
+            fRt.sizeDelta = new Vector2(434f, 40f);
+            HorizontalLayoutGroup fhlg = filterRow.GetComponent<HorizontalLayoutGroup>();
+            fhlg.spacing = 4f;
+            fhlg.childControlWidth = fhlg.childControlHeight = true;
+            fhlg.childForceExpandWidth = fhlg.childForceExpandHeight = true;
+
+            _mapFilterChips.Clear();
+            for (int cIdx = -1; cIdx < WorldGuideDirectory.CategoryCount; cIdx++)
+            {
+                int captured = cIdx;
+                Button chip = OurWorldUiKit.CreatePillButton($"MapFilter_{captured + 1}", filterRow.transform, "", 13,
+                    OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out Text lbl, () =>
+                    {
+                        GameFeelAudio.PlayUiClick();
+                        SetMapCategoryFilter(captured);
+                    });
+                lbl.resizeTextForBestFit = true;
+                lbl.resizeTextMinSize = 10;
+                lbl.resizeTextMaxSize = 13;
+                _mapFilterChips.Add((chip, lbl, captured));
+            }
+
             // Section label for Quick Regions
-            Text dirHeader = OurWorldUiKit.CreateText("MapPro_DirHeader", sidebar, "", 15,
+            Text dirHeader = OurWorldUiKit.CreateText("MapPro_DirHeader", sidebar, "", 14,
                 FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
             _directoryHeading = dirHeader;
             RectTransform dhrt = dirHeader.rectTransform;
             dhrt.anchorMin = dhrt.anchorMax = new Vector2(0f, 1f);
             dhrt.pivot = new Vector2(0f, 1f);
-            dhrt.anchoredPosition = new Vector2(20f, -178f);
+            dhrt.anchoredPosition = new Vector2(20f, -224f);
             dhrt.sizeDelta = new Vector2(430f, 22f);
 
-            // Scrollable Quick Directory List between y=-200 from top and y=98 from bottom (above Btn_ClearWaypoint!)
+            // Scrollable Quick Directory List between y=-248 from top and y=96 from bottom (above Btn_ClearWaypoint!)
             GameObject scrollGo = new GameObject("MapPro_QuickDirScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
             scrollGo.transform.SetParent(sidebar, false);
             RectTransform scRt = (RectTransform)scrollGo.transform;
             scRt.anchorMin = Vector2.zero;
             scRt.anchorMax = Vector2.one;
             scRt.offsetMin = new Vector2(16f, 96f);
-            scRt.offsetMax = new Vector2(-16f, -198f);
+            scRt.offsetMax = new Vector2(-16f, -248f);
             scrollGo.GetComponent<Image>().color = new Color(0.044f, 0.132f, 0.211f, 0.55f);
 
             ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
@@ -377,6 +457,7 @@ namespace OurWorld.UI
             {
                 var lm = _mapLandmarkPins[i];
                 Color accentCol = _landmarkColors[i];
+                GuideCategory cat = i < _landmarkCategories.Count ? _landmarkCategories[i] : WorldGuideDirectory.ClassifyLandmark(lm.tr);
                 Vector3 targetPos = lm.pos;
                 string trName = lm.tr;
                 string enName = lm.en;
@@ -384,37 +465,94 @@ namespace OurWorld.UI
                 GameObject row = new GameObject($"QuickRegionRow_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
                 row.transform.SetParent(_quickRegionsContent, false);
                 OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.076f, 0.203f, 0.309f, 0.90f));
-                row.GetComponent<LayoutElement>().preferredHeight = 66f;
+                row.GetComponent<LayoutElement>().preferredHeight = 62f;
 
                 Button rowBtn = row.GetComponent<Button>();
                 rowBtn.onClick.AddListener(() =>
                 {
                     GameFeelAudio.PlayUiClick();
                     string chosen = LocalizationService.IsEnglish ? enName : trName;
-                    SetCustomWaypoint(targetPos, chosen);
+                    SelectMapPlace(targetPos, chosen, accentCol);
                     FocusMapOnWorldPoint(targetPos, zoom: 2.0f);
                 });
 
-                RowIcon(row.transform, LandmarkLooks[i].icon, accentCol, 52f);
+                RowIcon(row.transform, LandmarkLooks[i].icon, accentCol, 48f);
 
                 // Region Name
-                Text nLbl = OurWorldUiKit.CreateText("Name", row.transform, trName, 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+                Text nLbl = OurWorldUiKit.CreateText("Name", row.transform, trName, 19, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
                 nLbl.rectTransform.anchorMin = new Vector2(0f, 0f);
                 nLbl.rectTransform.anchorMax = new Vector2(1f, 1f);
-                nLbl.rectTransform.offsetMin = new Vector2(72f, 0f);
+                nLbl.rectTransform.offsetMin = new Vector2(68f, 0f);
                 nLbl.rectTransform.offsetMax = new Vector2(-96f, 0f);
                 nLbl.raycastTarget = false;
 
                 // Distance Label
-                Text distLbl = OurWorldUiKit.CreateText("Dist", row.transform, "", 17, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
+                Text distLbl = OurWorldUiKit.CreateText("Dist", row.transform, "", 16, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
                 distLbl.rectTransform.anchorMin = new Vector2(1f, 0f);
                 distLbl.rectTransform.anchorMax = new Vector2(1f, 1f);
                 distLbl.rectTransform.offsetMin = new Vector2(-92f, 0f);
                 distLbl.rectTransform.offsetMax = new Vector2(-12f, 0f);
                 distLbl.raycastTarget = false;
 
-                _quickRegionRows.Add((distLbl, nLbl, trName, enName, targetPos));
+                _quickRegionRows.Add((distLbl, nLbl, trName, enName, targetPos, cat, row));
             }
+            RefreshMapFilterChipStyles();
+        }
+
+        public void SetMapCategoryFilter(int category)
+        {
+            _mapCategoryFilter = category >= 0 && category < WorldGuideDirectory.CategoryCount ? category : -1;
+            RefreshMapFilterChipStyles();
+            ApplySidebarCategoryFilter();
+            UpdateMapMarkers();
+            if (_mapCategoryFilter >= 0 && _targetMapZoom > 1.35f)
+            {
+                _targetMapZoom = 1.15f;
+                _targetMapCenterWorld = ClampCenterForZoom(Vector2.zero, _targetMapZoom);
+            }
+            _nextQuickDirRefresh = 0f;
+        }
+
+        private void SelectMapPlace(Vector3 pos, string displayName, Color accentColor, string explicitSummary = null)
+        {
+            _selectedPlaceSummary = explicitSummary ?? string.Empty;
+            if (string.IsNullOrEmpty(_selectedPlaceSummary) &&
+                WorldGuideDirectory.TryFindNearestByPosition(pos, 42f, out GuidePlace matched))
+            {
+                _selectedPlaceSummary = matched.Summary;
+            }
+            SetCustomWaypoint(pos, displayName, accentColor);
+            _nextQuickDirRefresh = 0f;
+        }
+
+        private void RefreshMapFilterChipStyles()
+        {
+            bool en = LocalizationService.IsEnglish;
+            for (int i = 0; i < _mapFilterChips.Count; i++)
+            {
+                var chip = _mapFilterChips[i];
+                bool active = chip.cat == _mapCategoryFilter;
+                Color accent = chip.cat < 0 ? OurWorldUiKit.AccentTeal : WorldGuideDirectory.CategoryColor((GuideCategory)chip.cat);
+                if (chip.lbl != null)
+                {
+                    chip.lbl.text = chip.cat < 0 ? (en ? "All" : "Tümü") : WorldGuideDirectory.CategoryShortName((GuideCategory)chip.cat);
+                    chip.lbl.color = active ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
+                }
+                Image img = chip.btn != null ? chip.btn.GetComponent<Image>() : null;
+                if (img != null) img.color = active ? accent : OurWorldUiKit.SurfaceSoft;
+            }
+        }
+
+        private void ApplySidebarCategoryFilter()
+        {
+            for (int i = 0; i < _quickRegionRows.Count; i++)
+            {
+                var row = _quickRegionRows[i];
+                if (row.rowGo == null) continue;
+                bool show = _mapCategoryFilter < 0 || (int)row.cat == _mapCategoryFilter;
+                if (row.rowGo.activeSelf != show) row.rowGo.SetActive(show);
+            }
+            if (_quickRegionsContent != null) _quickRegionsContent.anchoredPosition = Vector2.zero;
         }
 
         private void ShowMapOverview()
@@ -779,14 +917,20 @@ namespace OurWorld.UI
                 for (int n = 0; n < _labelBounds.Count; n++) if (box.Overlaps(_labelBounds[n])) return false;
                 return true;
             }
+            bool filtering = _mapCategoryFilter >= 0;
             for (int i=0;i<_mapLandmarkPins.Count;i++)
             {
                 var rt = _mapLandmarkPins[i].rt;
                 if (!rt) continue;
+                if (filtering && i < _landmarkCategories.Count && (int)_landmarkCategories[i] != _mapCategoryFilter)
+                {
+                    if (rt.gameObject.activeSelf) rt.gameObject.SetActive(false);
+                    continue;
+                }
                 Vector2 size = rt.rect.size + new Vector2(6,6);
                 var box = new Rect(rt.anchoredPosition-size*.5f,size);
-                bool visible = Free(box) && (_mapZoom>=1.8f || !ZoomDetailOnlyLandmarkIndices.Contains(i));
-                if (!visible && _mapLandmarkPins[i].tr == ServicePinName) visible = NudgeIntoFreeSpace(rt, ref box, view);
+                bool visible = Free(box) && (filtering || _mapZoom>=1.8f || !ZoomDetailOnlyLandmarkIndices.Contains(i));
+                if (!visible && !filtering && _mapLandmarkPins[i].tr == ServicePinName) visible = NudgeIntoFreeSpace(rt, ref box, view);
                 if (visible) _labelBounds.Add(box);
                 if (rt.gameObject.activeSelf != visible) rt.gameObject.SetActive(visible);
             }
@@ -805,9 +949,14 @@ namespace OurWorld.UI
             foreach (var pin in _activityPins)
             {
                 if (!pin.rt) continue;
+                if (filtering && (int)WorldGuideDirectory.MapActivityCategory(pin.spot.Category, pin.spot.Id) != _mapCategoryFilter)
+                {
+                    if (pin.rt.gameObject.activeSelf) pin.rt.gameObject.SetActive(false);
+                    continue;
+                }
                 var box = new Rect(pin.rt.anchoredPosition-new Vector2(18,18), new Vector2(36,36));
                 bool visible = view.Contains(box.min) && view.Contains(box.max);
-                if (_mapZoom < 2.2f) visible = false; // money pins belong to the close view
+                if (!filtering && _mapZoom < 2.2f) visible = false; // money pins belong to the close view unless filtered
                 for(int n=0;visible && n<_labelBounds.Count;n++)
                     if(box.Overlaps(_labelBounds[n])) visible=false;
                 if(visible) _labelBounds.Add(box);
@@ -826,7 +975,13 @@ namespace OurWorld.UI
             if (_mapLiveStatusText != null)
             {
                 if (_overviewLabel) _overviewLabel.text = _mapProHasRoute ? (en?"Full route":"Tüm rota") : (en?"Whole city":"Tüm şehir");
-                if (_directoryHeading) _directoryHeading.text = en ? "PLACES" : "YERLER";
+                if (_directoryHeading)
+                {
+                    _directoryHeading.text = _mapCategoryFilter < 0
+                        ? (en ? "PLACES" : "YERLER")
+                        : WorldGuideDirectory.CategoryName((GuideCategory)_mapCategoryFilter).ToUpperInvariant();
+                }
+                RefreshMapFilterChipStyles();
                 if (_serviceLabel) _serviceLabel.text = en ? "Repair" : "Servis";
                 if (_carsToggleLabel)
                 {
@@ -837,24 +992,48 @@ namespace OurWorld.UI
                 var tracker=_mapStreet;
                 string street = tracker != null && !string.IsNullOrWhiteSpace(tracker.CurrentStreetName)
                     ? tracker.CurrentStreetName
-                    : (en ? "Kuzeyyaka Island" : "Kuzeyyaka Adası");
+                    : (WorldGuideDirectory.TryGetDistrictAt(playerPos, out WorldDistrictDef curDist) ? curDist.Name : (en ? "Kuzeyyaka Island" : "Kuzeyyaka Adası"));
 
                 string line1 = street;
                 string line2;
+                string summaryLine = string.Empty;
                 if (ObjectiveWaypointIndicator.TryGetActiveNavigationTarget(out Vector3 targetPos, out bool isCustom))
                 {
                     float dist = Vector3.Distance(new Vector3(playerPos.x, 0f, playerPos.z), new Vector3(targetPos.x, 0f, targetPos.z));
-                    string distStr = dist >= 1000f ? $"{dist / 1000f:0.0} km" : $"{Mathf.RoundToInt(dist)} m";
+                    string distStr = WorldGuideDirectory.FormatDistance(dist);
                     string tName = !string.IsNullOrEmpty(_customWaypointLabel) && HasCustomWaypoint
                         ? _customWaypointLabel
                         : (isCustom ? (en ? "Custom Pin" : "İşaretli Hedef") : (en ? "Active Mission" : "Aktif Görev"));
-                    line2 = $"{UiArt.Clean(tName)}\n{distStr}";
+                    line2 = $"{UiArt.Clean(tName)} · <color=#30D9C8>{distStr}</color>";
+
+                    if (!string.IsNullOrEmpty(_selectedPlaceSummary))
+                    {
+                        summaryLine = _selectedPlaceSummary;
+                    }
+                    else if (WorldGuideDirectory.TryFindNearestByPosition(targetPos, 42f, out GuidePlace matchedPlace))
+                    {
+                        summaryLine = matchedPlace.Summary;
+                    }
+                    else
+                    {
+                        summaryLine = en ? "Follow the glowing GPS line and 3D beacon." : "Parlayan GPS çizgisini ve 3B ışık sütununu takip et.";
+                    }
                 }
                 else
                 {
-                    line2 = en ? "Tap the map or a place to set a route" : "Rota için haritaya ya da bir yere dokun";
+                    line2 = en ? "Pick a category or tap any pin" : "Kategori seç veya bir ikona dokun";
+                    summaryLine = en ? "Tap a pin to see what you can do there." : "Ne yapabileceğini görmek için bir yere dokun.";
                 }
                 _mapLiveStatusText.text = $"<color=#8FB4C8>{line1}</color>\n{line2}";
+                if (_mapPlaceSummaryText != null) _mapPlaceSummaryText.text = summaryLine;
+                if (_mapCardRouteLabel != null)
+                {
+                    _mapCardRouteLabel.text = HasCustomWaypoint
+                        ? (en ? "Follow GPS" : "Rotayı İzle")
+                        : (en ? "Open Guide" : "Rehberi Aç");
+                }
+                if (_mapCardGoLabel != null) _mapCardGoLabel.text = en ? "Go Now" : "Hızlı Git";
+                if (_mapCardGoBtn != null) _mapCardGoBtn.interactable = HasCustomWaypoint;
                 int look = -1;
                 if (HasCustomWaypoint) for (int i = 0; i < _mapLandmarkPins.Count; i++) if ((_mapLandmarkPins[i].pos - CustomWaypointPosition).sqrMagnitude < 1f) { look = i; break; }
                 if (look != _targetLook)

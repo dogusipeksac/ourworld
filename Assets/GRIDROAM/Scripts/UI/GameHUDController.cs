@@ -1686,6 +1686,7 @@ namespace OurWorld.UI
                 {
                     "Minimap_Container",
                     "Btn_Phone",
+                    "Btn_WorldGuide",
                     "MissionBox",
                     "WaypointIndicator",
                     "TimerBox",

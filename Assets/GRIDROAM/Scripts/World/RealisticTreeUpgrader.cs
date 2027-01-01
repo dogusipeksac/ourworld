@@ -84,6 +84,34 @@ namespace OurWorld.World
                 Instance.UpgradeSingleTreeRoot(root, ActiveTier == GraphicsTier.Low);
         }
 
+        /// <summary>
+        /// Direct unified tree builder for OurWorldModelLibrary ("OW_PlaneTree", "OW_CypressTree", "OW_AydosPineTree").
+        /// Spawns a clean named holder backed directly by Resources/OurWorldTrees/ (TR_Cinar, TR_Selvi, TR_FistikCami)
+        /// with zero legacy OurWorldLife tree FBX loading.
+        /// </summary>
+        public static GameObject MakeTree(string modelName, Transform parent, Vector3 localPos, Quaternion localRot, Vector3 localScale)
+        {
+            Kind kind = modelName == "OW_CypressTree" ? Kind.Cypress
+                : modelName == "OW_AydosPineTree" ? Kind.StonePine
+                : Kind.Plane;
+
+            GameObject tree = new GameObject(modelName);
+            tree.transform.SetParent(parent, false);
+            tree.transform.localPosition = localPos;
+            tree.transform.localRotation = localRot;
+            tree.transform.localScale = localScale;
+
+            if (Instance != null && Instance._leavesMat != null)
+            {
+                Instance.UpgradeSingleTreeRoot(tree.transform, ActiveTier == GraphicsTier.Low, (TreeSpecies)(int)kind, plantedScale: -1f);
+            }
+            else
+            {
+                Planted.Enqueue((tree.transform, kind, -1f));
+            }
+            return tree;
+        }
+
         private static Material _shrubMat;
 
         /// <summary>A leafy shrub with two levels of detail; it uses the leaf atlas of the trees.</summary>
@@ -375,7 +403,7 @@ namespace OurWorld.World
                 if (n.StartsWith("OW_PlaneTree", StringComparison.OrdinalIgnoreCase) ||
                     n.StartsWith("OW_CypressTree", StringComparison.OrdinalIgnoreCase) ||
                     n.StartsWith("OW_AydosPineTree", StringComparison.OrdinalIgnoreCase) ||
-                    n == "ÇamtepePine" || n == "Kuzeyyaka IslandCypress")
+                    n == "ÇamtepePine" || n == "Kuzeyyaka IslandCypress" || n == "Kuzeyyaka IslandPlaneTree")
                 {
                     AddRootIfNotNested(tr, unique, results);
                 }
@@ -516,16 +544,18 @@ namespace OurWorld.World
             }
 
             float nominalHeight = GetNominalHeight(species);
+            bool useRootScale = plantedScale < 0f || (!hasBounds && !planted.HasValue);
+            float effectivePlantedScale = plantedScale < 0f ? 1f : plantedScale;
             float baseScale = hasBounds && combined.size.y > 0.5f
                 ? Mathf.Clamp(combined.size.y / nominalHeight, 0.80f, 1.25f)
-                : 1.0f;
+                : (useRootScale ? Mathf.Clamp(Mathf.Abs(root.lossyScale.y), 0.80f, 1.25f) : 1.0f);
 
             // Deterministic per-position +-10 deg yaw and +-8% scale variation
             Vector3 worldPos = root.position;
             uint hash = HashPosition(worldPos);
             float yawOffsetDeg = (((hash & 0xFFFFu) / 65535f) * 2f - 1f) * 180f;
             float scaleJitter = 1f + ((((hash >> 16) & 0xFFFFu) / 65535f) * 2f - 1f) * 0.12f;
-            float targetWorldScale = Mathf.Clamp(baseScale * plantedScale * scaleJitter, 0.80f, 1.25f);
+            float targetWorldScale = Mathf.Clamp(baseScale * effectivePlantedScale * scaleJitter, 0.80f, 1.25f);
 
             GameObject inst = Instantiate(prefab, root, false);
             inst.name = prefab.name;

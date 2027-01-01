@@ -77,6 +77,9 @@ namespace OurWorld.Editor.Tests
                 ("Btn_PhotoMode", "NextGoalCard"),
                 ("Btn_OpenWorldCityHub", "NextGoalCard"),
                 ("Minimap_Container", "Btn_Phone"),
+                ("Minimap_Container", "Btn_WorldGuide"),
+                ("Btn_Phone", "Btn_WorldGuide"),
+                ("MissionBox", "Btn_WorldGuide"),
                 ("Minimap_Container", "MissionBox"),
                 ("MobileGtaTacticalBar", "Btn_Interact"));
 
@@ -114,6 +117,7 @@ namespace OurWorld.Editor.Tests
                     ("MobileDrivingUtilityBar", "WaypointIndicator"),
                     ("MobileDrivingUtilityBar", "MissionBox"),
                     ("MobileDrivingUtilityBar", "Btn_Phone"),
+                    ("MobileDrivingUtilityBar", "Btn_WorldGuide"),
                     ("MobileDrivingUtilityBar", "Btn_SteerLeft"),
                     ("MobileDrivingUtilityBar", "Btn_SteerRight"),
                     ("MobileDrivingUtilityBar", "Speedometer_Group"),
@@ -144,6 +148,8 @@ namespace OurWorld.Editor.Tests
                         ("MapTravelValetBar", "MapPro_ScaleBadge"),
                         ("MapTravelValetBar", "MapPro_ZoomControls"),
                         ("MapViewportFrame", "MapSidebarCard"),
+                        ("MapPro_LiveStatusCard", "MapPro_CategoryFilterRow"),
+                        ("MapPro_CategoryFilterRow", "MapPro_QuickDirScroll"),
                         ("Btn_Tab_Map", "Btn_Tab_Jobs"),
                         ("Btn_Tab_Jobs", "Btn_Tab_Stats"),
                         ("Btn_Tab_Stats", "Btn_Tab_Feedback"),
@@ -205,6 +211,27 @@ namespace OurWorld.Editor.Tests
                         ("Title", "TabRow"));
                 }
                 hub.Close();
+                yield return null;
+            }
+
+            // --- 3b. World Guide ("Keşfet / Rehber") Panel ---
+            WorldGuidePanel.OpenGuide(-1);
+            yield return WaitUnscaled(0.15f);
+            Canvas.ForceUpdateCanvases();
+            WorldGuidePanel guide = Object.FindFirstObjectByType<WorldGuidePanel>();
+            if (guide != null)
+            {
+                RectTransform guideCard = FindDescendantRect(guide.transform, "WorldGuideCard");
+                if (guideCard != null)
+                {
+                    VerifyRectFitsScreen(guideCard, "WorldGuideCard", problems);
+                    CollectSelectableOverlapsUnder(guideCard, "WorldGuide", problems, ignoreMapPins: false);
+                    CheckNonOverlappingNamedPairs(guideCard, "WorldGuide", problems,
+                        ("Title", "Btn_OpenMapFromGuide"),
+                        ("Btn_OpenMapFromGuide", "Btn_CloseGuide"),
+                        ("GuideFilterRow", "GuideScroll"));
+                }
+                guide.Close();
                 yield return null;
             }
 
@@ -291,6 +318,7 @@ namespace OurWorld.Editor.Tests
                 string[] mustBeHiddenInArena =
                 {
                     "SafeAreaRoot/Minimap_Container",
+                    "SafeAreaRoot/Btn_WorldGuide",
                     "SafeAreaRoot/MissionBox",
                     "SafeAreaRoot/StatusCard_TopRight",
                     "SafeAreaRoot/Btn_MainMenu",

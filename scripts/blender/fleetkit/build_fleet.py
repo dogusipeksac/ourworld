@@ -22,6 +22,8 @@ import ships
 
 def verify_lod_summary(asset_name, summary):
     """Enforces strict LOD0 > LOD1 > LOD2 >= 1 triangle reduction across every articulated part group."""
+    if not summary:
+        raise RuntimeError(f"Empty export {asset_name}")
     prefixes = sorted({k.rsplit("_L", 1)[0] for k in summary.keys()})
     for p in prefixes:
         t0 = summary.get(f"{p}_L0", 0)
@@ -63,6 +65,8 @@ def main():
         print(f"  {asset:16s} | {parts_str}")
 
     fbx_files = sorted(f for f in os.listdir(OUT_DIR) if f.endswith(".fbx"))
+    if len(all_reports) != 31 or set(fbx_files) != {name+".fbx" for name in all_reports}:
+        raise RuntimeError("Unexpected fleet inventory")
     total_kb = sum(os.path.getsize(os.path.join(OUT_DIR, f)) for f in fbx_files) / 1024.0
     print(f"\n=== EXPORT COMPLETE: {len(fbx_files)} FBX assets ({total_kb:.1f} KB total) in {time.time() - t_start:.1f}s ===")
 

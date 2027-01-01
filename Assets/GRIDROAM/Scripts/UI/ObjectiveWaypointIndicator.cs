@@ -45,13 +45,30 @@ namespace OurWorld.UI
 
         public static bool TryGetActiveNavigationTarget(out Vector3 worldTarget, out bool isSideOrCustomTarget)
         {
+            return TryGetActiveNavigationTarget(out worldTarget, out isSideOrCustomTarget, out _, out _, out _);
+        }
+
+        public static bool TryGetActiveNavigationTarget(
+            out Vector3 worldTarget,
+            out bool isSideOrCustomTarget,
+            out string label,
+            out Color accentColor,
+            out bool isCustomPlayerPin)
+        {
             worldTarget = Vector3.zero;
             isSideOrCustomTarget = false;
+            label = string.Empty;
+            accentColor = MissionTint;
+            isCustomPlayerPin = false;
+
+            bool en = LocalizationService.IsEnglish;
 
             if (JobManager.Instance != null && JobManager.Instance.HasActiveWaypoint)
             {
                 worldTarget = JobManager.Instance.ActiveWaypointPosition;
                 isSideOrCustomTarget = true;
+                label = en ? "Active Job" : "Aktif İş";
+                accentColor = AccentTealTint;
                 return true;
             }
 
@@ -59,6 +76,8 @@ namespace OurWorld.UI
             {
                 worldTarget = OurWorld.World.IslandBusSystem.Instance.ActiveDriverStopPosition;
                 isSideOrCustomTarget = true;
+                label = en ? "Next Bus Stop" : "Sıradaki Durak";
+                accentColor = OurWorldUiKit.AccentGold;
                 return true;
             }
 
@@ -73,6 +92,10 @@ namespace OurWorld.UI
                 {
                     worldTarget = mm.CurrentTargetAnchor.transform.position;
                     isSideOrCustomTarget = false;
+                    label = !string.IsNullOrEmpty(mm.ActiveMission.titleKey)
+                        ? LocalizationService.Tr(mm.ActiveMission.titleKey, en ? "Mission" : "Görev")
+                        : (en ? "Mission" : "Görev");
+                    accentColor = MissionTint;
                     return true;
                 }
             }
@@ -81,14 +104,20 @@ namespace OurWorld.UI
             {
                 worldTarget = PhonePanelController.Instance.CustomWaypointPosition;
                 isSideOrCustomTarget = true;
+                isCustomPlayerPin = true;
+                string customLbl = PhonePanelController.Instance.CustomWaypointLabel;
+                label = !string.IsNullOrEmpty(customLbl) ? customLbl : (en ? "Waypoint" : "Hedef");
+                accentColor = PhonePanelController.Instance.CustomWaypointColor;
                 return true;
             }
 
             // In Free Roam: point 1-to-1 to the available Sultanbeyli GTA mission start marker on the street!
-            if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(out Vector3 markerPos, out _, out _, out _, out _, out _))
+            if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(out Vector3 markerPos, out string mTr, out string mEn, out _, out _, out _))
             {
                 worldTarget = markerPos;
                 isSideOrCustomTarget = false;
+                label = en ? (string.IsNullOrEmpty(mEn) ? "Story Mission" : mEn) : (string.IsNullOrEmpty(mTr) ? "Hikâye Görevi" : mTr);
+                accentColor = MissionTint;
                 return true;
             }
 

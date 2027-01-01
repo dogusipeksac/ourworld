@@ -156,8 +156,62 @@ def tea(k): glass(k, 0, 0, 0)
 def ayran(k): k.lathe([(.03, 0), (.04, .12), (.043, .125), (.0, .127)], 9, P.white); k.lathe([(.0345, .045), (.0385, .095)], 9, P.blue)
 
 
-@model('Food_Cheese', cat='prop', lods=1)
-def cheese(k): k.span(-.055, .055, -.045, .045, 0, .008, P.wood_d); k.prism([(-.045, -.035), (.045, -.035), (-.045, .035)], .008, .05, Mat(PLASTER, '#F0E8D2'))
+@model('Food_Cheese', cat='prop', lods=2, ao=0.35)
+def cheese(k):
+    """Artisan Turkish breakfast cheese board: chamfered walnut paddle, aged golden kaşar wedge with rind,
+    two creamy beyaz peynir slabs, black Gemlik olives, cherry tomato halves, parsley sprig & cheese knife."""
+    kasar = Mat(PAINT, '#EBC454')
+    rind  = Mat(PAINT, '#C48B2B')
+    eye_m = Mat(PAINT, '#C69934')
+    feta  = Mat(PAINT, '#F5F2E8')
+    olive = Mat(PAINT, '#1C1B22')
+    tom   = Mat(PAINT, '#CC3228')
+    herb  = Mat(LEAF,  '#3F7E34')
+    board = Mat(WOOD,  '#6E4628')
+
+    # Chamfered walnut serving board + paddle grip handle (z = 0 .. 0.012 m)
+    k.span(-.074, .074, -.054, .054, 0, .011, board, bevel=.004 if k.hi else 0)
+    k.span(.070, .106, -.016, .016, .001, .010, board.dark(.92), bevel=.003 if k.hi else 0)
+
+    # Sculpted golden aged kaşar wedge with curved outer waxed rind (arc-extruded pie slice!)
+    n_arc = 7 if k.hi else 4
+    ox, oy = -.052, -.036
+    rad = .074
+    a0, a1 = 0.06, 0.96
+    arc_pts = [(ox + rad * math.cos(a0 + (a1 - a0) * i / n_arc), oy + rad * math.sin(a0 + (a1 - a0) * i / n_arc)) for i in range(n_arc + 1)]
+    poly = [(ox, oy)] + arc_pts
+    z0, z1 = .011, .052
+    # Bottom, top, cut faces & curved waxed rind back
+    k.face([(*p, z1) for p in poly], kasar)
+    k.face([(*p, z0) for p in poly][::-1], kasar.dark(.85))
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        is_rind = (1 <= i <= n_arc)
+        k.face([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], rind if is_rind else kasar.dark(.96))
+    # Subtle golden rind top trim rim & cheese dimples on LOD0
+    if k.hi:
+        for ex, ey, ez, er in ((-.022, -.026, .034, .006), (-.004, -.020, .025, .005), (-.032, -.004, .038, .0055), (-.018, .008, .051, .005)):
+            k.blob((ex, ey, ez), er, eye_m, 1, 0, seed=int(abs(ex * 900)))
+
+    # Two stacked creamy beyaz peynir (Turkish white feta) blocks beside the kaşar wedge
+    with k.at(.032, .016, .011, -12):
+        k.box((0, 0, .012), (.046, .034, .024), feta, bevel=.003 if k.hi else 0)
+    with k.at(.022, .024, .034, 6):
+        k.box((0, 0, .009), (.038, .028, .018), feta.dark(.97), bevel=.0025 if k.hi else 0)
+
+    # Garnishes: glossy black Gemlik olives, cherry tomatoes, parsley sprig & cheese knife
+    for i, (gx, gy) in enumerate(((.044, -.024), (.056, -.010), (.030, -.032))):
+        k.blob((gx, gy, .019), (.009, .011, .008), olive, 1, 0, seed=i + 1)
+    if k.hi:
+        for i, (tx, ty) in enumerate(((-.054, .028), (-.036, .036))):
+            k.blob((tx, ty, .021), (.012, .012, .010), tom, 1, 0, seed=i + 10)
+        for i, (lx, ly, rz) in enumerate(((.004, .034, 20), (-.008, .038, -35), (.014, .040, 55))):
+            with k.at(lx, ly, .014, rz):
+                k.box((0, 0, .003), (.016, .010, .004), herb, bevel=.002)
+        # Sleek brushed-chrome cheese knife with wooden handle resting along the front edge
+        with k.at(.015, -.044, .013, 4):
+            k.box((-.022, 0, .002), (.052, .011, .0025), P.chrome)
+            k.box((.022, 0, .004), (.036, .009, .008), P.wood, bevel=.003)
 
 
 @model('Street_BuskSet', cat='street')

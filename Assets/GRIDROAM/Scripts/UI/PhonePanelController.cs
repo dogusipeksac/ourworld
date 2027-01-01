@@ -105,6 +105,18 @@ namespace OurWorld.UI
         public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
         public bool HasCustomWaypoint { get; private set; }
         public Vector3 CustomWaypointPosition { get; private set; }
+        public string CustomWaypointLabel => _customWaypointLabel;
+        public Color CustomWaypointColor { get; private set; } = OurWorldUiKit.AccentTeal;
+
+        public static event System.Action<Vector3, string> OnCustomWaypointSet;
+        public static event System.Action OnCustomWaypointCleared;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPhoneEvents()
+        {
+            OnCustomWaypointSet = null;
+            OnCustomWaypointCleared = null;
+        }
 
         public void WireReferences(
             GameObject root,
@@ -447,8 +459,19 @@ namespace OurWorld.UI
 
         public void SetCustomWaypoint(Vector3 worldPos, string label = null)
         {
+            Color col = OurWorldUiKit.AccentTeal;
+            if (WorldGuideDirectory.TryFindNearestByPosition(worldPos, 28f, out GuidePlace matched))
+            {
+                col = WorldGuideDirectory.CategoryColor(matched.Category);
+            }
+            SetCustomWaypoint(worldPos, label, col);
+        }
+
+        public void SetCustomWaypoint(Vector3 worldPos, string label, Color accentColor)
+        {
             HasCustomWaypoint = true;
             _customWaypointLabel = label ?? string.Empty;
+            CustomWaypointColor = accentColor;
             CustomWaypointPosition = new Vector3(
                 Mathf.Clamp(worldPos.x, OurWorldCartographicMap.WorldMinX + 10f, OurWorldCartographicMap.WorldMaxX - 10f),
                 0.2f,
@@ -464,16 +487,23 @@ namespace OurWorld.UI
             {
                 clearWaypointButton.interactable = true;
             }
+
+            _nextQuickDirRefresh = 0f;
+            OnCustomWaypointSet?.Invoke(CustomWaypointPosition, _customWaypointLabel);
         }
 
         public void ClearCustomWaypoint()
         {
             HasCustomWaypoint = false;
             _customWaypointLabel = string.Empty;
+            CustomWaypointColor = OurWorldUiKit.AccentTeal;
+            _selectedPlaceSummary = string.Empty;
             if (clearWaypointButton != null)
             {
                 clearWaypointButton.interactable = false;
             }
+            _nextQuickDirRefresh = 0f;
+            OnCustomWaypointCleared?.Invoke();
         }
 
         private void PinJobLocation(JobType type)
@@ -726,16 +756,19 @@ namespace OurWorld.UI
             for (int i = 0; i < landmarks.Length; i++)
             {
                 var lm = landmarks[i];
-                RectTransform prt = CreateMapPin($"MapLandmarkPin_{i}", mapViewportRect, LandmarkLooks[i].icon, lm.col, 44f, () =>
+                GuideCategory cat = WorldGuideDirectory.ClassifyLandmark(lm.tr);
+                Color catColor = WorldGuideDirectory.CategoryColor(cat);
+                RectTransform prt = CreateMapPin($"MapLandmarkPin_{i}", mapViewportRect, LandmarkLooks[i].icon, catColor, 44f, () =>
                 {
-                    SetCustomWaypoint(lm.pos, LocalizationService.IsEnglish ? lm.en : lm.tr);
+                    SelectMapPlace(lm.pos, LocalizationService.IsEnglish ? lm.en : lm.tr, catColor);
                     FocusMapOnWorldPoint(lm.pos, zoom: 2.0f);
                     GameFeelAudio.PlayUiClick();
                 });
                 Text pinLbl = CreateMapPinLabel(prt, lm.tr);
                 pinLbl.color = Color.white;
                 _mapLandmarkPins.Add((prt, pinLbl, lm.tr, lm.en, lm.pos));
-                _landmarkColors.Add(lm.col);
+                _landmarkColors.Add(catColor);
+                _landmarkCategories.Add(cat);
             }
 
             // Live clickable Sultanbeyli GTA Mission Contact Pin on the Map!

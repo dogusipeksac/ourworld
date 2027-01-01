@@ -20,15 +20,84 @@ namespace OurWorld.Editor
         private sealed class Source
         {
             public GameObject Kit;
+            public float Scale = 1f;
             public readonly Dictionary<Mesh, Matrix4x4> Parts = new Dictionary<Mesh, Matrix4x4>();
         }
+
+        /// <summary>
+        /// Legacy FBXs whose superior WorldKit replacement lives under a different canonical name.
+        /// Scales preserve the legacy collider footprint and height when swapped into existing scenes.
+        /// (Sultanbeyli_StreetLamp and Sultanbeyli_HighVoltagePylon are intentionally handled at runtime
+        /// by LegacyModelSwap to preserve NightLight hooks and power-line relocation.)
+        /// </summary>
+        private static readonly Dictionary<string, (string KitName, float Scale)> LegacyAliases =
+            new Dictionary<string, (string, float)>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                { "Istanbul_GalataTower",          ("Land_GalataTower",    0.74f) },
+                { "Istanbul_KizKulesi",            ("Land_KizKulesi",      0.68f) },
+                { "Istanbul_Mosque",               ("Land_BlueMosque",     0.62f) },
+                { "Istanbul_BosphorusBridgeTower", ("Land_BosphorusPylon", 0.80f) },
+                { "Street_ManholeCover",           ("Road_ManholeCover",   1.00f) },
+                { "Street_StormDrain",             ("Road_StormDrain",     1.00f) },
+                // PolyHaven photoreal prop scans superseded by native WorldKit street furniture (Sheet 19).
+                { "flood_lights_1k",               ("Work_FloodLight",     1.00f) },
+                { "metal_trash_can_1k",            ("Street_TrashCan",     1.00f) },
+                { "painted_wooden_bench_1k",       ("Prop_Bench",          0.85f) },
+                { "street_lamp_01_1k",             ("Street_Lamp",         0.75f) },
+            };
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
             if (!scene.path.Contains("GRIDROAM")) return;
             Swap(scene, out int models, out int parts);
             SwapBakedStands(scene, ref models, ref parts);
-            Debug.Log($"[WorldKit] {scene.name}: {models} model instances replaced ({parts} old renderers removed).");
+            StripLegacyHiddenTreeAndCharacterMeshes(scene, out int strippedTrees, out int strippedChars);
+            Debug.Log($"[WorldKit] {scene.name}: {models} model instances replaced ({parts} old renderers removed; {strippedTrees} legacy trees & {strippedChars} legacy character meshes stripped).");
+        }
+
+        /// <summary>
+        /// Strips hidden legacy Blender Tree_PlaneTree and Character_* meshes from the processed scene so they
+        /// never ship in mobile builds or consume memory in Play Mode.
+        /// - Tree_PlaneTree: keeps the empty BlenderPlaneTreeMesh transform so RealisticTreeUpgrader spawns TR_Cinar.
+        /// - Character_*: strips all 14 MeshFilters while preserving Part_Chest's disabled MeshRenderer as a
+        ///   zero-triangle shirt-color carrier for MixamoNpcSkin.ExtractExistingShirtColor.
+        /// </summary>
+        private static void StripLegacyHiddenTreeAndCharacterMeshes(Scene scene, out int strippedTrees, out int strippedChars)
+        {
+            strippedTrees = strippedChars = 0;
+            var filters = new List<MeshFilter>();
+            foreach (GameObject root in scene.GetRootGameObjects())
+                filters.AddRange(root.GetComponentsInChildren<MeshFilter>(true));
+
+            foreach (MeshFilter f in filters)
+            {
+                if (f == null || f.sharedMesh == null) continue;
+                string path = AssetDatabase.GetAssetPath(f.sharedMesh);
+                if (string.IsNullOrEmpty(path)) continue;
+
+                if (path.EndsWith("/Tree_PlaneTree.fbx", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    MeshRenderer mr = f.GetComponent<MeshRenderer>();
+                    if (mr != null) Object.DestroyImmediate(mr);
+                    Object.DestroyImmediate(f);
+                    strippedTrees++;
+                }
+                else if (path.EndsWith("/Character_CasualMale.fbx", System.StringComparison.OrdinalIgnoreCase) ||
+                         path.EndsWith("/Character_CasualFemale.fbx", System.StringComparison.OrdinalIgnoreCase) ||
+                         path.EndsWith("/Character_Worker.fbx", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    MeshRenderer mr = f.GetComponent<MeshRenderer>();
+                    if (mr != null)
+                    {
+                        if (string.Equals(f.gameObject.name, "Part_Chest", System.StringComparison.Ordinal))
+                            mr.enabled = false;
+                        else
+                            Object.DestroyImmediate(mr);
+                    }
+                    Object.DestroyImmediate(f);
+                    strippedChars++;
+                }
+            }
         }
 
         private static Source Resolve(string path, Dictionary<string, Source> cache)
@@ -36,11 +105,20 @@ namespace OurWorld.Editor
             if (cache.TryGetValue(path, out Source s)) return s;
             if (path.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase) && !path.StartsWith(WorldKitPostprocessor.Folder))
             {
-                GameObject kit = AssetDatabase.LoadAssetAtPath<GameObject>(WorldKitPostprocessor.Folder + Path.GetFileNameWithoutExtension(path) + ".fbx");
+                string baseName = Path.GetFileNameWithoutExtension(path);
+                string kitName = baseName;
+                float scale = 1f;
+                GameObject kit = AssetDatabase.LoadAssetAtPath<GameObject>(WorldKitPostprocessor.Folder + kitName + ".fbx");
+                if (kit == null && LegacyAliases.TryGetValue(baseName, out var alias))
+                {
+                    kitName = alias.KitName;
+                    scale = alias.Scale;
+                    kit = AssetDatabase.LoadAssetAtPath<GameObject>(WorldKitPostprocessor.Folder + kitName + ".fbx");
+                }
                 GameObject old = kit != null ? AssetDatabase.LoadAssetAtPath<GameObject>(path) : null;
                 if (old != null)
                 {
-                    s = new Source { Kit = kit };
+                    s = new Source { Kit = kit, Scale = scale };
                     // A single-object FBX keeps its axis conversion on the root itself, so measure from the asset origin.
                     foreach (MeshFilter f in old.GetComponentsInChildren<MeshFilter>(true))
                         if (f.sharedMesh != null) s.Parts[f.sharedMesh] = f.transform.localToWorldMatrix;
@@ -91,12 +169,14 @@ namespace OurWorld.Editor
                 foreach (Group g in list)
                 {
                     if (atHost != null ? g != atHost : g.Votes * 2 < need) continue;
+                    if (g.Src.Parts.Count > 1 && g.Host != null && g.Host.TryGetComponent(out LODGroup staleLod))
+                        Object.DestroyImmediate(staleLod);
                     GameObject go = Object.Instantiate(g.Src.Kit, g.Host, false);
                     go.name = "WK_" + g.Src.Kit.name;
                     Matrix4x4 local = g.Host.worldToLocalMatrix * g.World;
                     go.transform.localPosition = local.GetColumn(3);
                     go.transform.localRotation = local.rotation;
-                    go.transform.localScale = local.lossyScale;
+                    go.transform.localScale = local.lossyScale * g.Src.Scale;
                     foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = g.Layer;
                     if (g.Hidden) foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
                     models++;

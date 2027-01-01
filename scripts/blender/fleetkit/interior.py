@@ -547,7 +547,7 @@ def _build_dashboard(m, router, hi, stage):
             xn = -0.94 + 1.88 * i / 8.0
             u = abs(xn)
             bar_pts.append((xn * half_w_b, y_mid + 0.022, z_back + 0.006 - 0.032 * u * u + 0.016 * (1.0 - u * u)))
-        pb.tube(bar_pts, 0.009, M.IntBrushedAlu, segs=6, smooth_path=False)
+        pb.tube(bar_pts, 0.016 if m.arch.classic else .009, M.LeatherBrown if m.arch.classic else M.IntBrushedAlu, segs=6, smooth_path=False)
         # Subtle refined crimson leather stitching crease along upper dash brow!
         if stage >= 3:
             st_pts = [(p[0], y_top - 0.003, p[2] - 0.011) for p in bar_pts]
@@ -597,7 +597,21 @@ def _build_dashboard(m, router, hi, stage):
     # 3. Floating Widescreen Multimedia / Infotainment Display (slightly canted toward driver, grounded on OEM pedestal!)
     pb_inf = router.for_part("INT_Infotainment")
     scr_pos = Vector((0.02, y_top + 0.042, z_back + 0.020))
-    scr_rot = (-11.0, -7.0, 0.0)
+    # Keep UI layers parallel to the glass, including the wide passenger display.
+    scr_rot = (0,0,0)
+    if m.arch.exec_:
+        pb_inf.box(scr_pos+Vector((.296,0,.01)),(.32,.145,.025),M.IntPianoBlack,bevel=.006)
+        pb_inf.box(scr_pos+Vector((.296,0,-.005)),(.297,.121,.01),M.IntScreenBase,bevel=0)
+        for i in range(8):
+            pb_inf.box(scr_pos+Vector((.192+i*.03,0,-.012)),(.018,.09-.019*(i%4),.005),M.IntScreenUi,bevel=0)
+    if m.arch.patrol:
+        radio=Vector((.224,y_mid-.039,z_back-.048))
+        pb_inf.box(radio,(.19,.084,.121),M.SatinBlack,bevel=.008)
+        pb_inf.box(radio+Vector((0,.012,-.062)),(.116,.022,.006),M.DashGlow,bevel=0)
+        for i in range(5):
+            pb_inf.box(radio+Vector((.026*(i-2),-.018,-.063)),(.016,.013,.009),M.IntButtonGlow,bevel=0)
+        pb_inf.tube([radio,radio+Vector((.12,-.18,-.07)),radio+Vector((.17,0,-.02))],.005,M.Rubber,segs=5)
+        pb_inf.box(radio+Vector((.17,.02,-.02)),(.054,.097,.043),M.Rubber,bevel=.01)
     # Brushed aluminum outer slim bezel + piano-black frame + backlit dark screen + grounded pedestal stand
     pb_inf.box(scr_pos + Vector((0, 0, 0.010)), (0.275, 0.145, 0.020), M.IntBrushedAlu, rot_deg=scr_rot, bevel=0.005)
     pb_inf.box(scr_pos, (0.264, 0.136, 0.016), M.IntPianoBlack, rot_deg=scr_rot, bevel=0.004)
@@ -731,9 +745,10 @@ def build_steering_wheel_part(arch, stage=3):
     """Builds ONLY the 37cm sculpted steering wheel in a standalone PartBuilder (for Steer_L*_Trim prefix so
     traffic/display cars render it statically while drivable SedanVehicleController rotates OW_SteeringWheel cleanly!)."""
     pb = PartBuilder(arch.lod)
-    if arch.lod >= 2:
-        return pb
     m = CabinMetrics(arch)
+    if arch.lod >= 2:
+        pb.cyl(m.sw_center, m.sw_center+Vector((0,0,.022)),m.sw_radius,M.LeatherBlack,segs=8)
+        return pb
     _build_steering_wheel_geom(m, pb, arch.lod == 0, stage)
     return pb
 

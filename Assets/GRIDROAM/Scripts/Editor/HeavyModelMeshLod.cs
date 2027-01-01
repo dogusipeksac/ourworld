@@ -12,9 +12,9 @@ namespace OurWorld.Editor
     {
         private static readonly string[] Prefixes =
         {
-            "Car_", "Character_", "Ayla", "Baris", "Defne", "Elif", "Emre", "Kaan", "Selim",
+            "Ayla", "Baris", "Defne", "Elif", "Emre", "Kaan", "Selim",
             "OW_", "Town_ParkBench", "Town_VendingMachine", "Interior_TurkishTeaTable", "Interior_TurkishSofaL", "Interior_DiningSet", "Interior_MarketShelf",
-            "Market_ManavReyonu", "Mosque_", "Sultanbeyli_HzOsmanCamii", "Sultanbeyli_HighVoltagePylon", "Tree_PlaneTree", "wooden_crate_01", "fire_hydrant"
+            "Market_ManavReyonu", "Mosque_", "Sultanbeyli_HzOsmanCamii", "Sultanbeyli_HighVoltagePylon", "wooden_crate_01", "fire_hydrant"
         };
 
         public override uint GetVersion() => 1;

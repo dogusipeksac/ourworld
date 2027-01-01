@@ -180,7 +180,8 @@ namespace OurWorld.World
             _petRoot.position = startPos;
 
             string modelName = PetKind == "cat" ? "OW_StreetCat" : "OW_StreetDog";
-            GameObject fbx = OurWorldModelLibrary.InstantiateModel(modelName, _petRoot, Vector3.zero, Quaternion.identity, Vector3.one * 1.05f, removeColliders: true);
+            float petScale = PetKind == "cat" ? 1.05f : 0.88f;
+            GameObject fbx = OurWorldModelLibrary.InstantiateModel(modelName, _petRoot, Vector3.zero, Quaternion.identity, Vector3.one * petScale, removeColliders: true);
             if (fbx != null)
             {
                 _skel = fbx.GetComponentInChildren<SkeletalClipPlayer>();

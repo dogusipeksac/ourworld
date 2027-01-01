@@ -968,7 +968,7 @@ namespace OurWorld.World
             Vector3 delta = transform.position - incidentPos;
             delta.y = 0f;
             float dist = delta.magnitude;
-            if (dist > 16f) return;
+            if (dist > 16f || !NpcPathPlanner.LineFree(transform, transform.position, incidentPos, out _)) return;
 
             EndNeighborChat();
             ReleaseBenchIfSeated();
@@ -1071,6 +1071,7 @@ namespace OurWorld.World
             d.y = 0f;
             if (d.sqrMagnitude > 16f * 16f) return;
 
+            if (!NpcPathPlanner.LineFree(transform, transform.position, deedPos, out _)) return;
             _eventReactCooldown = 14f;
             BeginSmoothFace(d, 0.3f);
             humanoid?.PlayWave();
@@ -1089,7 +1090,16 @@ namespace OurWorld.World
             Vector3 toMe = transform.position - carPos;
             toMe.y = 0f;
             float dist = toMe.magnitude;
-            if (dist > 13.5f) return;
+            if (dist > 13.5f || _carSidestepCooldown > 0f) return;
+            if (!NpcWorldAwareness.InHornPath(toMe, carForward))
+            {
+                if (dist < 6f && !IsBusyOrPanicking && _eventReactCooldown <= 0f)
+                {
+                    BeginSmoothFace(-toMe, .25f);
+                    _eventReactCooldown = 4f;
+                }
+                return;
+            }
 
             EndNeighborChat();
             if (humanoid != null && _startledCooldown <= 0f)
@@ -1101,7 +1111,7 @@ namespace OurWorld.World
             // Smartly sidestep perpendicular away from the honking car's lane!
             Vector3 rightOfCar = Vector3.Cross(Vector3.up, carForward).normalized;
             float sideSign = Vector3.Dot(toMe, rightOfCar) >= 0f ? 1f : -1f;
-            _sidestepDir = rightOfCar * sideSign;
+            _sidestepDir = NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out Vector3 curb, out _) ? curb : rightOfCar * sideSign;
             _sidestepPeakSpeed = 3.2f;
             _sidestepDuration = 0.85f;
             _sidestepTimer = 0.85f;

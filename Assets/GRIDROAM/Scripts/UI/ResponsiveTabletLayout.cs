@@ -39,6 +39,7 @@ namespace OurWorld.UI
         private RectTransform _camZone;
         private RectTransform _phonePanel;
         private RectTransform _phoneBtn;
+        private RectTransform _guideBtn;
         private RectTransform _statusCard;
         private RectTransform _tiredBadge;
         private RectTransform _mainMenuBtn;
@@ -184,6 +185,7 @@ namespace OurWorld.UI
                     _lastDrivingChildCount = driveCount;
 
                     if (_cityHubBtn == null) { _cityHubBtn = scope.Find("Btn_OpenWorldCityHub") as RectTransform; needHudFix |= _cityHubBtn != null; }
+                    if (_guideBtn == null) { _guideBtn = scope.Find("Btn_WorldGuide") as RectTransform; needHudFix |= _guideBtn != null; }
                     if (_photoBtn == null) { _photoBtn = scope.Find("Btn_PhotoMode") as RectTransform; needHudFix |= _photoBtn != null; }
                     if (_nextGoalCard == null) { _nextGoalCard = scope.Find("NextGoalCard") as RectTransform; needHudFix |= _nextGoalCard != null; }
                     if (_drivingUtilBar == null)
@@ -341,6 +343,7 @@ namespace OurWorld.UI
             if (_camZone == null) _camZone = FindChildRect(scope, "CameraTouchZone");
             if (_phonePanel == null) _phonePanel = FindChildRect(scope, "PhonePanel");
             if (_phoneBtn == null) _phoneBtn = FindChildRect(scope, "Btn_Phone");
+            if (_guideBtn == null) _guideBtn = FindChildRect(scope, "Btn_WorldGuide");
             if (_statusCard == null) _statusCard = FindChildRect(scope, "StatusCard_TopRight");
             if (_tiredBadge == null) _tiredBadge = FindChildRect(scope, "TiredBadge");
             if (_mainMenuBtn == null) _mainMenuBtn = FindChildRect(scope, "Btn_MainMenu");
@@ -800,6 +803,15 @@ namespace OurWorld.UI
                 ExpandTouchHitArea(_phoneBtn, 8f);
                 Text pLbl = _phoneBtn.GetComponentInChildren<Text>(true);
                 if (pLbl != null) pLbl.fontSize = 19;
+            }
+            if (_guideBtn != null)
+            {
+                _guideBtn.anchorMin = _guideBtn.anchorMax = _guideBtn.pivot = new Vector2(0f, 1f);
+                _guideBtn.anchoredPosition = new Vector2(192f, -176f);
+                _guideBtn.sizeDelta = new Vector2(154f, 68f);
+                ExpandTouchHitArea(_guideBtn, 4f);
+                Text gLbl = _guideBtn.GetComponentInChildren<Text>(true);
+                if (gLbl != null) gLbl.fontSize = 19;
             }
 
             // 7. Top-Right Utility Cluster — StatusCard + 4 ergonomic touch chips (86x64 each)

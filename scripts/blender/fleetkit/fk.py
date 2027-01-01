@@ -155,6 +155,7 @@ class PartBuilder:
 
     def __init__(self, lod=0, pivot=(0.0, 0.0, 0.0)):
         self.lod = lod
+        self.compact_bevels = False
         self.pivot = Vector(pivot)
         self.items = []  # list of (bpy.types.Object, MatSpec)
         self.ao_blockers = []  # invisible AO shadow-caster objects (e.g. proxy tires for car wheel wells)
@@ -260,6 +261,11 @@ class PartBuilder:
         ]
         for q in quads:
             bm.faces.new([verts[i] for i in q])
+        if self.compact_bevels:
+            if min(size) < (0.016 if self.hi else 0.042):
+                bevel = 0
+            if min(size) < 0.125:
+                bevel_segs = 1
         eff_bev = min(bevel, min(size) * 0.38) if bevel > 0 else 0.0
         return self.add_bmesh(bm, mat, smooth=True, auto_angle=32.0, bevel=eff_bev, bevel_segs=bevel_segs, weighted_normals=(eff_bev > 0))
 
@@ -513,7 +519,6 @@ def evaluate_and_export_fbx(part_groups, out_fbx_path, ao_dist=1.35, ground_ao=T
     summary = {}
 
     for prefix, builders in part_groups.items():
-        prev_lod_tris = 10**9
         for lod_idx, pb in enumerate(builders):
             # 1. Gather evaluated triangles across all objects in this PartBuilder
             by_finish = {}  # finish -> list of (verts_b, norms_b, tris_loops, mat_spec)
@@ -565,10 +570,8 @@ def evaluate_and_export_fbx(part_groups, out_fbx_path, ao_dist=1.35, ground_ao=T
             rays = HEMI_DIRS if lod_idx == 0 else HEMI_DIRS[::2]
             pivot_ground_bz = -pb.pivot.y + ground_z_offset
 
-            lod_total_tris = sum(len(tris) for tris in by_finish.values())
-            # Guarantee strict LOD triangle reduction if LOD1/2 happened to match
-            summary[f"{prefix}_L{lod_idx}"] = lod_total_tris
-            prev_lod_tris = lod_total_tris
+            # Count only faces surviving export vertex welding.
+            summary[f"{prefix}_L{lod_idx}"] = 0
 
             # Create one merged mesh per Finish for this (prefix, lod)
             for finish, tris in by_finish.items():
@@ -580,6 +583,7 @@ def evaluate_and_export_fbx(part_groups, out_fbx_path, ao_dist=1.35, ground_ao=T
                 m_uv1 = []
 
                 vert_dedup = {}
+                face_keys = set()
                 for (p0, p1, p2), (n0, n1, n2), mat in tris:
                     cen = (p0 + p1 + p2) * (1.0 / 3.0)
                     f_idx = []
@@ -624,6 +628,11 @@ def evaluate_and_export_fbx(part_groups, out_fbx_path, ao_dist=1.35, ground_ao=T
 
                     if f_idx[0] == f_idx[1] or f_idx[1] == f_idx[2] or f_idx[0] == f_idx[2]:
                         continue
+                    # The FBX importer discards repeated faces after welding.
+                    key = tuple(sorted(f_idx))
+                    if key in face_keys:
+                        continue
+                    face_keys.add(key)
                     m_faces.append(tuple(f_idx))
                     m_norms.extend(f_nrm)
                     m_cols.extend(f_col)
@@ -634,6 +643,7 @@ def evaluate_and_export_fbx(part_groups, out_fbx_path, ao_dist=1.35, ground_ao=T
                 if not m_faces:
                     continue
 
+                summary[f"{prefix}_L{lod_idx}"] += len(m_faces)
                 obj_name = f"{prefix}_L{lod_idx}_{finish}"
                 out_me = bpy.data.meshes.new(obj_name)
                 out_me.from_pydata(m_verts, [], m_faces)
@@ -668,6 +678,11 @@ def evaluate_and_export_fbx(part_groups, out_fbx_path, ao_dist=1.35, ground_ao=T
         o.select_set(True)
     if export_objs:
         bpy.context.view_layer.objects.active = export_objs[0]
+    limit = {"Marine_Trawler.fbx":7.45, "Marine_Ferry.fbx":7.52}.get(os.path.basename(out_fbx_path))
+    if limit:
+        highest = max(v.co.z for obj in export_objs for v in obj.data.vertices)
+        if highest > limit:
+            raise RuntimeError(f"{out_fbx_path} bridge clearance exceeded {highest} > {limit}")
     bpy.ops.export_scene.fbx(
         filepath=out_fbx_path,
         use_selection=True,

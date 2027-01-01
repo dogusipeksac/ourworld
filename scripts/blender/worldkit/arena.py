@@ -212,25 +212,143 @@ def atower(k):
 
 
 def skyhouse(name, wm, w, variant):
-    @model(name, cat='building', ao=2)
+    @model(name, cat='building', lods=3, ao=2)
     def fn(k):
-        """Upper storeys behind the arena wall; w x 4.5 x 4.5 m, face +y."""
-        d, h = 4.5, 4.5; fr = Mat(WOOD, ('#4E6F6B', '#6B4B33', '#3F6078')[variant]); us = (-w * .3, 0, w * .3)
+        """Upper storeys behind the arena wall; w x 4.5 x 4.5 m, face +y.
+        Detailed on ALL 4 facades (corner quoins, shuttered windows, balconies, rooftop chimneys/tanks/pergola)."""
+        d, h = 4.5, 4.5
+        fr = Mat(WOOD, ('#4E6F6B', '#6B4B33', '#3F6078')[variant])
+        us = (-w * .31, 0, w * .31)
+        if k.far:
+            k.span(-w / 2, w / 2, -d / 2, d / 2, 0, h, wm, skip='d')
+            k.span(-w / 2, w / 2, -d / 2, d / 2, -.28, 0, tim)
+            if variant == 1:
+                k.span(-w / 2 - .12, w / 2 + .12, -d / 2 - .12, d / 2 + .12, h, h + .85, wm)
+            else:
+                k.hip(w, d, h, 1.15, .42, P.tile_old if variant else P.tile)
+            return
+
+        # All 4 walls carry windows, stringcourses & Mediterranean sandstone trim (no blank sides or backs!)
         for s in 'fblr':
             L = w if s in 'fb' else d
             with k.side(s, w, d)[0]:
-                hs = [(u, 1.5 if u or variant == 1 else .95, 1.1, 1.6 if u or variant == 1 else 2.15) for u in us] if s == 'f' else []
-                k.wall(-L / 2, L / 2, 0, h, wm, [k.hole(*q) for q in hs]); k.span(-L / 2 - .08, L / 2 + .08, 0, .09, .5, .68, st, skip='b')
-                for i, (u, v, ww, hh) in enumerate(hs):
+                if s == 'f':
+                    hs = [(u, 1.48 if (u or variant == 1) else .92, 1.12, 1.62 if (u or variant == 1) else 2.18) for u in us]
+                elif s == 'b':
+                    hs = [(-w * .26, 1.65, 1.05, 1.45), (w * .26, 1.65, 1.05, 1.45)]
+                else:
+                    hs = [(0.0, 1.55, 1.08, 1.55)]
+                k.wall(-L / 2, L / 2, 0, h, wm, [k.hole(*q) for q in hs])
+                # Molded lower sandstone belt course + upper eaves cornice band
+                k.span(-L / 2 - .08, L / 2 + .08, 0, .095, .48, .68, st, bevel=.015 if k.hi else 0, skip='b')
+                k.span(-L / 2 - .10, L / 2 + .10, 0, .12, h - .22, h, st_d, bevel=.015 if k.hi else 0, skip='b')
+                for u, v, ww, hh in hs:
                     k.window(u, v, ww, hh, 'pvc2', frame=fr, trim=st)
-                    if variant != 1: [k.span(u + sx * (ww / 2 + .3) - .27, u + sx * (ww / 2 + .3) + .27, .02, .07, v, v + hh, fr) for sx in (-1, 1)]
-                    elif k.hi: k.span(u - .75, u + .75, 0, .42, v + hh + .15, v + hh + .22, P.tile_old)
-                if s == 'f' and variant != 1: k.balcony(0, .85, 2.5, .85, 'iron')
-                if s == 'f': k.ac(w * .42, 1.0) if variant == 2 else None
-        k.span(-w / 2, w / 2, -d / 2, d / 2, -.28, 0, tim)   # jettied floor on struts behind the arena wall
-        for i in range(5): x = -w / 2 + .3 + (w - .6) * i / 4; k.beam((x, -d / 2 + .15, -.3), (x, 1.5, -3.0), .2, .24, tim); k.span(x - .12, x + .12, 1.4, 1.75, -3.3, -.28, tim, skip='t')
-        if variant == 1: (k.span(-w / 2 - .12, w / 2 + .12, -d / 2 - .12, d / 2 + .12, h, h + .16, st, bevel=.03), [k.span(*q, h + .16, h + .85, wm, skip='d') for q in ((-w / 2, w / 2, d / 2 - .2, d / 2), (-w / 2, w / 2, -d / 2, -d / 2 + .2), (-w / 2, -w / 2 + .2, -d / 2, d / 2), (w / 2 - .2, w / 2, -d / 2, d / 2))], k.lathe_at(-w * .3, 0, h + .16, [(.6, 0), (.6, 1.3), (.5, 1.45), (0, 1.5)], 10, P.galv), k.tube([(w * .3, 0, h + .16), (w * .3, 0, h + 2.4)], .03, 5, P.dark), k.span(w * .3 - .5, w * .3 + .5, -.02, .02, h + 2.0, h + 2.05, P.dark))
-        else: k.hip(w, d, h, 1.1, .4, P.tile_old if variant else P.tile)
+                    # Deep projecting stone sill + timber lintel beam over every window
+                    k.span(u - ww / 2 - .12, u + ww / 2 + .12, 0, .14, v - .11, v, st_d, skip='b')
+                    k.span(u - ww / 2 - .14, u + ww / 2 + .14, 0, .11, v + hh, v + hh + .14, tim, skip='b')
+                    if variant != 1:
+                        # Louvered wooden side shutters flanking front & side windows
+                        for sx in (-1, 1):
+                            k.span(u + sx * (ww / 2 + .28) - .24, u + sx * (ww / 2 + .28) + .24, .02, .075, v, v + hh, fr, bevel=.008 if k.hi else 0)
+                            if k.hi:
+                                k.span(u + sx * (ww / 2 + .28) - .18, u + sx * (ww / 2 + .28) + .18, .072, .086, v + .14, v + hh - .14, fr.dark(.78))
+                    elif k.hi:
+                        # Sloped terracotta sun-hood canopy on limestone HouseB windows
+                        k.face([(u - .74, .02, v + hh + .26), (u + .74, .02, v + hh + .26), (u + .74, .46, v + hh + .08), (u - .74, .46, v + hh + .08)], P.tile_old)
+                        for sx in (-1, 1):
+                            k.beam((u + sx * .62, .02, v + hh - .12), (u + sx * .62, .40, v + hh + .09), .05, .05, tim)
+                # Front wrought-iron balcony (HouseA) or wooden Turkish cumba bay projection (HouseC)
+                if s == 'f' and variant == 0:
+                    k.balcony(0, .82, 2.6, .88, 'iron')
+                elif s == 'f' and variant == 2:
+                    # Sculpted projecting Turkish wooden cumba bay window with front & side panes, timber mullions & corbels
+                    k.span(-1.38, 1.38, 0, .74, .74, 3.42, wm.dark(.94), bevel=.02 if k.hi else 0, skip='b')
+                    k.span(-1.46, 1.46, 0, .84, 3.40, 3.58, tim, bevel=.018 if k.hi else 0)
+                    k.span(-1.44, 1.44, 0, .80, .64, .76, tim, bevel=.015 if k.hi else 0)
+                    for xc in (-1.18, -.42, .42, 1.18):
+                        k.beam((xc, .04, .12), (xc, .70, .72), .12, .14, tim)
+                    # Front bay twin casement windows protruding cleanly in front of y = 0.74
+                    with k.at(0, .745, 0):
+                        for bx in (-.58, .58):
+                            k.span(bx - .46, bx + .46, -.02, .05, 1.38, 2.94, fr, bevel=.008 if k.hi else 0)
+                            k.face([(bx + .38, .054, 1.46), (bx - .38, .054, 1.46), (bx - .38, .054, 2.86), (bx + .38, .054, 2.86)], P.glass)
+                            k.span(bx - .025, bx + .025, .04, .068, 1.44, 2.88, fr)
+                            k.span(bx - .40, bx + .40, .04, .068, 2.32, 2.38, fr)
+                        k.span(-1.18, 1.18, -.02, .12, 1.28, 1.38, st_d)
+                        k.span(-1.18, 1.18, -.02, .10, 2.94, 3.06, tim)
+                    # Side bay narrow windows on left & right flanks of the cumba
+                    if k.hi:
+                        for sx in (-1, 1):
+                            x0, x1 = sorted((sx * 1.37, sx * 1.41))
+                            k.span(x0, x1, .16, .58, 1.42, 2.86, fr)
+                            q = [(sx * 1.415, .22, 1.50), (sx * 1.415, .52, 1.50), (sx * 1.415, .52, 2.78), (sx * 1.415, .22, 2.78)]
+                            k.face(q if sx > 0 else q[::-1], P.glass)
+                # Wall-mounted AC units & utility detail on side/front walls
+                if s == 'f' and variant == 2:
+                    k.ac(w * .42, 1.0)
+                elif s == 'r' and k.hi:
+                    k.ac(1.15, 1.15)
+                # Corner stone quoins along vertical edges (LOD0)
+                if k.hi:
+                    for i in range(6):
+                        zq = .75 + i * .60
+                        for sx in (-1, 1):
+                            qlen = .42 if i % 2 == 0 else .26
+                            x0, x1 = sorted((sx * (L / 2 + .02), sx * (L / 2 - qlen)))
+                            k.span(x0, x1, 0, .055, zq, zq + .28, st_d, skip='b')
+
+        # Jettied timber floor slab & diagonal knee-brace struts anchoring behind the arena wall
+        k.span(-w / 2 - .06, w / 2 + .06, -d / 2 - .06, d / 2 + .06, -.30, 0, tim, bevel=.02 if k.hi else 0)
+        for i in range(5):
+            x = -w / 2 + .35 + (w - .70) * i / 4
+            k.beam((x, -d / 2 + .15, -.30), (x, 1.5, -3.0), .20, .24, tim)
+            k.span(x - .12, x + .12, 1.4, 1.75, -3.3, -.28, tim, skip='t')
+
+        # Rich variant rooftops (terraced parapet + pergola + water tank OR tiled hipped roofs + brick chimneys + aerials)
+        if variant == 1:
+            k.span(-w / 2 - .14, w / 2 + .14, -d / 2 - .14, d / 2 + .14, h, h + .18, st, bevel=.03)
+            # Crenellated parapet wall with sandstone coping cap
+            for q in ((-w / 2, w / 2, d / 2 - .22, d / 2), (-w / 2, w / 2, -d / 2, -d / 2 + .22),
+                      (-w / 2, -w / 2 + .22, -d / 2, d / 2), (w / 2 - .22, w / 2, -d / 2, d / 2)):
+                k.span(*q, h + .18, h + .86, wm, skip='d')
+                k.span(q[0] - .03, q[1] + .03, q[2] - .03, q[3] + .03, h + .86, h + .96, st_d, bevel=.015 if k.hi else 0)
+            # Galvanized rooftop water tank on steel frame + timber shade pergola + TV aerial
+            for sx in (-.48, .48):
+                for sy in (-.48, .48):
+                    k.beam((-w * .30 + sx, sy, h + .18), (-w * .30 + sx, sy, h + .58), .06, .06, steel, caps=False)
+            k.lathe_at(-w * .30, 0, h + .56, [(.58, 0), (.60, .06), (.60, 1.25), (.50, 1.40), (.18, 1.46), (0, 1.48)], 12 if k.hi else 8, P.galv, crease=30)
+            # Rooftop wooden shade pergola on the right terrace
+            for px in (w * .08, w * .38):
+                for py in (-1.4, 1.4):
+                    k.beam((px, py, h + .18), (px, py, h + 2.25), .10, .10, tim, caps=False)
+            for py in (-1.4, 1.4):
+                k.beam((w * .05, py, h + 2.26), (w * .41, py, h + 2.26), .12, .12, tim)
+            for i in range(6 if k.hi else 3):
+                rx = w * .08 + (w * .30) * i / max(1, (5 if k.hi else 2))
+                k.beam((rx, -1.65, h + 2.38), (rx, 1.65, h + 2.38), .07, .09, tim_l)
+            # Rooftop satellite dish & antenna mast
+            k.tube([(w * .36, -1.1, h + .18), (w * .36, -1.1, h + 2.65)], .03, 5, P.dark)
+            k.span(w * .36 - .52, w * .36 + .52, -1.12, -1.08, h + 2.25, h + 2.30, P.dark)
+            if k.hi:
+                k.span(w * .36 - .36, w * .36 + .36, -1.12, -1.08, h + 2.48, h + 2.52, P.dark)
+        else:
+            # Pitched terracotta hip roof with brick chimney stack, clay cap & roof timber eaves detail
+            k.hip(w, d, h, 1.22, .44, P.tile_old if variant else P.tile, soffit=tim)
+            cx = (w * .24) if variant == 0 else (-w * .26)
+            k.span(cx - .38, cx + .38, -.38, .38, h + .35, h + 2.05, P.brick, bevel=.02 if k.hi else 0, skip='d')
+            k.span(cx - .46, cx + .46, -.46, .46, h + 2.05, h + 2.18, st, bevel=.015 if k.hi else 0)
+            if k.hi:
+                k.lathe_at(cx, 0, h + 2.18, [(.18, 0), (.16, .28), (.22, .32), (0, .34)], 8, P.tile, crease=30)
+                # Decorative timber eaves rafter tails along front & back overhang
+                for i in range(9):
+                    rx = -w / 2 + .5 + (w - 1.0) * i / 8
+                    for sy in (-1, 1):
+                        k.box((rx, sy * (d / 2 + .22), h - .08), (.09, .42, .12), tim)
+                # Rooftop TV mast on HouseC
+                if variant == 2:
+                    k.tube([(w * .28, .2, h + .55), (w * .28, .2, h + 2.45)], .026, 5, steel)
+                    k.span(w * .28 - .42, w * .28 + .42, .18, .22, h + 2.20, h + 2.24, P.galv)
     return fn
 
 

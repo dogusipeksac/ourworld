@@ -48,8 +48,9 @@ namespace OurWorld.World
                     string cn = hit.collider.name.ToLowerInvariant();
                     if (cn.Contains("asphalt") || cn.Contains("road") || cn.Contains("street") || cn.Contains("avenue"))
                     {
-                        // Istanbul_ATM.fbx front screen faces local -Z, so align -forward with road direction!
-                        transform.rotation = Quaternion.LookRotation(-dirs[i], Vector3.up);
+                        // WorldKit.Place("Prop_ATM") faces +local Z; legacy Istanbul_ATM.fbx faces -local Z.
+                        bool screenFacesForward = transform.Find("Prop_ATM") != null;
+                        transform.rotation = Quaternion.LookRotation(screenFacesForward ? dirs[i] : -dirs[i], Vector3.up);
                         return;
                     }
                 }

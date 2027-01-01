@@ -24,16 +24,19 @@
 476
 ],
 "Arena_HouseA": [
-640,
-348
+2792,
+694,
+28
 ],
 "Arena_HouseB": [
-534,
-308
+2284,
+723,
+34
 ],
 "Arena_HouseC": [
-746,
-360
+3098,
+842,
+28
 ],
 "Arena_Jersey": [
 170,
@@ -85,6 +88,11 @@
 "Arena_Walls": [
 3798,
 2154
+],
+"Barrel_01_1k": [
+706,
+248,
+35
 ],
 "Beach_Bar": [
 1242,
@@ -653,13 +661,19 @@
 63
 ],
 "Food_Cheese": [
-19
+512,
+128
 ],
 "Food_Simit": [
 120
 ],
 "Food_Tea": [
 88
+],
+"Gas_FuelPump": [
+1134,
+362,
+32
 ],
 "Hamidiye_AtaturkHighwayGuardrail": [
 160,
@@ -830,13 +844,23 @@
 6
 ],
 "Istanbul_ATM": [
-318,
-94
+1370,
+432
+],
+"Istanbul_FootballGoal": [
+908,
+348,
+44
 ],
 "Istanbul_SimitCart": [
 1138,
 392,
 24
+],
+"Istanbul_WaterJug": [
+718,
+242,
+35
 ],
 "Item_AyranCup": [
 126,
@@ -1258,6 +1282,11 @@
 146,
 44
 ],
+"Market_ManavReyonu": [
+3066,
+394,
+28
+],
 "Market_SarkuteriDolabi": [
 726,
 228,
@@ -1409,9 +1438,9 @@
 958
 ],
 "Prop_ATM": [
-318,
-76,
-12
+1370,
+432,
+24
 ],
 "Prop_ArrivalLuggage": [
 692,
@@ -1519,6 +1548,8 @@
 12
 ],
 "Prop_ParkourPost": [
+394,
+92,
 8
 ],
 "Prop_ParkourStart": [
@@ -1828,6 +1859,11 @@
 1323,
 311
 ],
+"Shipping_Container": [
+1130,
+610,
+10
+],
 "Shop_Fishmonger": [
 1082,
 383,
@@ -1869,6 +1905,11 @@
 104,
 48
 ],
+"Street_Lamp": [
+330,
+106,
+28
+],
 "Street_Pylon": [
 2388,
 816,
@@ -1877,6 +1918,11 @@
 "Street_SimitTable": [
 798,
 208
+],
+"Street_TrashCan": [
+850,
+235,
+35
 ],
 "Sultanbeyli_Balcony_CamBalkon": [
 612,
@@ -1957,6 +2003,16 @@
 1820,
 430
 ],
+"Sultanbeyli_PowerPole_Steel": [
+1340,
+585,
+16
+],
+"Sultanbeyli_PowerPole_Wood": [
+652,
+306,
+18
+],
 "Sultanbeyli_RustGarage63": [
 596,
 252
@@ -1968,6 +2024,11 @@
 "Sultanbeyli_Shop58_ArchGate": [
 698,
 306
+],
+"Sultanbeyli_SpeedBumpSign": [
+241,
+110,
+10
 ],
 "Sultanbeyli_WhiteVillaEast": [
 2570,
@@ -2005,9 +2066,24 @@
 136,
 52
 ],
+"Town_Fountain": [
+1948,
+444,
+80
+],
+"Town_Mailbox": [
+324,
+116,
+24
+],
 "Track_Gantry": [
 1312,
 336
+],
+"Traffic_Light_Pole": [
+562,
+237,
+30
 ],
 "Tree_Bush": [
 1056,
@@ -2024,5 +2100,45 @@
 ],
 "Wash_Apron": [
 160
+],
+"Work_FloodLight": [
+578,
+277,
+48
+],
+"concrete_road_barrier_1k": [
+216,
+136,
+30
+],
+"fire_hydrant_1k": [
+1232,
+399,
+67
+],
+"ocean_buoy_1k": [
+818,
+290,
+53
+],
+"old_tyre_1k": [
+1632,
+400,
+70
+],
+"rollershutter_door_1k": [
+1516,
+252,
+22
+],
+"tool_cart_1k": [
+1480,
+452,
+104
+],
+"wooden_crate_01_1k": [
+1818,
+546,
+22
 ]
 }

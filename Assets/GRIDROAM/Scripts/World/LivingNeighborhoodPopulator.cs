@@ -1467,15 +1467,15 @@ namespace OurWorld.World
             for (int i = 0; i < dogs.Length; i++)
             {
                 var d = dogs[i];
-                GameObject dog = OurWorldModelLibrary.InstantiateModel("OW_StreetDog", root, d.pos, Quaternion.Euler(0f, i * 60f, 0f), Vector3.one * 0.28f);
+                GameObject dog = OurWorldModelLibrary.InstantiateModel("OW_StreetDog", root, d.pos, Quaternion.Euler(0f, i * 60f, 0f), Vector3.one);
                 if (dog == null) continue;
 
                 SkeletalClipPlayer skel = dog.AddComponent<SkeletalClipPlayer>();
                 if (!skel.Initialize("OW_StreetDog", "Idle", i * 0.9f)) skel = null;
 
                 string id = $"living_dog_{i}";
-                // OW_StreetDog is scaled 0.28x, so divide collider dimensions by 0.28 so world capsule is ~0.26m radius x 0.72m tall
-                WorldPhysicsSolidifier.EnsureKinematicActorPhysics(dog, radius: 0.92f, height: 2.55f, centerY: 1.28f);
+                // OW_StreetDog FBX is normalized to 1:1 world meters (~0.89m tall x 1.08m long)
+                WorldPhysicsSolidifier.EnsureKinematicActorPhysics(dog, radius: 0.26f, height: 0.76f, centerY: 0.38f);
                 InteractableTrigger trig = dog.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, id, "ui.btn.interact", 2.6f);
                 trig.MovesAtRuntime = true;

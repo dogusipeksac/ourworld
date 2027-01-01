@@ -89,6 +89,7 @@ namespace OurWorld.World
         /// <summary>The hydrant model holds a new and a rusty one side by side: one is enough, and the collision belongs to it.</summary>
         private static void OneHydrant(MeshFilter f)
         {
+            if (f.name.Contains("_LOD")) return; // already replaced by centered single WorldKit fire_hydrant_1k
             if (f.name.EndsWith("_aged")) { f.gameObject.SetActive(false); return; }
             if (f.name != "fire_hydrant") return;
             BoxCollider box = f.GetComponentInParent<BoxCollider>();
@@ -104,7 +105,8 @@ namespace OurWorld.World
             // One solid block 5.8 m wide stood around it, an invisible wall between the legs: the measured legs block now.
             foreach (BoxCollider block in old.GetComponentsInParent<BoxCollider>(true))
                 if (!block.isTrigger && block.size.y > 15f) { block.enabled = false; Destroy(block); }
-            Show("Street_Pylon", old, new Vector3(b.center.x, b.min.y, b.center.z), Quaternion.LookRotation(Vector3.Cross(arm, Vector3.up)));
+            GameObject kit = Show("Street_Pylon", old, new Vector3(b.center.x, b.min.y, b.center.z), Quaternion.LookRotation(Vector3.Cross(arm, Vector3.up)));
+            if (kit != null) WorldKit.AddShapeColliders(kit, "Street_Pylon");
         }
 
         /// <summary>A clipped row of leafy shrubs in place of the green box; the box keeps the collision.</summary>
@@ -131,16 +133,17 @@ namespace OurWorld.World
             box.enabled = false;
         }
 
-        private static void Show(string model, Transform root, Vector3 at, Quaternion facing)
+        private static GameObject Show(string model, Transform root, Vector3 at, Quaternion facing)
         {
             MeshRenderer[] old = root.GetComponentsInChildren<MeshRenderer>(true);
             GameObject kit = WorldKit.Place(model, null, at, facing);
-            if (kit == null) return;
+            if (kit == null) return null;
             foreach (MeshRenderer r in old)
                 if (r.name.StartsWith("Lamp_") || r.transform == root) r.enabled = false;
             LODGroup group = root.GetComponent<LODGroup>(); // it would switch the old renderers back on
             if (group != null) group.enabled = false;
             kit.transform.SetParent(root, true);
+            return kit;
         }
     }
 }
