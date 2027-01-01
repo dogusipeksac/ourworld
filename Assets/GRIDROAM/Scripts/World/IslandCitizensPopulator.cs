@@ -93,7 +93,8 @@ namespace OurWorld.World
             public Vector3 LastProgressPos;
             public float StuckTimer;
             public NpcDailyMind Mind;
-            public bool Sweeping;
+            public HandTool Broom;
+            public SweepLane Lane;
 
             // Combat / flee / health / knockout reaction state (children NEVER get knocked down or hurt!)
             public float Health;
@@ -135,7 +136,6 @@ namespace OurWorld.World
         private Material _hardHatYellowMat;
         private Material _tweedCapMat;
         private Material _woodMat;
-        private Material _strawMat;
         private Material _darkVisorMat;
 
         private float _globalBubbleCooldown;
@@ -312,7 +312,6 @@ namespace OurWorld.World
             _hardHatYellowMat = MakeMat(lit, new Color(0.98f, 0.80f, 0.08f), 0.68f);
             _tweedCapMat = MakeMat(lit, new Color(0.36f, 0.32f, 0.28f), 0.16f);
             _woodMat = MakeMat(lit, new Color(0.56f, 0.37f, 0.20f), 0.24f);
-            _strawMat = MakeMat(lit, new Color(0.82f, 0.68f, 0.34f), 0.14f);
             _darkVisorMat = MakeMat(lit, new Color(0.08f, 0.09f, 0.12f), 0.72f);
         }
 
@@ -1076,7 +1075,7 @@ namespace OurWorld.World
             };
             if (!isChild)
                 citizen.Mind = new NpcDailyMind(hum.transform, rb, hum, displayName, Mathf.Min(speed, 1.5f), citizen.BubbleHeight,
-                    elder: arch == CitizenArchetype.ElderMan || arch == CitizenArchetype.ElderWoman, greetOnly: arch == CitizenArchetype.Courier);
+                    elder: arch == CitizenArchetype.ElderMan || arch == CitizenArchetype.ElderWoman, greetOnly: arch == CitizenArchetype.Courier || arch == CitizenArchetype.Sweeper);   // hands full
 
             _citizens.Add(citizen);
             return citizen;
@@ -1152,7 +1151,6 @@ namespace OurWorld.World
         {
             Transform headTf = hum.HeadPivot ?? FindChildRecursive(hum.transform, "Head");
             Transform spineTf = FindChildRecursive(hum.transform, "Spine");
-            Transform rElbowTf = FindChildRecursive(hum.transform, "R_Elbow");
 
             switch (arch)
             {
@@ -1202,10 +1200,6 @@ namespace OurWorld.World
                     if (headTf != null)
                     {
                         BuildBaseballCap(headTf, _zabitaNavyMat, _hiVisYellowMat);
-                    }
-                    if (rElbowTf != null)
-                    {
-                        BuildStreetBroom(rElbowTf, _woodMat, _strawMat);
                     }
                     break;
 
@@ -1326,16 +1320,6 @@ namespace OurWorld.World
             CreateAccPart("GoldEmblem", PrimitiveType.Cube, cap.transform, new Vector3(0f, 0.036f, 0.126f), new Vector3(0.044f, 0.044f, 0.016f), goldMat);
         }
 
-        private static void BuildStreetBroom(Transform rElbowTf, Material woodMat, Material strawMat)
-        {
-            GameObject broom = new GameObject("Acc_StreetBroom");
-            broom.transform.SetParent(rElbowTf, false);
-            broom.transform.localPosition = new Vector3(0.035f, -0.25f, 0.055f);
-            broom.transform.localRotation = Quaternion.Euler(24f, 0f, -6f);
-            CreateAccPart("Handle", PrimitiveType.Cylinder, broom.transform, new Vector3(0f, 0.08f, 0f), new Vector3(0.032f, 0.68f, 0.032f), woodMat);
-            CreateAccPart("BristleHead", PrimitiveType.Cube, broom.transform, new Vector3(0f, -0.62f, 0f), new Vector3(0.30f, 0.12f, 0.08f), strawMat);
-        }
-
         private static void CreateAccPart(string name, PrimitiveType type, Transform parent, Vector3 localPos, Vector3 scale, Material mat, Quaternion? rot = null)
         {
             GameObject go = GameObject.CreatePrimitive(type);
@@ -1454,7 +1438,25 @@ namespace OurWorld.World
                 Vector3 toPlayer = pos - focusPos;
                 toPlayer.y = 0f;
                 UpdateSingleCitizen(c, stepDt, focusPos, toPlayer.sqrMagnitude, isRaining, en);
+                if (c.Archetype == CitizenArchetype.Sweeper) UpdateBroom(c, stepDt, toPlayer.sqrMagnitude, isRaining);
             }
+        }
+
+        /// <summary>The broom stays in the sweeper's hands all day; only trouble, rain and distance take it away.</summary>
+        private static void UpdateBroom(DiverseCitizen c, float dt, float distSq, bool isRaining)
+        {
+            if (c.Humanoid == null) return;
+            c.Lane ??= new SweepLane();
+            bool hands = !isRaining && !c.RainShieldActive && distSq < 30f * 30f && !c.IsAirborne && c.KnockdownTimer <= 0f && !c.IsKnockedOut &&
+                         c.FleeTimer <= 0f && c.FightTimer <= 0f && c.SidestepTimer <= 0f && c.StumbleVel.sqrMagnitude <= 0.04f;
+            if (!hands)
+            {
+                if (c.Broom != null) c.Lane.Drop(c.Humanoid, c.Broom);
+                return;
+            }
+            if (c.Broom == null) c.Broom = HandTool.On(SweepLane.Broom(c.Root.transform, "Sweep_Broom"));
+            // Nobody sweeps on while they talk to the player (long pause) or watch something.
+            c.Lane.Round(c.Humanoid, c.Root.transform, c.Broom, c.PauseTimer > 0.5f && c.PauseTimer <= 4.8f && Time.time >= c.WatchUntil, dt);
         }
 
         private void UpdateSingleCitizen(DiverseCitizen c, float dt, Vector3 focusPos, float distSq, bool isRaining, bool en)
@@ -1635,29 +1637,11 @@ namespace OurWorld.World
                 c.PauseTimer -= dt;
                 NpcPathPlanner.ResetMotion(tr);
                 c.Humanoid?.SetLocomotion(0f, true, 0f);
-                if (c.Archetype == CitizenArchetype.Sweeper && c.Humanoid != null && distSq < 30f * 30f)
-                {
-                    // The broom is for sweeping, not for leaning on.
-                    c.Sweeping = c.PauseTimer > 0.25f;
-                    float swing = Mathf.Sin(Time.time * 3.2f);
-                    Vector3 right = tr.position + (tr.forward * 0.40f + tr.right * (0.14f + swing * 0.20f) + Vector3.up * 0.92f) * c.HeightScale;
-                    Vector3 left = tr.position + (tr.forward * 0.30f + tr.right * (0.02f + swing * 0.10f) + Vector3.up * 1.14f) * c.HeightScale;
-                    if (c.Sweeping) c.Humanoid.SetDualHandAction(true, left, right, 0.9f, 1f, 13f, 14f, 0f);
-                    else c.Humanoid.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
-                    c.Humanoid.SetLookAtPoint(c.Sweeping, tr.position + tr.forward * 1.2f);
-                    return;
-                }
                 if (distSq < 9f * 9f)
                 {
                     c.Humanoid?.SetLookAtPoint(true, focusPos + Vector3.up * 1.45f);
                 }
                 return;
-            }
-
-            if (c.Sweeping)
-            {
-                c.Sweeping = false;
-                c.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
             }
 
             // 6. Determine current movement goal based on Archetype!

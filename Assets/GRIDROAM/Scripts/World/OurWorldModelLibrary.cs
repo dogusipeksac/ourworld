@@ -76,6 +76,14 @@ namespace OurWorld.World
             "OW_LakeSwan"
         };
 
+        /// <summary>Street pieces redrawn in the world kit; the old names stay in the builders and in clash rules.</summary>
+        private static readonly Dictionary<string, string> StreetKit = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "OW_IstanbulFountain", "Street_Fountain" }, { "OW_TeaGardenSet", "Street_TeaSet" }, { "OW_SimitCart", "Street_SimitCart" },
+            { "OW_FlowerPlanter", "Street_FlowerTrough" }, { "OW_IstanbulLantern", "Street_Lantern" }, { "OW_ShopAwning", "Street_Tente" },
+            { "OW_M5MetroEntrance", "Street_MetroEntrance" }, { "OW_CarWashGantry", "Wash_Gantry" }, { "OW_DivingBoard", "Sport_Springboard" }
+        };
+
         /// <summary>
         /// Single-mesh Blender weapon FBX assets exported with UnitScaleFactor=1 and Lcl Scaling=(100,100,100) +
         /// Lcl Rotation=(0,180,0) on their root node. Overwriting inst.transform.localScale/localRotation directly
@@ -186,6 +194,7 @@ namespace OurWorld.World
 
             string kit = modelName == "OW_AydosCastle" ? "Land_AydosCastle"
                 : modelName == "OW_GarageToolStation" ? "Service_Bench"
+                : StreetKit.TryGetValue(modelName, out string street) ? street
                 : modelName.StartsWith("OW_Home", StringComparison.Ordinal) ? modelName
                 : null;
             if (kit != null && WorldKit.Has(kit))
@@ -579,9 +588,9 @@ namespace OurWorld.World
                 return GetOrCreatePbrSurfaceMaterial("PhUtilityBox", "ph_utility_box_albedo", "ph_utility_box_normal", Color.white, 0.30f, 1.0f, Vector2.one, metallic: 0.25f);
 
             if (rawMatName.StartsWith("CastleStoneWall", StringComparison.OrdinalIgnoreCase))
-                return GetOrCreatePbrSurfaceMaterial("CastleStoneWall", "ph_cobblestone_albedo", "ph_cobblestone_normal", new Color(0.84f, 0.78f, 0.68f), 0.16f, 1.30f, new Vector2(0.85f, 0.85f));
+                return GetOrCreatePbrSurfaceMaterial("CastleStoneWall", "gr_ashlar_albedo", "gr_ashlar_normal", new Color(0.84f, 0.78f, 0.68f), 0.16f, 1.30f, new Vector2(0.85f, 0.85f));
             if (rawMatName.StartsWith("CastleStoneDark", StringComparison.OrdinalIgnoreCase))
-                return GetOrCreatePbrSurfaceMaterial("CastleStoneDark", "ph_cobblestone_albedo", "ph_cobblestone_normal", new Color(0.60f, 0.56f, 0.50f), 0.18f, 1.35f, new Vector2(0.95f, 0.95f));
+                return GetOrCreatePbrSurfaceMaterial("CastleStoneDark", "gr_ashlar_albedo", "gr_ashlar_normal", new Color(0.60f, 0.56f, 0.50f), 0.18f, 1.35f, new Vector2(0.95f, 0.95f));
             if (rawMatName.StartsWith("CastleWoodOak", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreatePbrSurfaceMaterial("CastleWoodOak", "ph_woodplanks_albedo", "ph_woodplanks_normal", new Color(0.76f, 0.58f, 0.42f), 0.24f, 1.05f, new Vector2(0.85f, 0.85f));
 

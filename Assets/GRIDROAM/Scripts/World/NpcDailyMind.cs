@@ -41,7 +41,9 @@ namespace OurWorld.World
         private Quaternion _seatTurn;
         private SeatInteractable _seat;
         private float _seatFloor;
-        private Transform _phone;
+        private HandTool _phone;
+        private float _phoneElapsed, _phoneLeft, _phoneAgain;
+        private bool _photoOut;
 
         public Doing Now => _doing;
         public bool Seated => _doing >= Doing.TurningToSit;
@@ -99,8 +101,9 @@ namespace OurWorld.World
                 case Doing.Phone:
                 case Doing.Photo:
                     if (_clock > _length) { Cancel(); break; }
-                    Stand(dt, _look);
-                    HoldPhone(_doing == Doing.Photo ? 1.46f : 1.18f, _doing == Doing.Photo ? .42f : .34f);
+                    // Turn first, then raise it: nobody films the scenery on the way round.
+                    if (Stand(dt, _look) && !_dirty && _clock < 2.5f) { _length += dt; break; }
+                    HoldPhone(dt, _length - _clock);
                     break;
                 case Doing.WatchingEvent:
                     var gathering = DynamicStreetEventManager.Instance;
@@ -417,7 +420,7 @@ namespace OurWorld.World
                     _self.SetPositionAndRotation(Vector3.Lerp(_seatFrom, sit.position, d), Quaternion.Slerp(_seatTurn, sit.rotation, d));
                     _hum.SetLocomotion(0f, true, 0f);
                     if (_clock < .9f) return;
-                    _doing = Doing.Seated; _clock = 0f; _turnAt = 1.5f; _lookAgain = 0f;
+                    _doing = Doing.Seated; _clock = 0f; _turnAt = 1.5f; _lookAgain = 0f; _phoneAgain = 2f;
                     return;
                 case Doing.Seated:
                     _hum.SetLocomotion(0f, true, 0f);
@@ -429,7 +432,9 @@ namespace OurWorld.World
                         _hum.BeginSeatTransition(_seatFloor, false, .85f);
                         return;
                     }
-                    if (_phoneSeated && _clock > 2f && _clock < _length - 2f && playerSq > 9f) { HoldPhone(.52f, .36f); return; }
+                    // Somebody comes up: the phone goes back to the pocket and stays there until they have really left.
+                    if (playerSq < (_dirty ? 9f : 16f)) _phoneAgain = _clock + 1.5f;
+                    if (_phoneSeated && _clock > _phoneAgain && _clock < _length - 2f) { HoldPhone(dt, _length - 2f - _clock); return; }
                     if (_dirty) PutPhoneAway();
                     if (playerSq < 16f) { _hum.SetLookAtPoint(true, player + Vector3.up * 1.4f); return; }
                     if (_clock < _lookAgain) return;
@@ -488,7 +493,8 @@ namespace OurWorld.World
             return false;
         }
 
-        private void Stand(float dt, Vector3 face)
+        /// <summary>True while the body is still turning to <paramref name="face"/>.</summary>
+        private bool Stand(float dt, Vector3 face)
         {
             _speedNow = 0f;
             NpcPathPlanner.SettleOnGround(_self, dt);
@@ -501,33 +507,82 @@ namespace OurWorld.World
                 _self.rotation = Quaternion.Slerp(_self.rotation, want, 1f - Mathf.Exp(-6f * dt));
             }
             _hum.SetLocomotion(turning ? .45f : 0f, true, 0f);
+            return turning;
         }
 
-        private void HoldPhone(float height, float front)
+        /// <summary>Seconds before the end at which the phone, or the phone and the second hand, start on their way down.</summary>
+        internal const float PhoneDown = .45f, PhotoDown = .96f;
+
+        private void HoldPhone(float dt, float remaining)
         {
             if (_phone == null)
             {
-                _phone = new GameObject("Mind_Phone").transform;
-                _phone.SetParent(_self, false);
-                ShopPropFactory.WorkPart(_phone, "Phone", Vector3.zero, new Vector3(.075f, .15f, .014f), new Color(.12f, .16f, .21f));
-                ShopPropFactory.WorkPart(_phone, "Screen", Vector3.back * .008f, new Vector3(.066f, .128f, .003f), new Color(.40f, .74f, .85f));
+                Transform body = new GameObject("Mind_Phone").transform;
+                body.SetParent(_self, false);
+                ShopPropFactory.WorkPart(body, "Phone", Vector3.zero, new Vector3(.075f, .15f, .014f), new Color(.12f, .16f, .21f));
+                ShopPropFactory.WorkPart(body, "Screen", Vector3.back * .008f, new Vector3(.066f, .128f, .003f), new Color(.40f, .74f, .85f));
+                _phone = HandTool.On(body);
             }
-            if (!_phone.gameObject.activeSelf) _phone.gameObject.SetActive(true);
+            _phone.Hold();
             _dirty = true;
-            float s = Mathf.Max(.3f, _hum.transform.lossyScale.y);
-            Vector3 at = _self.position + (_self.forward * front + _self.right * .08f + Vector3.up * height) * s;
-            _phone.SetPositionAndRotation(at, _self.rotation * Quaternion.Euler(height > 1.4f ? 4f : 32f, 0f, 0f));
-            _hum.SetDualHandAction(true, Vector3.zero, at, 0f, 1f, height > 1.4f ? 2f : 12f, 0f, 0f);
-            _hum.Grip?.Hold(false, HandHold.Rod(_phone, Vector3.down * .02f, Vector3.up, .028f, .01f, 1));
-            _hum.SetLookAtPoint(true, height > 1.4f ? _look : at);
+            _phoneElapsed += dt;
+            _phoneLeft = remaining;
+            _photoOut = _doing == Doing.Photo;
+            PosePhone(_hum, _self, _phone, _phoneElapsed, remaining, _doing == Doing.Seated, _photoOut, _look);
+        }
+
+        // Both neighbourhood populations use the same local trajectory and palm contacts.
+        internal static void PosePhone(ProceduralHumanoid hum, Transform body, HandTool tool,
+            float elapsed, float remaining, bool seated, bool photo, Vector3 subject, bool watch = true)
+        {
+            Transform phone = tool.transform;
+            float scale = Mathf.Max(.3f, hum.transform.lossyScale.y), elevation = 0f;
+            if (photo)
+            {
+                // Camera, eye and landmark on one line, as far up as the arms and the neck go comfortably.
+                Vector3 delta = subject - (body.position + Vector3.up * (1.54f * scale));
+                elevation = Mathf.Clamp(Mathf.Atan2(delta.y, new Vector2(delta.x, delta.z).magnitude) * Mathf.Rad2Deg, -14f, 34f);
+            }
+            SamplePhone(elapsed, remaining, seated, photo, elevation, out Vector3 local, out float pitch, out float raised);
+            Vector3 at = body.position + body.rotation * (local * scale);
+            phone.SetPositionAndRotation(at, body.rotation * Quaternion.Euler(pitch, 0f, 0f));
+            // The hand reaches the pocket empty and comes back with it.
+            tool.Draw(Mathf.Clamp01((elapsed - .13f) / .08f) * Mathf.Clamp01((remaining - .05f) / .07f), Vector3.zero);
+            float reach = Mathf.SmoothStep(0f, 1f, elapsed / .24f) * Mathf.SmoothStep(0f, 1f, remaining / .1f);
+
+            // The second hand comes up once the screen clears the torso and leaves before the phone goes down.
+            float support = photo ? Mathf.SmoothStep(0f, 1f, (elapsed - .45f) / .45f) * Mathf.SmoothStep(0f, 1f, (remaining - .5f) / (PhotoDown - .5f)) : 0f;
+            Vector3 right = new Vector3(.018f * support, -.02f, 0f);
+            Vector3 left = new Vector3(-.018f, -.030f, 0f);
+            hum.SetDualHandAction(true, phone.TransformPoint(left), phone.TransformPoint(right),
+                support, reach, (photo ? 2f : seated ? 7f : 10f) * raised, seated ? 17f * raised : 0f, 0f);
+            hum.Grip?.Hold(false, HandHold.Rod(phone, right, Vector3.up, .028f, .01f, 1).Carried());
+            if (support > .01f) hum.Grip?.Hold(true, HandHold.Rod(phone, left, Vector3.up, .028f, 0f, 1));
+            if (watch) hum.SetLookAtPoint(true, at);
+        }
+
+        internal static void SamplePhone(float elapsed, float remaining, bool seated, bool photo, float elevation,
+            out Vector3 position, out float pitch, out float raised)
+        {
+            raised = Mathf.SmoothStep(0f, 1f, (elapsed - .1f) / (photo ? .76f : .53f)) *
+                     Mathf.SmoothStep(0f, 1f, (remaining - .05f) / (photo ? .6f : PhoneDown - .05f));
+            float up = elevation * Mathf.Deg2Rad;
+            Vector3 rest = seated ? new Vector3(.21f, .24f, .22f) : new Vector3(.23f, .84f, .10f);
+            Vector3 target = photo ? new Vector3(.025f, 1.49f + .39f * Mathf.Sin(up), .06f + .39f * Mathf.Cos(up)) :
+                seated ? new Vector3(.07f, .41f, .32f) : new Vector3(.08f, 1.18f, .34f);
+            float breath = Mathf.Sin(elapsed * 1.65f);
+            position = Vector3.Lerp(rest, target, raised);
+            position.z += .075f * 4f * raised * (1f - raised);
+            position.y += breath * (photo ? .002f : .005f) * raised;
+            pitch = Mathf.Lerp(60f, (photo ? -elevation : seated ? 42f : 32f) + breath * .85f, raised);
         }
 
         private void PutPhoneAway()
         {
             if (!_dirty) return;
             _dirty = false;
-            if (_phone != null) _phone.gameObject.SetActive(false);
-            if (_hum != null) _hum.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
+            _phone.StowPhone(_hum, _self, _phoneElapsed, _phoneLeft, _hum != null && _hum.IsSitting, _photoOut, _look);
+            _phoneElapsed = 0f;
         }
 
         private static Vector3 Forward(Transform t)

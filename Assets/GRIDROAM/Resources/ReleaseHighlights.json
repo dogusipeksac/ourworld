@@ -1,9 +1,47 @@
 {
-  "version": "1.7.0",
-  "buildCode": 46,
-  "headerTr": "BÜYÜK GERÇEKÇİLİK, DERİN DALIŞ & LÜKS KOLEKSİYON · v1.7.0",
-  "headerEn": "REALISM, DEEP DIVING & LUXURY COLLECTION · v1.7.0",
+  "version": "1.8.0",
+  "buildCode": 47,
+  "headerTr": "YENİ ARAÇLAR, CANLI SOKAKLAR & DOĞAL İNSANLAR · v1.8.0",
+  "headerEn": "NEW CARS, LIVELY STREETS & NATURAL PEOPLE · v1.8.0",
   "items": [
+    {
+      "id": "new_vehicle_fleet_v180",
+      "category": "vehicle",
+      "requestedBy": "Topluluk",
+      "titleTr": "Yenilenen araçlar ve sokaklar",
+      "titleEn": "Renewed cars and streets",
+      "descriptionTr": "Eski araç modellerinin yerini yenileri aldı. Çeşme, evler, sokak eşyaları ve galeri de elden geçti.",
+      "descriptionEn": "New models replace the old cars. The fountain, houses, street furniture and the showroom were reworked too.",
+      "tagsTr": [
+        "Yeni Araçlar",
+        "Sokaklar",
+        "Galeri"
+      ],
+      "tagsEn": [
+        "New Cars",
+        "Streets",
+        "Showroom"
+      ]
+    },
+    {
+      "id": "natural_people_v180",
+      "category": "mechanic",
+      "requestedBy": "Topluluk",
+      "titleTr": "İnsanlar daha doğal davranıyor",
+      "titleEn": "People move more naturally",
+      "descriptionTr": "Temizlik görevlisi süpürgesini gerçekten tutuyor. Telefon, fotoğraf ve iş hareketleri yumuşadı, korna ya da yağmurda elde eşya asılı kalmıyor. Voleybolda eller topa yetişiyor.",
+      "descriptionEn": "The street sweeper really holds the broom. Phone, photo and work moves are smoother, and nothing hangs in the air after a horn or in the rain. Volleyball hands now reach the ball.",
+      "tagsTr": [
+        "Animasyon",
+        "Mahalle Halkı",
+        "Voleybol"
+      ],
+      "tagsEn": [
+        "Animation",
+        "Townspeople",
+        "Volleyball"
+      ]
+    },
     {
       "id": "free_flowing_traffic_v170",
       "category": "vehicle",
@@ -432,40 +470,6 @@
       "tagsEn": [
         "Clear Paths",
         "New Models"
-      ]
-    },
-    {
-      "id": "living_waters_v137",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Deniz canlandı!",
-      "titleEn": "The sea comes alive!",
-      "descriptionTr": "Dalgalar kıyıya vuruyor, çeşmeler ve dere akıyor. Denize dalınca yunus, balina ve köpekbalığı görebilirsin. Uyarı çıkarsa köpekbalığından uzaklaş!",
-      "descriptionEn": "Waves roll onto the shore, and fountains and the stream flow. Dive in the sea to meet dolphins, whales and sharks. If you see the warning, get away from the shark!",
-      "tagsTr": [
-        "Dalgalar",
-        "Deniz Canlıları"
-      ],
-      "tagsEn": [
-        "Waves",
-        "Sea Life"
-      ]
-    },
-    {
-      "id": "smooth_world_v136",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Evler tamam, ufuk yumuşak!",
-      "titleEn": "Solid homes, softer horizon!",
-      "descriptionTr": "Evlerin içinde duvarlar ve zemin artık her grafik ayarında görünüyor. Uzaktaki binalar, ağaçlar ve yollar aniden değil, yavaşça beliriyor.",
-      "descriptionEn": "Walls and floors inside homes now show on every graphics setting. Distant buildings, trees and roads fade in instead of popping up.",
-      "tagsTr": [
-        "Ev İçleri",
-        "Yumuşak Geçiş"
-      ],
-      "tagsEn": [
-        "Home Interiors",
-        "Soft Fade-In"
       ]
     }
   ]

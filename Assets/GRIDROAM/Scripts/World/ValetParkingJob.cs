@@ -107,6 +107,7 @@ namespace OurWorld.World
         private Mesh _bayOutline, _returnOutline;
         private GameObject _dropMarker;
         private InteractableTrigger _kioskTrigger;
+        private SimulationHostNpc _valetChiefNpc;
         private bool _subscribed;
         private float _nextArrival;
         private int _carCounter;
@@ -283,7 +284,7 @@ namespace OurWorld.World
 
             // Realistic PBR Valet Podium, Stone Plinth, Linen Canopy, Brass Stanchions & Bay Curbs!
             Material woodPbr  = MakePbrMat("MAT_ValetOak", new Color(0.42f, 0.28f, 0.17f), 0.36f, "wood_oak_albedo", new Vector2(2f, 2f), "wood_oak_normal");
-            Material stonePbr = MakePbrMat("MAT_ValetStone", new Color(0.76f, 0.74f, 0.70f), 0.24f, "ph_cobblestone_albedo", new Vector2(3f, 2f), "ph_cobblestone_normal");
+            Material stonePbr = MakePbrMat("MAT_ValetStone", new Color(0.76f, 0.74f, 0.70f), 0.24f, "gr_ashlar_albedo", new Vector2(3f, 2f), "gr_ashlar_normal");
             Material canopyPbr= MakePbrMat("MAT_ValetCanopy", new Color(0.58f, 0.08f, 0.12f), 0.18f, "fabric_linen_albedo", new Vector2(3f, 2f), "fabric_linen_normal");
             Material carpetPbr= MakePbrMat("MAT_ValetRedCarpet", new Color(0.72f, 0.07f, 0.11f), 0.16f, "fabric_linen_albedo", new Vector2(2f, 6f), "fabric_linen_normal");
             Material curbPbr  = MakePbrMat("MAT_ValetCurb", new Color(0.88f, 0.72f, 0.18f), 0.25f, "hamidiye_concrete_slab_albedo", new Vector2(2f, 1f), "ph_plaster_normal");
@@ -330,7 +331,19 @@ namespace OurWorld.World
             }
 
             _kioskTrigger = stand.AddComponent<InteractableTrigger>();
-            _kioskTrigger.Configure(InteractableKind.InspectObject, "valet_kiosk", "ui.btn.talk", 3.2f);
+            _kioskTrigger.Configure(InteractableKind.TownCitizen, "valet_kiosk", "ui.btn.talk", 3.2f);
+            _valetChiefNpc = SimulationHostNpc.Spawn(
+                root,
+                "ValetChiefNpc_Cenk",
+                StandPosition + new Vector3(0.82f, 0f, -0.45f),
+                340f,
+                "Cenk Şef",
+                CharacterArchetype.Shopkeeper,
+                new Color(0.58f, 0.09f, 0.14f),
+                new Color(0.10f, 0.11f, 0.14f),
+                paletteSeed: 2,
+                ambientGreetingTr: "Selam Deniz! Vale vardiyasına geçmek istersen yanıma uğra!",
+                ambientGreetingEn: "Hey Deniz! Come talk to me if you want to take a valet shift!");
             RefreshKioskPrompt();
 
             _bayOutline = Outline(2.76f, 5.28f);
@@ -418,15 +431,81 @@ namespace OurWorld.World
         private void HandleInteracted(InteractableTrigger trig)
         {
             if (trig == null || trig != _kioskTrigger) return;
-            if (!IsShiftActive) StartShift();
-            else TryEndShift();
+            OpenValetChiefConversation();
+        }
+
+        private void OpenValetChiefConversation()
+        {
+            int inCustody = 0;
+            foreach (ValetCar v in _cars) if (v.State != CarState.Delivered) inCustody++;
+
+            string custodyWarnTr = inCustody > 0
+                ? $" Dikkat et, şu an içeride {inCustody} müşteri aracı var; şimdi kapatırsak bahşişleri yanar."
+                : string.Empty;
+            string custodyWarnEn = inCustody > 0
+                ? $" Heads up: {inCustody} customer car(s) are still parked, so ending now forfeits their tips."
+                : string.Empty;
+
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = _valetChiefNpc,
+                FallbackSpeaker = _kioskTrigger != null ? _kioskTrigger.transform : transform,
+                NpcName = "Cenk Şef",
+                RoleTr = "VIP Vale Sorumlusu  ·  Hamidiye Atlas AVM",
+                RoleEn = "Head VIP Valet  ·  Hamidiye Atlas Mall",
+                BadgeTr = "10–200 ₺ + Bahşiş",
+                BadgeEn = "10–200 ₺ + Tips",
+                AccentColor = new Color(0.98f, 0.78f, 0.24f, 1f),
+                IsCurrentlyActive = IsShiftActive,
+
+                GreetingTr = "Hoş geldin Deniz! AVM girişi bugün bayağı hareketli, direksiyonuna güvenen bir vale arıyordum. Ne dersin, çalışmaya mı geldin?",
+                GreetingEn = "Welcome, Deniz! The mall driveway is busy today and I need a sharp valet behind the wheel. Here to work a shift?",
+                WantStartChoiceTr = "1. Merhaba şef, vale işine başlamak istiyorum",
+                WantStartChoiceEn = "1. Hi Chief, I'd like to start working as a valet",
+                PlayerWantStartLineTr = "Merhaba şef, vale işine başlamak istiyorum. Kısaca ne yapmam gerekiyor?",
+                PlayerWantStartLineEn = "Hi Chief, I want to start the valet job. What do I need to do?",
+                AskHowChoiceTr = "2. Vale işi nasıl yürüyor, kısaca anlatır mısın?",
+                AskHowChoiceEn = "2. How does the valet shift work? Explain briefly",
+                PlayerAskHowLineTr = "Burada işler nasıl yürüyor şef, ne yapmam gerekiyor?",
+                PlayerAskHowLineEn = "How do things work here, Chief? What's my job?",
+                BriefingTr = "Kısaca anlatayım: Müşteri girişe yanaşıp anahtarı bırakınca araca bin, hız sınırını aşmadan ve hiçbir yere sürtmeden yeşil ışıklı perona (P1–P8) düzgünce park et. Sahibi AVM'den çıkıp çağırınca da aracı alıp sarı teslim alanına geri getir. Hazır mısın?",
+                BriefingEn = "Here's the drill: When a customer drops off their keys at the entrance, hop in and park the car cleanly inside the lit green bay (P1–P8) without scratching it. When the owner calls from the mall, bring it back to the amber handover lane. Ready to start?",
+                ConfirmStartChoiceTr = "1. Anlaştık şef, vardiyayı başlat! ▶",
+                ConfirmStartChoiceEn = "1. Got it Chief, start my shift! ▶",
+                PlayerConfirmLineTr = "Anlaştık şef, anahtarları alabilirim!",
+                PlayerConfirmLineEn = "Deal, Chief — hand me the keys!",
+                StartSendOffTr = "Haydi kolay gelsin Deniz! Çiziksiz, ortalı parklar en yüksek bahşişi bırakır!",
+                StartSendOffEn = "You're on, Deniz! Centered, scratch-free parks bring the biggest tips!",
+
+                AskTipChoiceTr = "2. Yüksek bahşiş için püf noktası nedir?",
+                AskTipChoiceEn = "2. What's the secret to getting big tips?",
+                PlayerAskTipLineTr = "Bahşişi yüksek tutmak için neye dikkat edeyim?",
+                PlayerAskTipLineEn = "What should I watch out for to get top tips?",
+                TipReplyTr = "Otopark içinde 30 km/s'yi geçme, aracı çizgilerin tam ortasına düz yerleştir ve sahibi çağırdığında bekletmeden teslim et. Lüks araçlar 200 ₺'ye kadar ücret + dolgun bahşiş bırakır!",
+                TipReplyEn = "Stay under 30 km/h in the lot, align straight in the center of the bay, and return the car promptly when requested. Luxury cars pay up to 200 ₺ plus hefty tips!",
+
+                SecondaryChoiceTr = "3. Vale Ekipmanları & Kariyerim",
+                SecondaryChoiceEn = "3. Valet Gear & Career Hub",
+                OnSecondaryAction = () => ValetCareerHubPanel.EnsureInstance().Open(),
+                OnStartConfirmed = StartShift,
+
+                ActiveGreetingTr = $"Vardiya nasıl gidiyor Deniz? Şu ana kadar {_shiftParked} araç park ettin, {_shiftDelivered} teslim yaptın (Ücret {_shiftFees} ₺ · Bahşiş {_shiftTips} ₺).{custodyWarnTr}",
+                ActiveGreetingEn = $"How's the shift going, Deniz? So far you've parked {_shiftParked} and returned {_shiftDelivered} (Fees {_shiftFees} ₺ · Tips {_shiftTips} ₺).{custodyWarnEn}",
+                EndActiveChoiceTr = "1. Şef, vardiyayı bitirmek istiyorum",
+                EndActiveChoiceEn = "1. Chief, I'd like to end my shift now",
+                PlayerEndActiveLineTr = "Şef, bugünkü vale vardiyamı kapatabiliriz.",
+                PlayerEndActiveLineEn = "Chief, let's wrap up my valet shift for now.",
+                ActiveFarewellTr = "Eline sağlık Deniz, hesabını kapattım. Ne zaman çalışmak istersen AVM girişindeyim!",
+                ActiveFarewellEn = "Great job out there, Deniz! Settled your sheet — come by anytime you want another shift!",
+                OnEndActive = EndShift
+            });
         }
 
         private void RefreshKioskPrompt()
         {
             if (_kioskTrigger == null) return;
-            if (IsShiftActive) _kioskTrigger.SetCustomPrompt("🅿️ Vale vardiyasını bitir", "🅿️ End valet shift");
-            else _kioskTrigger.SetCustomPrompt("🅿️ Vale işi: araç başı 10–200 ₺ + bahşiş", "🅿️ Valet job: 10–200 ₺ per car + tips");
+            if (IsShiftActive) _kioskTrigger.SetCustomPrompt("💬 Cenk Şef · Vale Vardiyası", "💬 Chief Cenk · Valet Shift");
+            else _kioskTrigger.SetCustomPrompt("💬 Cenk Şef ile konuş · VIP Vale (10–200 ₺)", "💬 Talk to Chief Cenk · VIP Valet (10–200 ₺)");
         }
 
         public void StartShift()

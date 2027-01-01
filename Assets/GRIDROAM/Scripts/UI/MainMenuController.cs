@@ -947,6 +947,11 @@ namespace OurWorld.UI
                 DailyQuestsOverlay.Instance.Close();
                 return;
             }
+            if (SimulationHostDialoguePanel.Instance != null && SimulationHostDialoguePanel.Instance.IsOpen)
+            {
+                SimulationHostDialoguePanel.Instance.Close(withWave: false);
+                return;
+            }
             if (BarberAndStylePanel.Instance != null && BarberAndStylePanel.Instance.IsOpen)
             {
                 BarberAndStylePanel.Instance.Close();

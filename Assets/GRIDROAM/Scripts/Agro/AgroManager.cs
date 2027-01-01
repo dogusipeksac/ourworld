@@ -111,9 +111,65 @@ namespace OurWorld.Agro
         {
             if (t == null || S == null || string.IsNullOrEmpty(t.InteractableId) || !t.InteractableId.StartsWith("agro_")) return; string id = t.InteractableId.Substring(5);
             if (id.StartsWith("machine_")) { Fleet.Board(int.Parse(id.Substring(8))); return; }
+            if (id == "office") { OpenFarmForemanConversation(t.transform); return; }
             if (!S.started) { AgroPanel.Open(0); return; }
             if (id.StartsWith("care_")) { string[] a = id.Substring(5).Split(new[] { '_' }, 2); Hands.Care(a[0], a[1]); return; }
             if (id.StartsWith("field_")) AgroPanel.OpenField(id.Substring(6)); else if (id.StartsWith("b_")) AgroPanel.OpenBuilding(id.Substring(2)); else if (id.StartsWith("animal_")) AgroPanel.OpenAnimal(int.Parse(id.Substring(7))); else AgroPanel.Open(0);
+        }
+
+        private void OpenFarmForemanConversation(Transform fallbackSpeaker)
+        {
+            bool started = S != null && S.started;
+            int level = S != null ? AgroCatalog.Level(S) : 1;
+
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = Yard != null ? Yard.ForemanNpc : null,
+                FallbackSpeaker = fallbackSpeaker,
+                NpcName = "İlyas Dayı",
+                RoleTr = "Çiftlik Kahyası  ·  Aydos Çiftliği",
+                RoleEn = "Farm Foreman  ·  Aydos Farm",
+                BadgeTr = started ? $"Seviye {level} Çiftlik" : $"Başlangıç · {AgroFarm.StartCost} ₺",
+                BadgeEn = started ? $"Level {level} Farm" : $"Lease · {AgroFarm.StartCost} ₺",
+                AccentColor = new Color(0.46f, 0.80f, 0.34f, 1f),
+                IsCurrentlyActive = false,
+
+                GreetingTr = started
+                    ? $"Hoş geldin Deniz! Toprak bugün bereketli görünüyor (Çiftlik Seviye {level}). Tarlalara, hayvanlara veya sipariş defterine bakalım mı?"
+                    : "Hoş geldin Deniz! Aydos'un bu verimli toprağı işleyecek çalışkan birini bekliyor. Kendi çiftliğini kurmaya mı geldin?",
+                GreetingEn = started
+                    ? $"Welcome back, Deniz! The soil looks rich today (Farm Level {level}). Ready to check the fields, animals or farm ledger?"
+                    : "Welcome, Deniz! These fertile Aydos fields are waiting for a hardworking farmer. Here to start your own farm?",
+                WantStartChoiceTr = started
+                    ? "1. İlyas Dayı, çiftlik işlerine bakalım"
+                    : "1. İlyas Dayı, çiftlik işine başlamak istiyorum",
+                WantStartChoiceEn = started
+                    ? "1. Uncle İlyas, let's check the farm ledger"
+                    : "1. Uncle İlyas, I'd like to start farming",
+                PlayerWantStartLineTr = started
+                    ? "Kolay gelsin İlyas Dayı, çiftlik yönetimine geçelim. Bugün nelere dikkat edeyim?"
+                    : "Merhaba İlyas Dayı, burada çiftçiliğe başlamak istiyorum. Kısaca ne yapmam gerekiyor?",
+                PlayerWantStartLineEn = started
+                    ? "Good day Uncle İlyas, let's check the farm. What should I focus on?"
+                    : "Hi Uncle İlyas, I want to start farming here. What do I need to do?",
+                BriefingTr = started
+                    ? "Tarlalarının nemini ve yabani otunu kontrol et, olgunlaşan mahsulü biçip depoya veya pazara gönder. Ahır ve kümeslerdeki yemlik ile sulukları da dolu tutarsan süt ve yumurta hiç aksamaz!"
+                    : $"İlk tarlanı {AgroFarm.StartCost} ₺ ile kiralayıp tohum ve el aletlerini alırsın. Toprağı çapala ya da traktörle sür, mevsime uygun tohumu ek ve sula. Mahsul yetişince hasat edip satar, kazancınla traktör, ahır ve hayvan alırsın!",
+                BriefingEn = started
+                    ? "Keep an eye on soil moisture and weeds, harvest ripe crops for market, and keep your barn troughs topped up with feed and water so milk and eggs flow steadily!"
+                    : $"For {AgroFarm.StartCost} ₺ you lease your first field with starter seeds and hand tools. Till the soil by hoe or tractor, sow seasonal seeds, water them, and sell the harvest to expand into tractors, barns and livestock!",
+                ConfirmStartChoiceTr = started
+                    ? "1. Tamamdır dayı, çiftlik defterini açalım! ▶"
+                    : "1. Anlaştık dayı, çiftliği kuralım! ▶",
+                ConfirmStartChoiceEn = started
+                    ? "1. Got it, open the farm management book! ▶"
+                    : "1. Sounds great, let's open the farm book! ▶",
+                StartSendOffTr = "Bereketi bol olsun Deniz, toprağın yüzünü güldür!",
+                StartSendOffEn = "May your harvest be plentiful, Deniz!",
+                TipReplyTr = "Sözleşmeli siparişleri takip edersen piyasa fiyatının üzerinde toplu ödeme alırsın; sulama sistemi kurmak da seni büyük zahmetten kurtarır!",
+                TipReplyEn = "Fulfilling farm contracts pays well above market rate, and upgrading irrigation saves tons of manual watering!",
+                OnStartConfirmed = () => AgroPanel.Open(0)
+            });
         }
     }
 }

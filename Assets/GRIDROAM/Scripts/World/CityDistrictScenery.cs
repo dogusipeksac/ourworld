@@ -70,7 +70,7 @@ namespace OurWorld.World
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             _woodTex = Resources.Load<Texture2D>("OurWorldTheme/Textures/ph_woodplanks_albedo");
-            _stoneTex = Resources.Load<Texture2D>("OurWorldTheme/Textures/ph_cobblestone_albedo");
+            _stoneTex = Resources.Load<Texture2D>("OurWorldTheme/Textures/gr_ashlar_albedo");
             _fabricTex = Resources.Load<Texture2D>("OurWorldTheme/Textures/fabric_linen_albedo");
             _detailShader = Resources.Load<Shader>("LakeDetails") ?? Shader.Find("Universal Render Pipeline/Lit");
 

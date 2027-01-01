@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
-  "tr": "• Trafik akıyor: araçlar kendi şeridinde gidiyor, duranın yanından geçiyor\n• Park paneli yoldan geçerken açılmıyor\n• Menüden tüm simülasyonlara ve haritaya ücretsiz ışınlanma\n• 10 kalıcı simülasyon paketi ve 8 3D kıyafet\n• 30 m derin Boğaz, 8 yeni deniz canlısı\n• Detaylı araç içleri, trafik ışıkları, gerçekçi araç alma\n• Çiftlik ustaları ve telefonda Hata Panosu\n• Telefonda görünmeyen nesneler ve birçok hata düzeltildi",
-  "en": "• Traffic flows: cars keep to their lane and drive around stopped ones\n• Parking panel no longer opens as you drive by\n• Free teleport to every simulation and map spot\n• 10 permanent simulation kits & 8 3D outfits\n• 30 m deep Bosphorus with 8 new sea species\n• Detailed car interiors, traffic lights, realistic car taking\n• Farm builders & a Bug Board in the phone\n• Fixed objects missing on phones and many other bugs"
+  "version": "1.8.0",
+  "tr": "• Eski araç modellerinin yerini yenileri aldı\n• Çeşme, evler, sokak eşyaları ve galeri yenilendi\n• İnsanlar telefon, fotoğraf, süpürme ve taşıma sırasında daha doğal hareket ediyor\n• Korna, yağmur ya da konuşma sonrası elde eşya asılı kalmıyor\n• Voleybolda eller topa yetişiyor, ayaklar kuma batmıyor",
+  "en": "• New models replace the old cars\n• Reworked fountain, houses, street furniture and showroom\n• People move more naturally with phones, photos, brooms and boxes\n• Nothing hangs in the air after a horn, rain or a chat\n• Volleyball hands reach the ball and feet stay on the sand"
 }

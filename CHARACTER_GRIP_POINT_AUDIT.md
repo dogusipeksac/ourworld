@@ -130,7 +130,10 @@ Aynı görünümlü araç farklı bir bileşende tekrar üretilebilir. Bir yolda
 | SportAndIkOverlays | Hayvan | Okşama yüzeyi | B · hayvansız sahnede görüldü |
 | SportAndIkOverlays | Engel | Destek eli ve kasa üstü | B · duruş görüldü, engelle birlikte izlenmedi |
 | LiveBasketballMatch | Basketbol topu | Pas ve şut | C · maç botu çalıştı, temas yakından ölçülmedi |
-| LiveVolleyballMatch | Voleybol topu | Manşet ve smaç | C · maç botu çalıştı, temas yakından ölçülmedi |
+| LiveVolleyballMatch | Voleybol topu | Manşet ve smaç | B · manşet 0–5 cm, pas 0 cm. Servis 36–71 cm yukarıda |
+| IslandCitizensPopulator | Belediye süpürgesi | İki avuç ve sap | A · 2027-01-01: iki avuç 0 mm, fırça zeminde |
+| CityLifeOrchestrator | Vardiya işçisinin süpürgesi, kasası, feneri | Gerçek eşya | B · görüldü, avuçta |
+| NpcDailyMind | Telefon ve fotoğraf | Sağ avuç, fotoğrafta sol el alttan | B · avuç 0 mm, kesilmede 10–19 mm |
 | TableTennisMiniGame | Masa tenisi | Raket yüzeyi ve vuruş | Uygulanmaz · raketler serbest nesne, tutan el yok |
 
 ## NPC denemesi

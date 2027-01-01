@@ -55,6 +55,7 @@ namespace OurWorld.Player
 
         private void OnDisable()
         {
+            if (_dualRelease > 0f) SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
             if (_activeListIdx < 0) return;
             int lastIdx = ActiveInstances.Count - 1;
             if (_activeListIdx <= lastIdx)
@@ -792,6 +793,8 @@ namespace OurWorld.Player
             float headPitchDeg = 0f,
             float hipsDrop = 0f)
         {
+            _dualRelease = 0f;
+            DualStamp++;
             _hasDualAction = active;
             _dualLeftTarget = leftHandWorld;
             _dualRightTarget = rightHandWorld;
@@ -804,6 +807,58 @@ namespace OurWorld.Player
             {
                 _waveTimer = -1f;
             }
+        }
+
+        private float _dualRelease, _dualReleaseTime, _releaseLeftWeight, _releaseRightWeight, _releaseLean, _releasePitch, _releaseDrop;
+        private Vector3 _releaseLeft, _releaseRight;
+
+        /// <summary>Changes with every <see cref="SetDualHandAction"/>: tells a routine that somebody else took the arms over.</summary>
+        internal int DualStamp { get; private set; }
+        internal bool HasDualAction => _hasDualAction;
+        internal bool DivingForBall => _sportAnimTimer >= 0f && (_sportAnimKind == SportAnimKind.VolleyballDiveSave || _sportAnimKind == SportAnimKind.GoalkeeperDive || _sportAnimKind == SportAnimKind.SoccerSteal);
+        /// <summary>A tool is on its way back to the pocket and still leads the hand.</summary>
+        internal bool PuttingAway { get; set; }
+
+        /// <summary>Lets the hands sink back into the current pose instead of dropping them in one frame. Safe to call every frame.</summary>
+        public void ReleaseHands(float seconds = 0.28f)
+        {
+            if (!_hasDualAction || _dualRelease > 0f || PuttingAway) return;
+            if (!isActiveAndEnabled || Mathf.Max(_dualLeftWeight, _dualRightWeight) < 0.02f)
+            {
+                SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
+                return;
+            }
+            _dualRelease = _dualReleaseTime = Mathf.Max(0.05f, seconds);
+            _releaseLeft = transform.InverseTransformPoint(_dualLeftTarget);
+            _releaseRight = transform.InverseTransformPoint(_dualRightTarget);
+            _releaseLeftWeight = _dualLeftWeight;
+            _releaseRightWeight = _dualRightWeight;
+            _releaseLean = _dualSpineLean;
+            _releasePitch = _dualHeadPitch;
+            _releaseDrop = _dualHipsDrop;
+        }
+
+#if UNITY_EDITOR
+        internal float DualWeight => _hasDualAction ? Mathf.Max(_dualLeftWeight, _dualRightWeight) : 0f;      // seated hands always rest on something
+#endif
+
+        private void StepHandRelease(float dt)
+        {
+            if (_dualRelease <= 0f) return;
+            _dualRelease -= dt;
+            if (_dualRelease <= 0f)
+            {
+                SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
+                return;
+            }
+            float k = Mathf.SmoothStep(0f, 1f, _dualRelease / _dualReleaseTime);
+            _dualLeftTarget = transform.TransformPoint(_releaseLeft);
+            _dualRightTarget = transform.TransformPoint(_releaseRight);
+            _dualLeftWeight = _releaseLeftWeight * k;
+            _dualRightWeight = _releaseRightWeight * k;
+            _dualSpineLean = _releaseLean * k;
+            _dualHeadPitch = _releasePitch * k;
+            _dualHipsDrop = _releaseDrop * k;
         }
 
         public void SetKneel(float weight, bool rightKneeDown = true)
@@ -923,6 +978,7 @@ namespace OurWorld.Player
         {
             // Huge mobile CPU saver: Mixamo-skinned NPCs hide all procedural capsules and drive walk/idle via Mecanim,
             // so skip rotating 18 hidden procedural bones every frame unless custom procedural retargeting/look-IK is active!
+            StepHandRelease(Time.deltaTime);
             if (_isPlayerRig < 0) _isPlayerRig = GetComponentInParent<PlayerFootController>() != null ? 1 : 0;
             if (_isPlayerRig == 0)
             {
@@ -930,6 +986,7 @@ namespace OurWorld.Player
                 if (_hasMixamoSkin == 1 && !AlwaysFullRatePose && !NeedsProceduralRetarget(false) && LookIkWeight <= 0.01f)
                 {
                     float skipDt = Mathf.Min(Time.deltaTime, 0.25f);
+                    LeftContact = RightContact = default;      // nobody aims the arms: the last target must not linger
                     if (skipDt > 0.00001f) TickTimersAndLookOnly(skipDt);
                     return;
                 }

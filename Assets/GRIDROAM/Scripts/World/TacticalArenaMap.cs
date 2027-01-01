@@ -572,8 +572,8 @@ namespace OurWorld.World
             Transform deco = new GameObject("CS2_DustMirage_SkylineAndStreets").transform;
             deco.SetParent(map, false);
 
-            Material cobbleRoad = TexMat("MAT_CS2Cobble", new Color(0.74f, 0.69f, 0.60f), "ph_cobblestone", new Vector2(5f, 14f), 0.18f);
-            Material cobbleWide = TexMat("MAT_CS2CobblePlaza", new Color(0.72f, 0.67f, 0.58f), "ph_cobblestone", new Vector2(10f, 3f), 0.18f);
+            Material cobbleRoad = TexMat("MAT_CS2Cobble", new Color(0.74f, 0.69f, 0.60f), "gr_sett", new Vector2(5f, 14f), 0.18f);
+            Material cobbleWide = TexMat("MAT_CS2CobblePlaza", new Color(0.72f, 0.67f, 0.58f), "gr_sett", new Vector2(10f, 3f), 0.18f);
 
             // Cobbled lanes
             Box("MidCobbleRoad", deco, new Vector3(0f, 0.020f, 0f), new Vector3(6.6f, 0.040f, 36.8f), cobbleRoad, collider: false);

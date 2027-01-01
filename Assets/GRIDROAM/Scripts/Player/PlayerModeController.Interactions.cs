@@ -431,7 +431,7 @@ namespace OurWorld.Player
                 }
 
                 case InteractableKind.CarWashStation:
-                    CarWashStationController.Instance?.StartWash(this);
+                    CarWashStationController.Instance?.InteractOnFoot(this);
                     return true;
 
                 case InteractableKind.InspectObject:

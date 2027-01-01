@@ -234,7 +234,27 @@ namespace OurWorld.Player
             return toDown * (rootInv * boneWorldRot);
         }
 
-        private void LateUpdate() => ApplyPose(Time.deltaTime);
+        private void LateUpdate()
+        {
+            ApplyPose(Time.deltaTime);
+            if (_hum != null && _hum.SportLocomotion) KeepFeetOnCourt();
+        }
+
+        /// <summary>Crouches of the jump clips lower the pelvis more than these legs bend: stand on the sand, not in it. A dive is left alone.</summary>
+        private void KeepFeetOnCourt()
+        {
+            if (!_calibrated || _hips == null || _lFoot == null || _rFoot == null || _hum.DivingForBall) return;
+            float floor = _hum.transform.position.y, scale = _hum.transform.lossyScale.y;
+            float low = float.MaxValue;
+            for (int i = 0; i < 2; i++)
+            {
+                Transform foot = i == 0 ? _lFoot : _rFoot;
+                low = Mathf.Min(low, foot.position.y - 0.05f * scale);
+                if (foot.childCount > 0) low = Mathf.Min(low, foot.GetChild(0).position.y);
+            }
+            float sunk = floor - low;
+            if (sunk > 0.002f) _hips.position += Vector3.up * Mathf.Min(sunk, 0.3f * scale);
+        }
 
         private Vector3 _reachLean;      // extra trunk rotation (root space axis * degrees) for bodies with shorter arms
 

@@ -37,6 +37,7 @@ namespace OurWorld.Automotive
         private Rigidbody _held;
         private AudioSource _motor;
         private int _shelfCount = -1;
+        private SimulationHostNpc _masterMechanic;
 
         private static bool En => LocalizationService.IsEnglish;
 
@@ -88,9 +89,53 @@ namespace OurWorld.Automotive
         private void Interacted(InteractableTrigger t)
         {
             if (t == null) return;
-            if (t.InteractableId == "own_car_bay") { if (Op != null && _paused) Resume(); else ServicePanel.Open(0); }
+            if (t.InteractableId == "own_car_bay")
+            {
+                if (Op != null && _paused) Resume();
+                else OpenMasterMechanicConversation(t.transform);
+            }
             else if (t.InteractableId == "own_car_wash") CarWashSession.Begin(VehicleGarage.Car);
             else if (t.InteractableId == "own_car_tuning") TuningPanel.Open(0);
+        }
+
+        private void OpenMasterMechanicConversation(Transform fallbackSpeaker)
+        {
+            bool carReady = CarInBay(out _);
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = _masterMechanic,
+                FallbackSpeaker = fallbackSpeaker,
+                NpcName = "Mesut Usta",
+                RoleTr = "Baş Mekanik & Modifiye Ustası  ·  Oto Servis",
+                RoleEn = "Master Mechanic & Tuner  ·  Auto Service",
+                BadgeTr = carReady ? "● Araç Liftte Hazır" : "Tamir · Parça · Dyno",
+                BadgeEn = carReady ? "● Car Ready on Lift" : "Repair · Parts · Dyno",
+                AccentColor = new Color(0.22f, 0.78f, 0.74f, 1f),
+                IsCurrentlyActive = false,
+
+                GreetingTr = carReady
+                    ? "Hoş geldin Deniz! Aracını liftin üzerine tam nizamlı çekmişsin. Bakım, arıza tespiti veya modifiyeye başlayalım mı?"
+                    : "Selam Deniz! Atölyeye hoş geldin. Kendi aracının tamiri, parça siparişi ya da modifiye için yardıma hazırım!",
+                GreetingEn = carReady
+                    ? "Welcome, Deniz! Your car is lined up right on the lift. Ready to diagnose, repair or tune her up?"
+                    : "Hey Deniz! Welcome to the garage. Whether it's repairs, parts ordering or dyno tuning, I've got you covered!",
+                WantStartChoiceTr = "1. Mesut Usta, aracımın bakımına başlamak istiyorum",
+                WantStartChoiceEn = "1. Master Mesut, I want to service & repair my car",
+                PlayerWantStartLineTr = "Mesut Usta merhaba, aracımın bakım ve tamirini yapmak istiyorum. Nasıl ilerleyelim?",
+                PlayerWantStartLineEn = "Hi Master Mesut, I'd like to service my car. How do we go about it?",
+                BriefingTr = "Önce aracını burnu içeri bakacak şekilde lifte park et. Servis ekranından arıza taraması yapıp eksik parçaları sipariş et; ardından anahtarı alıp aracın başında parçayı bizzat söküp takarsın. Tork sıkarken göstergeyi yeşil bölgede tutarsan işçilik %100 kusursuz olur!",
+                BriefingEn = "Park your car nose-in between the lift posts first. Run a diagnostic scan from the service sheet, order any needed parts, and step up to wrench each step live on the car. Hit the green zone on torque checks for 100% repair quality!",
+                ConfirmStartChoiceTr = "1. Tamamdır usta, servis ekranını açalım! ▶",
+                ConfirmStartChoiceEn = "1. Got it, open the service & repair sheet! ▶",
+                StartSendOffTr = "Anahtar takımı hazır Deniz, hadi bakalım!",
+                StartSendOffEn = "Tool chest is open, Deniz — let's get wrenching!",
+                TipReplyTr = "Motor harareti veya fren zayıflaması fark ettiğinde gecikmeden tarama yap; erken bakım hem parçayı hem cebini korur!",
+                TipReplyEn = "Run a diagnostic scan as soon as you feel engine heat or brake fade — early maintenance saves money!",
+                SecondaryChoiceTr = "3. Modifiye & Dyno Ekranını Aç",
+                SecondaryChoiceEn = "3. Open Tuning & Dyno Sheet",
+                OnSecondaryAction = () => TuningPanel.Open(0),
+                OnStartConfirmed = () => ServicePanel.Open(0)
+            });
         }
 
         // --- Car on the lift -----------------------------------------------------------------------------------------
@@ -348,7 +393,22 @@ namespace OurWorld.Automotive
             WorldKit.Place("Service_Shelf", _shelf, Vector3.zero, 180f);
             SimKit.NightLamp(root, new Vector3(0f, 3.8f, -.6f), 16f, 24f, new Color(.92f, .96f, 1f));
             _motor = SimAudio.Source(root.gameObject, true); _motor.clip = SimAudio.Noise("LiftMotor", .85f, 96f); _motor.volume = .35f;
-            SimKit.Prompt("own_car_bay", root, new Vector3(-3.1f, .1f, -3.4f), 2f, "Aracımın bakımı", "Service my car");
+            InteractableTrigger bayTrig = SimKit.Prompt("own_car_bay", root, new Vector3(-3.1f, .1f, -3.4f), 2.2f,
+                "💬 Mesut Usta ile konuş · Oto Servis",
+                "💬 Talk to Master Mesut · Auto Service");
+            bayTrig.Configure(InteractableKind.TownCitizen, "own_car_bay", "ui.btn.talk", 2.2f);
+            _masterMechanic = SimulationHostNpc.Spawn(
+                root,
+                "OwnCarBayMechanic_Mesut",
+                new Vector3(-3.75f, 0f, -1.95f),
+                155f,
+                "Mesut Usta",
+                CharacterArchetype.Worker,
+                new Color(0.14f, 0.28f, 0.48f),
+                new Color(0.10f, 0.14f, 0.22f),
+                paletteSeed: 7,
+                ambientGreetingTr: "Hoş geldin Deniz! Aracına bakım veya modifiye lazımsa konuşalım!",
+                ambientGreetingEn: "Welcome Deniz! Come chat if your car needs service or tuning!");
             SimKit.Prompt("own_car_wash", root, new Vector3(3.1f, .1f, -3.9f), 1.8f, "Aracımı yıka", "Wash my car");
             SimKit.Prompt("own_car_tuning", root, new Vector3(-3.3f, .1f, 3.7f), 1.7f, "Modifiye ve dyno", "Tuning and dyno");
             foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true)) if (r.name != "Floor" && r.name != "Drive" && r.name != "Guide" && r.name != "Drain") _shell.Add(r);

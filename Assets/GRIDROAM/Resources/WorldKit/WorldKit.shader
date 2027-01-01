@@ -49,7 +49,7 @@ Shader "GRIDROAM/WorldKit"
             half _GlobalWetness;    // 0..1 dynamic rain surface wetness
 
             // x smoothness, y metallic, z detail strength, w detail repeats per metre
-            static const half4 kSurface[16] =
+            static const half4 kSurface[18] =
             {
                 half4(.38,.0,.05,.50),  // 0 paint
                 half4(.10,.0,.085,.42),  // 1 plaster
@@ -66,14 +66,17 @@ Shader "GRIDROAM/WorldKit"
                 half4(.14,.0,.20,.60),  // 12 rubber / asphalt
                 half4(.14,.0,.34,.90),  // 13 foliage
                 half4(.88,.0,.0,1.0),   // 14 shop glass
-                half4(.06,.0,.34,.45)   // 15 soil
+                half4(.06,.0,.34,.45),  // 15 soil
+                half4(.50,.0,.045,.60), // 16 polished marble
+                half4(.34,.30,.10,.70)  // 17 weathered copper
             };
-            static const half4 kChannel[16] =
+            static const half4 kChannel[18] =
             {
                 half4(1,0,0,0), half4(1,0,0,0), half4(1,0,0,0), half4(1,0,0,0),
                 half4(0,1,0,0), half4(0,0,0,1), half4(0,0,1,0), half4(1,0,0,0),
                 half4(1,0,0,0), half4(0,0,0,0), half4(0,0,0,0), half4(1,0,0,0),
-                half4(1,0,0,0), half4(1,0,0,0), half4(0,0,0,0), half4(1,0,0,0)
+                half4(1,0,0,0), half4(1,0,0,0), half4(0,0,0,0), half4(1,0,0,0),
+                half4(1,0,0,0), half4(1,0,0,0)
             };
             // Joinery / awning accents picked by the top byte of the renderer user value.
             static const half3 kAccent[8] =
@@ -104,11 +107,20 @@ Shader "GRIDROAM/WorldKit"
                 half4 fogLight : TEXCOORD7;
             };
 
+            // One palette for the whole kit: strong hues are pulled towards grey the way sun, dust and rain do it. Lamps keep their colour.
+            half3 Weathered(half3 c, int cls)
+            {
+                half hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+                half sat = (hi - lo) / max(hi, 0.001h);
+                half cut = cls == 10 ? 0.0h : 0.30h * smoothstep(0.50h, 0.95h, sat) + (cls == 6 ? 0.24h : 0.0h);
+                return lerp(c, dot(c, half3(0.2126h, 0.7152h, 0.0722h)).xxx, cut);
+            }
+
             Varyings Vert(Attributes v)
             {
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(v);
-                int cls = clamp((int)(v.data.x + .5), 0, 15);
+                int cls = clamp((int)(v.data.x + .5), 0, 17);
                 o.positionWS = TransformObjectToWorld(v.positionOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -136,6 +148,7 @@ Shader "GRIDROAM/WorldKit"
                             o.color.rgb = kAccent[(user >> 24) & 7u];
                     }
                 }
+                o.color.rgb = Weathered(o.color.rgb, cls);
                 half3 vertexLight = 0;
                 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                 vertexLight = VertexLighting(o.positionWS, o.normalWS);
@@ -214,7 +227,26 @@ Shader "GRIDROAM/WorldKit"
                     // Micro-roughness variation + cavity AO darkening eliminates uniform plastic highlights
                     smooth = saturate(smooth * lerp(0.58h, 1.04h, ao) + (0.5h - d) * (0.14h + 0.18h * i.surface.z));
 
-                    if (_WorldRich > 0.5h && i.mode.x < 8.5h)
+                    bool marble = i.mode.x > 15.5h && i.mode.x < 16.5h, copper = i.mode.x > 16.5h;
+                    // Character of the two noble materials: kept on every tier, so the low setting still reads as marble and copper.
+                    if (marble)
+                    {
+                        half warp = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * 0.19 + 0.17).r;
+                        half vein = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, float2(i.uv.x * 0.55 + warp * 0.5, i.uv.y * 0.21 - warp * 0.35)).r;
+                        vein = 1.0h - smoothstep(0.0h, 0.075h, abs(vein - 0.5h));
+                        albedo *= lerp(half3(1, 1, 1), half3(0.80h, 0.815h, 0.83h), vein * 0.62h) * (0.95h + 0.10h * warp);
+                    }
+                    else if (copper)
+                    {
+                        // Verdigris is the vertex colour; bare brown metal shows through in patches and in streaks that follow the rain.
+                        half bare = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * 0.43 + 0.07).r;
+                        half run = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, float2(i.uv.x * 1.35, i.uv.y * 0.11)).r;
+                        half show = saturate(smoothstep(0.50h, 0.72h, bare) * 0.55h + smoothstep(0.52h, 0.74h, run) * 0.50h);
+                        albedo = lerp(albedo, half3(0.105h, 0.072h, 0.050h), show * 0.72h);
+                        smooth = lerp(smooth * 0.62h, smooth, show);
+                    }
+
+                    if (_WorldRich > 0.5h && (i.mode.x < 8.5h || marble || copper))
                     {
                         // The detail texture doubles as a height map: its screen slope tilts the normal, no normal map or tangents needed.
                         float dist = distance(GetCameraPositionWS(), i.positionWS);
@@ -227,13 +259,13 @@ Shader "GRIDROAM/WorldKit"
                         n = normalize(abs(det) * (float3)n - sign(det) * (hx * r1 + hy * r2) * depth * saturate(1.4 - dist * 0.035));
 
                         // Weather on walls: rain streaks below ledges, splashed dirt at the foot, subtle sun-faded patches.
-                        if (i.mode.x < 4.5h && abs(n.y) < 0.5h)
+                        if ((i.mode.x < 4.5h || marble) && abs(n.y) < 0.5h)
                         {
                             half streak = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, float2(i.uv.x * 0.61, i.uv.y * 0.045)).r;
                             half patch = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * 0.071 + 0.31).r;
                             half rise = i.positionWS.y - GetObjectToWorldMatrix()._m13;
                             half foot = saturate(1.0h - rise * 0.78h) * (0.38h + patch);
-                            half wall = (i.mode.x < 0.5h ? 0.38h : 1.0h) * (1.0h - _WorldIndoor);
+                            half wall = (i.mode.x < 0.5h ? 0.38h : marble ? 0.55h : 1.0h) * (1.0h - _WorldIndoor);
                             albedo *= 1.0h - wall * (0.16h * smoothstep(0.54h, 0.85h, streak) + 0.13h * smoothstep(0.45h, 0.85h, patch));
                             albedo = lerp(albedo, albedo * half3(0.60h, 0.53h, 0.44h), saturate(foot) * 0.58h * wall);
                             // Weathered plaster/concrete gets slightly rougher near damp ground plinths
@@ -249,7 +281,7 @@ Shader "GRIDROAM/WorldKit"
                         if (rainWet > .01h && (i.mode.x < 8.5h || i.mode.x > 10.5h))
                         {
                             // Porous masonry, wood, tile, fabric and asphalt darken when wet; upward faces form a glossy water film.
-                            half porous = (i.mode.x > .5h && i.mode.x < 6.5h) || i.mode.x > 10.5h ? 1.0h : .25h;
+                            half porous = (i.mode.x > .5h && i.mode.x < 6.5h) || (i.mode.x > 10.5h && i.mode.x < 15.5h) ? 1.0h : .25h;
                             half upFilm = saturate(n.y * .75h + .25h) * rainWet;
                             albedo *= 1.0h - rainWet * porous * .26h;
                             smooth = lerp(smooth, max(smooth, .84h), upFilm * .70h);
@@ -410,11 +442,20 @@ Shader "GRIDROAM/WorldKit"
                 half fog : TEXCOORD4;
             };
 
+            // One palette for the whole kit: strong hues are pulled towards grey the way sun, dust and rain do it. Lamps keep their colour.
+            half3 Weathered(half3 c, int cls)
+            {
+                half hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+                half sat = (hi - lo) / max(hi, 0.001h);
+                half cut = cls == 10 ? 0.0h : 0.30h * smoothstep(0.50h, 0.95h, sat) + (cls == 6 ? 0.24h : 0.0h);
+                return lerp(c, dot(c, half3(0.2126h, 0.7152h, 0.0722h)).xxx, cut);
+            }
+
             Varyings Vert(Attributes v)
             {
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(v);
-                int cls = clamp((int)(v.data.x + 0.5), 0, 15);
+                int cls = clamp((int)(v.data.x + 0.5), 0, 17);
                 o.positionWS = TransformObjectToWorld(v.positionOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -432,6 +473,7 @@ Shader "GRIDROAM/WorldKit"
                             o.color.rgb = kAccentLow[(user >> 24) & 7u];
                     }
                 }
+                o.color.rgb = Weathered(o.color.rgb, cls);
                 o.fog = ComputeFogFactor(o.positionCS.z);
                 return o;
             }

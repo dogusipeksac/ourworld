@@ -63,9 +63,10 @@ namespace OurWorld.Player
             public Vector3 palm;                                        // palm skin centre in wrist space
             public HandHold hold;
             public Vector3 fitted;                                      // where on the object the palm went this frame
+            public Vector3 lastPoint, lastAxis, lastNormal;             // the same in body space, for letting go softly
             public int stamp = -10;
             public bool sticky;
-            public float weight;
+            public float weight, arm;                                   // arm: how far the arm itself is led to the object
             public int side;
             public Transform autoProp;
             public HandHold autoHold;
@@ -279,7 +280,7 @@ namespace OurWorld.Player
 
         private void OnDisable()
         {
-            _l.weight = _r.weight = 0f;
+            _l.weight = _r.weight = _l.arm = _r.arm = 0f;
             if (_retarget != null) _retarget.KeepPose = false;
         }
 
@@ -310,7 +311,7 @@ namespace OurWorld.Player
             bool active = Wants(_l, _hum.LeftContact.weight) | Wants(_r, _hum.RightContact.weight);
             if (!active || !_retarget.isActiveAndEnabled || !Near())
             {
-                _l.weight = _r.weight = 0f;
+                _l.weight = _r.weight = _l.arm = _r.arm = 0f;
                 _retarget.KeepPose = false;
                 return;
             }
@@ -331,8 +332,30 @@ namespace OurWorld.Player
                         (h.hold.space != null || h.hold.kind == HoldKind.FingersOnly || h.hold.kind == HoldKind.Face || h.hold.kind == HoldKind.Rod);
             h.weight = Mathf.MoveTowards(h.weight, held ? 1f : 0f, dt * (held ? 14f : 6f));
             float w = Mathf.SmoothStep(0f, 1f, h.weight);
+            if (_player) h.arm = contact > 0.001f ? contact : 1f;
+            else
+            {
+                // A faint arm target means the hand is on its way in or out. Only a hold nobody aims an arm for leads the arm alone.
+                float want = contact > 0.001f ? contact : held && !_hum.HasDualAction ? 1f : 0f;
+                h.arm = contact > 0.001f && contact > h.arm || want > h.arm && h.weight < 0.3f ? want : Mathf.MoveTowards(h.arm, want, dt * 8f);
+            }
             if (held && h.hold.kind != HoldKind.FingersOnly && !h.sticky)
-                FitArm(h, w * (contact > 0.001f ? contact : 1f), dt);
+            {
+                FitArm(h, w * h.arm, dt);
+                Transform sp = h.hold.space;
+                h.lastPoint = transform.InverseTransformPoint(h.fitted);
+                h.lastAxis = transform.InverseTransformDirection(sp != null ? sp.TransformDirection(h.hold.axis) : h.hold.axis);
+                h.lastNormal = transform.InverseTransformDirection(sp != null ? sp.TransformDirection(h.hold.normal) : h.hold.normal);
+            }
+            else if (!held && !_player && !h.sticky && h.weight > 0.001f && h.arm > 0.001f && (h.hold.kind == HoldKind.Rod || h.hold.kind == HoldKind.Face))
+            {
+                // Wrist and forearm unwind with the fading arm target instead of snapping straight the moment the tool is gone.
+                HandHold real = h.hold;
+                h.hold.space = transform; h.hold.follow = false; h.hold.halfLength = 0f;
+                h.hold.point = h.lastPoint; h.hold.axis = h.lastAxis; h.hold.normal = h.lastNormal;
+                FitArm(h, w * h.arm, dt);
+                h.hold = real;
+            }
             if (held || h.weight > 0.001f) Curl(h, h.hold.radius, h.hold.indexOut, h.hold.kind == HoldKind.Face ? 0.45f : 1f, w);
             else if (contact > 0.02f) Curl(h, 0.075f, 0f, 0.35f, contact);   // an empty working hand is relaxed, never a flat paddle
         }
@@ -474,6 +497,14 @@ namespace OurWorld.Player
         }
 
 #if UNITY_EDITOR
+        /// <summary>QA: middle of the visible palm skin in the world.</summary>
+        public Vector3 PalmWorld(bool left) => Palm(left);
+#endif
+        internal Vector3 Palm(bool left) { Hand h = left ? _l : _r; return h.wrist.TransformPoint(h.palm); }
+#if UNITY_EDITOR
+        /// <summary>QA: how strongly a pose routine still claims either arm.</summary>
+        public float ArmLock => _hum == null ? 0f : _hum.IsSitting ? _hum.DualWeight : Mathf.Max(_hum.LeftContact.weight, _hum.RightContact.weight);
+
         /// <summary>QA: distance from the palm skin to the held surface, and wrist bend against the forearm.</summary>
         public bool Measure(bool left, out float gap, out float wristBend)
         {

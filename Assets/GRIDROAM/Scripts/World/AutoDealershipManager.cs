@@ -401,45 +401,26 @@ namespace OurWorld.World
             GameObject root = new GameObject("Hamidiye_OtoGaleri_Root");
             root.transform.position = DealershipCenter;
 
-            Material marbleFloor = MakeMat(sh, new Color(0.84f, 0.86f, 0.89f), 0.52f, 0.08f);
-            Material asphaltApron = MakeMat(sh, new Color(0.24f, 0.26f, 0.30f), 0.20f, 0.04f);
-            Material darkSteel = MakeMat(sh, new Color(0.11f, 0.14f, 0.19f), 0.65f, 0.62f);
-            Material chrome = MakeMat(sh, new Color(0.84f, 0.88f, 0.92f), 0.88f, 0.85f);
             Material tireMat = MakeMat(sh, new Color(0.10f, 0.10f, 0.12f), 0.25f, 0.05f);
-            Material cyanGlow = MakeEmissiveMat(sh, new Color(0.12f, 0.82f, 0.78f), 1.6f);
-            Material goldGlow = MakeEmissiveMat(sh, new Color(0.98f, 0.76f, 0.22f), 1.3f);
-            Material glassTint = MakeMat(sh, new Color(0.22f, 0.36f, 0.48f), 0.92f, 0.25f);
-            Material deskWood = MakeMat(sh, new Color(0.32f, 0.22f, 0.16f), 0.45f, 0.06f);
 
-            // Forecourt Apron & Showroom Marble Plinth
-            Part("ForecourtApron", PrimitiveType.Cube, root.transform, new Vector3(0f, 0.02f, -4.5f), new Vector3(28f, 0.06f, 22f), asphaltApron, withCollider: true);
-            Part("ShowroomDeck", PrimitiveType.Cube, root.transform, new Vector3(0f, 0.08f, 1.5f), new Vector3(24.5f, 0.12f, 13.5f), marbleFloor, withCollider: true);
+            // One kit model for the whole hall (floor, roof, glazing, turntables, sign, desk); the solids below follow its real parts.
+            WorldKit.Place("Biz_Showroom", root.transform, Vector3.zero, 0f, 0u, new Vector3(0.985f, 1f, 1f)); // clear of the apartment next door
+            Transform t = root.transform;
+            WorldKit.Solid("ForecourtApron", t, new Vector3(0f, 0.02f, -4.5f), new Vector3(28f, 0.06f, 22f));
+            WorldKit.Solid("ShowroomDeck", t, new Vector3(0f, 0.08f, 1.5f), new Vector3(24.5f, 0.12f, 13.5f));
+            WorldKit.Solid("RoofCanopy", t, new Vector3(0f, 4.78f, 1.5f), new Vector3(25.2f, 0.50f, 14.2f));
+            WorldKit.Solid("BackWall", t, new Vector3(0f, 2.45f, 8.1f), new Vector3(24.2f, 4.7f, 0.35f));
+            foreach (float px in new[] { -11.6f, 0f, 11.6f })
+                foreach (float pz in new[] { -4.8f, 7.6f })
+                    if (px != 0f || pz > 0f) WorldKit.Solid("Pillar", t, new Vector3(px, 2.45f, pz), new Vector3(0.36f, 4.7f, 0.36f));
+            WorldKit.Solid("SalesDesk", t, new Vector3(0f, 0.60f, -2.0f), new Vector3(2.94f, 0.94f, 1.0f));
 
-            // Modern Floating Roof Canopy + Back Feature Wall + Glowing Cyan/Gold Fascia
-            Part("RoofCanopy", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.85f, 1.5f), new Vector3(25.2f, 0.58f, 14.2f), darkSteel, withCollider: true);
-            Part("FasciaGlowFront", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.88f, -5.65f), new Vector3(24.4f, 0.14f, 0.12f), cyanGlow, withCollider: false);
-            Part("FasciaGlowGold", PrimitiveType.Cube, root.transform, new Vector3(0f, 4.62f, -5.65f), new Vector3(24.4f, 0.08f, 0.10f), goldGlow, withCollider: false);
-            Part("BackWall", PrimitiveType.Cube, root.transform, new Vector3(0f, 2.45f, 8.1f), new Vector3(24.2f, 4.7f, 0.35f), darkSteel, withCollider: true);
-            Part("BackGlassPanel", PrimitiveType.Cube, root.transform, new Vector3(0f, 2.5f, 7.85f), new Vector3(21.0f, 3.6f, 0.12f), glassTint, withCollider: false);
-
-            // 6 Slim Steel Canopy Columns
-            float[] colX = { -11.6f, 0f, 11.6f };
-            float[] colZ = { -4.8f, 7.6f };
-            for (int ix = 0; ix < colX.Length; ix++)
-            {
-                for (int iz = 0; iz < colZ.Length; iz++)
-                {
-                    if (ix == 1 && iz == 0) continue; // Keep center front entrance wide open!
-                    Part($"Pillar_{ix}_{iz}", PrimitiveType.Cube, root.transform, new Vector3(colX[ix], 2.45f, colZ[iz]), new Vector3(0.42f, 4.7f, 0.42f), chrome, withCollider: true);
-                }
-            }
-
-            // Crisp Rooftop Signboard ("HAMİDİYE OTO GALERİ")
-            GameObject signBoard = Part("SignBoardBg", PrimitiveType.Cube, root.transform, new Vector3(0f, 5.75f, -5.35f), new Vector3(13.6f, 1.25f, 0.28f), darkSteel, withCollider: false);
+            Transform signBoard = new GameObject("SignBoard").transform; // carries the lettering only
+            signBoard.SetParent(t, false);
+            signBoard.localPosition = new Vector3(0f, 5.75f, -5.35f);
             GameObject signTextGo = new GameObject("SignText_3D");
-            signTextGo.transform.SetParent(signBoard.transform, false);
-            signTextGo.transform.localPosition = new Vector3(0f, 0f, -0.56f);
-            signTextGo.transform.localScale = new Vector3(1f / 13.6f, 1f / 1.25f, 1f);
+            signTextGo.transform.SetParent(signBoard, false);
+            signTextGo.transform.localPosition = new Vector3(0f, 0f, -0.157f);
             TextMesh tm = signTextGo.AddComponent<TextMesh>();
             tm.text = "ÇINARLI OTO GALERİ";
             tm.fontSize = 72;
@@ -454,8 +435,11 @@ namespace OurWorld.World
             for (int i = 0; i < 4; i++)
             {
                 DealershipCarDef car = Catalog[i + 1];
-                GameObject pad = Part($"TurntableBase_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(displayX[i], 0.18f, 1.8f), new Vector3(4.6f, 0.08f, 4.6f), darkSteel, withCollider: true);
-                Part($"TurntableRing_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(displayX[i], 0.19f, 1.8f), new Vector3(4.76f, 0.03f, 4.76f), i == 3 ? cyanGlow : goldGlow, withCollider: false);
+                foreach (float turn in new[] { 0f, 45f }) // two low boxes stand for the round floor
+                {
+                    BoxCollider pad = WorldKit.Solid($"TurntableBase_{i}", t, new Vector3(displayX[i], 0.19f, 1.8f), new Vector3(3.9f, 0.14f, 3.9f));
+                    pad.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+                }
 
                 GameObject spin = new GameObject($"CarSpinner_{car.Id}");
                 spin.transform.SetParent(root.transform, false);
@@ -466,11 +450,9 @@ namespace OurWorld.World
                 BuildShowroomCar(spin.transform, car);
 
                 // Individual Walk-Up Spec Plaque + Direct Car Interact Trigger right beside each showroom car!
-                GameObject plaque = Part($"SpecPlaque_{i}", PrimitiveType.Cube, root.transform, new Vector3(displayX[i], 0.72f, -1.25f), new Vector3(1.45f, 0.85f, 0.08f), darkSteel, withCollider: false);
                 GameObject pTxt = new GameObject($"SpecPlaqueText_{i}");
-                pTxt.transform.SetParent(plaque.transform, false);
-                pTxt.transform.localPosition = new Vector3(0f, 0.02f, -0.58f);
-                pTxt.transform.localScale = new Vector3(1f / 1.45f, 1f / 0.85f, 1f);
+                pTxt.transform.SetParent(t, false);
+                pTxt.transform.localPosition = new Vector3(displayX[i], 0.737f, -1.297f);
                 TextMesh ptm = pTxt.AddComponent<TextMesh>();
                 ptm.text = $"{car.NameTr}\n{car.Price} ₺ · Hız {car.SpeedRating}/10";
                 ptm.fontSize = 42;
@@ -494,9 +476,6 @@ namespace OurWorld.World
             }
 
             // Sales Reception Desk + Friendly Manager Kemal Bey right at Center Entry
-            Part("SalesDesk", PrimitiveType.Cube, root.transform, new Vector3(0f, 0.56f, -2.0f), new Vector3(2.8f, 1.02f, 0.95f), deskWood, withCollider: true);
-            Part("SalesDeskTrim", PrimitiveType.Cube, root.transform, new Vector3(0f, 0.98f, -2.49f), new Vector3(2.84f, 0.10f, 0.05f), cyanGlow, withCollider: false);
-
             Material skinM = MakeMat(sh, new Color(0.84f, 0.65f, 0.52f), 0.35f, 0f);
             Material suitM = MakeMat(sh, new Color(0.10f, 0.16f, 0.26f), 0.28f, 0.05f);
             Material pantsM = MakeMat(sh, new Color(0.11f, 0.12f, 0.15f), 0.18f, 0f);
@@ -556,24 +535,6 @@ namespace OurWorld.World
                     new Vector3(0f, spec.height, (spec.roofRear + spec.roofFront) / 2), Quaternion.identity, Vector3.one * .95f);
         }
 
-        private static GameObject Part(string name, PrimitiveType type, Transform parent, Vector3 lp, Vector3 sc, Material mat, bool withCollider)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = lp;
-            go.transform.localScale = sc;
-            Collider c = go.GetComponent<Collider>();
-            if (!withCollider && c != null) Destroy(c);
-            Renderer r = go.GetComponent<Renderer>();
-            if (r != null)
-            {
-                r.sharedMaterial = mat;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-            }
-            return go;
-        }
-
         private static Material MakeMat(Shader sh, Color col, float smooth, float metal)
         {
             Material m = new Material(sh);
@@ -581,17 +542,6 @@ namespace OurWorld.World
             if (m.HasProperty("_Color")) m.SetColor("_Color", col);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
-            return m;
-        }
-
-        private static Material MakeEmissiveMat(Shader sh, Color col, float intensity)
-        {
-            Material m = MakeMat(sh, col, 0.7f, 0.1f);
-            if (m.HasProperty("_EmissionColor"))
-            {
-                m.EnableKeyword("_EMISSION"); m.EnableKeyword("_EMISSION_ON");
-                m.SetColor("_EmissionColor", col * intensity);
-            }
             return m;
         }
 

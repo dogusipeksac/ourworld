@@ -31,11 +31,27 @@ def ground(k, shop, wall, acc, w=W):
             k.span(-w / 2 - .05, w / 2 + .05, 0, .10, F0 - .08, F0 + .06, trim, skip='bd')
 
 
+def grille(k, u, v, w, h):
+    """Painted iron bars in front of a ground-floor window (the usual guard on Istanbul side streets)."""
+    a, b = u - w / 2 - .05, u + w / 2 + .05; n = max(4, int(w / .15))
+    for z in (v + .10, v + h - .10): k.beam((a, .075, z), (b, .075, z), .024, .018, P.iron, caps=False)
+    for i in range(n + 1): x = a + (b - a) * i / n; k.beam((x, .075, v - .03), (x, .075, v + h + .03), .016, .016, P.iron, caps=False)
+    for x in (a, b):
+        for z in (v + .10, v + h - .10): k.beam((x, 0, z), (x, .075, z), .02, .02, P.iron, caps=False)
+
+
 def rest(k, n, wall, z0=0, back='balcony', frame=None):
-    fl = storeys(n); top = TOP[n]
-    for s in 'lr': fac(k, s, W, D, z0, top, wall, [(u, z + .95, 1.15, 1.4, 'pvc2') for u in (-2.3, 2.3) for z in fl], extra=lambda k, L: k.downpipe(-L / 2 + .25, .1, top), frame=frame)
+    fl = storeys(n); top = TOP[n]; G = [(u, 1.25, 1.15, 1.2, 'pvc2') for u in (-2.3, 2.3)]
+    def side_extra(k, L):
+        k.downpipe(-L / 2 + .25, .1, top)
+        if not k.hi: return
+        for q in G: grille(k, *q[:4])
+        c = P.rubber; x = L / 2 - .32   # telephone and aerial cables down the corner, with a junction box
+        k.beam((x, .02, 2.0), (x, .02, top - .4), .022, .022, c, caps=False); k.beam((x + .07, .02, 2.6), (x + .07, .02, top - .9), .016, .016, c, caps=False); k.span(x - .14, x + .16, 0, .09, 1.62, 2.02, P.galv, bevel=.012, skip='b')
+        for z in fl[1:]: k.beam((x, .02, z + .30), (2.95, .02, z + .24), .014, .014, c, caps=False)
+    for s in 'lr': fac(k, s, W, D, z0, top, wall, G + [(u, z + .95, 1.15, 1.4, 'pvc2') for u in (-2.3, 2.3) for z in fl] + [(0, z + 1.50, .55, .75, 'pvc1') for z in fl], extra=side_extra, frame=frame, trim=trim if k.hi else None)
     wn = [(u, z + .95, 1.3, 1.4, 'pvc2') for u in (-3.6, 3.6) for z in fl] + [(0, z + .12, 1.5, 2.25, 'pvc2', dict(sill=False)) for z in fl] + [(-3.0, 1.2, 1.3, 1.2, 'pvc2')]
-    fac(k, 'b', W, D, z0, top, wall, wn, doors=[(1.4, 1.0, 2.15, P.dark, dict(step=True))], frame=frame, extra=lambda k, L: [k.balcony(0, z + .08, 2.7, 1.0, back) for z in fl] if back else None)
+    fac(k, 'b', W, D, z0, top, wall, wn, doors=[(1.4, 1.0, 2.15, P.dark, dict(step=True))], frame=frame, extra=lambda k, L: ([k.balcony(0, z + .08, 2.7, 1.0, back) for z in fl] if back else None, grille(k, -3.0, 1.2, 1.3, 1.2) if k.hi else None))
 
 
 def plinth(k, shop):
@@ -196,7 +212,7 @@ def lived_in(k, n, letter, shop):
         ctx, L = k.side(s, W, D)
         with ctx:
             for z in fl:
-                for u in ((-.85, .85) if s != 'b' else (-1.9, 1.9)):
+                for u in ((-.95, .95) if s != 'b' else (-1.9, 1.9)):
                     r = rng.random()
                     if r < .34: k.ac(u, z + 1.05)
                     elif r < .42: dish(k, u, 0, z + 1.6)

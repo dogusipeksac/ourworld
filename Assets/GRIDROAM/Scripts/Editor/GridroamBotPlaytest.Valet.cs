@@ -67,7 +67,17 @@ namespace OurWorld.EditorTools
             if (Mode.NearestInteractable != kiosk) { Note($"at {Mode.ActiveWorldPosition:0.0}, kiosk {kiosk.transform.position:0.0} on={kiosk.isActiveAndEnabled} mode={Mode.CurrentMode} locked={Mode.IsModalLocked} between: {string.Join(", ", Physics.RaycastAll(Mode.ActiveWorldPosition + Vector3.up * 1.15f, kiosk.transform.position + Vector3.up * .85f - Mode.ActiveWorldPosition - Vector3.up * 1.15f, 2f, ~0, QueryTriggerInteraction.Ignore).Select(h => PathOf(h.transform) + h.collider.bounds.max.y.ToString("0.0")))}"); FishShot("Valet_kiosk"); }
             if (Mode.NearestInteractable != kiosk) Note($"BUG: valet kiosk is not the interact prompt (nearest={Mode.NearestInteractable?.InteractableId ?? "none"})");
             Hub.TriggerTouchInteract();
-            yield return 2.5f;
+            yield return 0.5f;
+            if (SimulationHostDialoguePanel.IsDialogueOpen)
+            {
+                SimulationHostDialoguePanel.Instance.SelectChoice(0);
+                yield return 0.4f;
+                if (SimulationHostDialoguePanel.IsDialogueOpen)
+                {
+                    SimulationHostDialoguePanel.Instance.SelectChoice(0);
+                }
+            }
+            yield return 1.8f;
             if (!job.IsShiftActive) { Note("BUG: valet shift did not start from the kiosk"); yield break; }
 
             for (int carNo = 1; carNo <= 2; carNo++)
@@ -175,8 +185,20 @@ namespace OurWorld.EditorTools
             Mode.RefreshInteractablesCache();
             yield return 0.8f;
             Hub.TriggerTouchInteract();
-            yield return 2.5f;
-            if (job.IsShiftActive) { Hub.TriggerTouchInteract(); yield return 2.5f; }
+            yield return 0.5f;
+            if (SimulationHostDialoguePanel.IsDialogueOpen)
+            {
+                SimulationHostDialoguePanel.Instance.SelectChoice(0);
+                yield return 0.5f;
+            }
+            yield return 1.8f;
+            if (job.IsShiftActive)
+            {
+                Hub.TriggerTouchInteract();
+                yield return 0.5f;
+                if (SimulationHostDialoguePanel.IsDialogueOpen) SimulationHostDialoguePanel.Instance.SelectChoice(0);
+                yield return 1.8f;
+            }
             if (job.IsShiftActive) Note("BUG: valet shift did not end from the kiosk");
             Note($"valet total earned: {SaveManager.Instance.Data.money - money0} ₺");
         }

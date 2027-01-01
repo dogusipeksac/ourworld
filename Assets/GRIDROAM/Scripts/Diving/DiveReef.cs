@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using OurWorld.Core;
+using OurWorld.Player;
+using OurWorld.UI;
 using OurWorld.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -35,6 +37,9 @@ namespace OurWorld.Diving
         private Material _mat, _creature;
         private float _cull;
         private int _day = -2;
+        private InteractableTrigger _diveMasterTrigger;
+        private SimulationHostNpc _diveMasterNpc;
+        private bool _subscribed;
 
         private static bool InReef(float x, float z) => x > X0 && x < X1 && z > Z0 && z < Z1;
         /// <summary>Any site with a deep floor: the reef, the Bosphorus Strait or one of the wreck yards.</summary>
@@ -103,12 +108,95 @@ namespace OurWorld.Diving
                 var cap = go.AddComponent<CapsuleCollider>();
                 cap.radius = s.w * .82f; cap.height = 80f;
             }
+            BuildPierDiveMaster();
         }
 
         private void OnDestroy()
         {
+            if (_subscribed && PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.OnInteracted -= HandleDiveMasterInteracted;
+            }
             foreach (Object o in _owned) if (o != null) Destroy(o);
             if (Instance == this) Instance = null;
+        }
+
+        private void BuildPierDiveMaster()
+        {
+            Vector3 pierSpot = PierEntry + new Vector3(1.6f, 0f, -1.25f);
+            GameObject hostRoot = new GameObject("EastPier_DiveMasterStation");
+            hostRoot.transform.SetParent(transform, false);
+            hostRoot.transform.position = pierSpot;
+
+            _diveMasterNpc = SimulationHostNpc.Spawn(
+                hostRoot.transform,
+                "DiveMasterNpc_Derya",
+                Vector3.zero,
+                315f,
+                "Kaptan Derya",
+                CharacterArchetype.CasualMale,
+                new Color(0.10f, 0.48f, 0.62f),
+                new Color(0.10f, 0.14f, 0.20f),
+                paletteSeed: 14,
+                ambientGreetingTr: "Selam Deniz! Resif ve batık dalışı yapacaksan önce yanıma uğra!",
+                ambientGreetingEn: "Ahoy Deniz! Come talk to me before diving the coral reef and wreck!",
+                snapToGround: true);
+
+            _diveMasterTrigger = hostRoot.AddComponent<InteractableTrigger>();
+            _diveMasterTrigger.Configure(InteractableKind.TownCitizen, "dive_pier_master", "ui.btn.talk", 3.2f);
+            _diveMasterTrigger.SetCustomPrompt("💬 Kaptan Derya ile konuş · Dalış Rehberi", "💬 Talk to Capt. Derya · Dive Briefing");
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode != null)
+            {
+                mode.OnInteracted += HandleDiveMasterInteracted;
+                mode.RefreshInteractablesCache();
+                _subscribed = true;
+            }
+        }
+
+        private void HandleDiveMasterInteracted(InteractableTrigger trig)
+        {
+            if (trig == null || trig != _diveMasterTrigger) return;
+            bool en = LocalizationService.IsEnglish;
+            float maxAir = FishingSimulationEconomy.MaxOxygenSeconds;
+
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = _diveMasterNpc,
+                FallbackSpeaker = _diveMasterTrigger.transform,
+                NpcName = "Kaptan Derya",
+                RoleTr = "Baş Dalış Eğitmeni  ·  Doğu Mercan İskelesi",
+                RoleEn = "Master Dive Instructor  ·  East Coral Pier",
+                BadgeTr = $"Hava: {Mathf.RoundToInt(maxAir)} sn · Batık -28m",
+                BadgeEn = $"Air: {Mathf.RoundToInt(maxAir)}s · Wreck -28m",
+                AccentColor = new Color(0.20f, 0.80f, 0.90f, 1f),
+                IsCurrentlyActive = false,
+
+                GreetingTr = "İskeleye hoş geldin Deniz! Bugün su altı görüşü cam gibi; mercan duvarı ve doğudaki ahşap batık hazinelerle dolu. Dalışa mı hazırlanıyorsun?",
+                GreetingEn = "Welcome to the pier, Deniz! Visibility underwater is crystal clear today — the coral drop-off and wooden wreck out east are waiting. Ready to dive?",
+                WantStartChoiceTr = "1. Kaptan, dalışa başlamak istiyorum",
+                WantStartChoiceEn = "1. Captain, I want to start diving",
+                PlayerWantStartLineTr = "Merhaba Kaptan Derya, dalış yapmak istiyorum. Aşağıda ne yapmam gerekiyor?",
+                PlayerWantStartLineEn = "Hi Captain Derya, I'd like to go diving. What do I need to know down there?",
+                BriefingTr = "İskelenin ucundan suya atla; derin suda yüzeydeyken Alçal (C / ▼) veya Boşluk tuşuyla dalışa geçersin. Baktığın yöne yüzersin, fenerini L ile açabilir, zıpkınla balık avlayabilir, deniz tabanındaki inci istiridyelerini, amforaları ve -28 metredeki batık sandıklarını toplayabilirsin!",
+                BriefingEn = "Step off the end of the pier into deep water and press Dive/Down (C / ▼ or Space) at the surface. Swim where you look, toggle your torch with L, hunt with the speargun, and gather pearl clams, amphorae and treasure chests around the -28 m wreck!",
+                ConfirmStartChoiceTr = "1. Anlaşıldı kaptan, suya iniyorum! ▶",
+                ConfirmStartChoiceEn = "1. Understood Captain, heading into the water! ▶",
+                StartSendOffTr = "Nefesine ve çıkış hızına dikkat et Deniz, bol şans!",
+                StartSendOffEn = "Watch your air gauge and ascent speed, Deniz — happy diving!",
+                TipReplyTr = "Derinden yüzeye çıkarken çok hızlı yükselme (vurgun uyarısına dikkat et) ve hava göstergen %25'e inmeden yüzeye dön. Tüp ve zıpkın seviyeni balıkçı pazarından yükseltebilirsin!",
+                TipReplyEn = "Don't ascend too fast from deep water, and head up before your air drops below 25%. You can upgrade your scuba tank and harpoon at the fish market!",
+                OnStartConfirmed = () =>
+                {
+                    PhonePanelController.Instance?.SetCustomWaypoint(
+                        WreckAt,
+                        en ? "Sunken Reef Wreck (-28m)" : "Mercan Resifi Batığı (-28m)");
+                    PlayerModeController.Instance?.RaiseStatusMessage(en
+                        ? "🤿 Walk off the end of the pier into the sea and press Dive (Space / ▼)! Wreck pinned on compass."
+                        : "🤿 İskelenin ucundan suya girip Dalış (Boşluk / ▼) tuşuna bas! Batık pusulana işaretlendi.");
+                }
+            });
         }
 
         private MeshRenderer Commit(string name, DiveMesh mesh, bool solid)

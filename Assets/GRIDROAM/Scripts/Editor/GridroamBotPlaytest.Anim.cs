@@ -31,6 +31,9 @@ namespace OurWorld.EditorTools
             public int Max;
             public Vector3 Side = new Vector3(1.15f, 0.25f, 1.45f);
             public bool FrameHands = true;
+            /// <summary>Adds a third row seen from the left side.</summary>
+            public bool AndSide;
+            private int Rows => AndSide ? 3 : 2;
             public Action<float> Probe;
             private readonly List<Texture2D> _tiles = new List<Texture2D>();
             private float _start;
@@ -45,7 +48,7 @@ namespace OurWorld.EditorTools
             {
                 if (File == null || Root == null) return;
                 Probe?.Invoke(Time.time - _start);
-                if (Time.time - _start < Next || _tiles.Count >= Max * 2) return;
+                if (Time.time - _start < Next || _tiles.Count >= Max * Rows) return;
                 Next += Every;
                 Vector3 mid = Root.position + Vector3.up * 0.98f;
                 Quaternion yaw = Quaternion.Euler(0f, Root.eulerAngles.y, 0f);
@@ -57,6 +60,7 @@ namespace OurWorld.EditorTools
                     hands = FrameHands ? Vector3.Lerp(l, r, 0.62f) : (Body.GetBoneTransform(HumanBodyBones.LeftFoot).position + Body.GetBoneTransform(HumanBodyBones.RightFoot).position) * 0.5f;
                 }
                 _tiles.Add(Shoot(hands, hands + yaw * (Side * 0.62f), 40f));
+                if (AndSide) _tiles.Add(Shoot(mid, mid + yaw * new Vector3(-3.1f, 0.15f, 0.2f), 42f));
             }
 
             private Texture2D Shoot(Vector3 focus, Vector3 eye, float fov)
@@ -81,13 +85,11 @@ namespace OurWorld.EditorTools
             {
                 if (File != null && _tiles.Count > 1)
                 {
-                    int n = _tiles.Count / 2;
-                    Texture2D sheet = new Texture2D(AnimTile * n, AnimTile * 2, TextureFormat.RGB24, false);
+                    int rows = Rows, n = _tiles.Count / rows;
+                    Texture2D sheet = new Texture2D(AnimTile * n, AnimTile * rows, TextureFormat.RGB24, false);
                     for (int i = 0; i < n; i++)
-                    {
-                        sheet.SetPixels(i * AnimTile, AnimTile, AnimTile, AnimTile, _tiles[i * 2].GetPixels());
-                        sheet.SetPixels(i * AnimTile, 0, AnimTile, AnimTile, _tiles[i * 2 + 1].GetPixels());
-                    }
+                        for (int r = 0; r < rows; r++)
+                            sheet.SetPixels(i * AnimTile, (rows - 1 - r) * AnimTile, AnimTile, AnimTile, _tiles[i * rows + r].GetPixels());
                     sheet.Apply();
                     System.IO.File.WriteAllBytes(Path.Combine(AnimDir, File + ".jpg"), sheet.EncodeToJPG(88));
                     Destroy(sheet);
@@ -234,17 +236,10 @@ namespace OurWorld.EditorTools
             h.name = "AnimQA_" + key;
             h.transform.position = at;
             h.transform.localScale = Vector3.one * scale;
-            // Round robin gives every avatar; keep asking until the wanted one comes out.
-            CharacterArchetype arch = key == "Selim" ? CharacterArchetype.ElderMale : key == "Ayla" ? CharacterArchetype.ElderFemale :
-                key == "Elif" || key == "Defne" ? CharacterArchetype.CasualFemale : CharacterArchetype.CasualMale;
-            for (int i = 0; i < 4; i++)
-            {
-                MixamoNpcSkin s = MixamoNpcSkin.TryAttach(h, arch, Color.white, false);
-                if (s == null || h.GetComponentsInChildren<Transform>(true).Any(t => t.name == "MixamoSkin_" + key)) break;
-                foreach (Transform t in h.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("MixamoSkin_")).ToList())
-                    UnityEngine.Object.DestroyImmediate(t.gameObject);
-                UnityEngine.Object.DestroyImmediate(s);
-            }
+            // A failed model lookup must never label another avatar's measurements as this one.
+            var skin = MixamoNpcSkin.TryAttachExact(h, key, 17, key == "Selim" || key == "Ayla");
+            if (skin == null || h.transform.Find("MixamoSkin_" + key) == null)
+                throw new InvalidOperationException("Animation test could not load NPC_" + key);
             return h;
         }
 
@@ -307,9 +302,19 @@ namespace OurWorld.EditorTools
                     if (!started) Note($"BUG: job did not start (free={ped.CanBeginWorkActivity} brain={ped.CurrentBrainState} y={ped.transform.position.y:F2})");
                     if (surface) yield return Frames(1.5f);
                     _eye.Begin($"job_{pose}_{skins[i]}", surface ? 0.17f : 0.3f, 8);
-                    yield return Frames(surface ? 1.5f : 2.5f);
-                    NoteGrip(h);
-                    yield return Frames(1.2f);
+                    // Worst gap of the whole steady hold, not one lucky or unlucky frame; the hands leave in the last half second.
+                    float[] worst = new float[2], bent = new float[2];
+                    float from = Time.time, settle = surface ? 0f : 1.1f;
+                    _eye.Probe = _ =>
+                    {
+                        if (h.Grip == null || Time.time < from + settle) return;
+                        for (int side = 0; side < 2; side++)
+                            if (h.Grip.Measure(side == 0, out float gap, out float bend)) { worst[side] = Mathf.Max(worst[side], gap); bent[side] = Mathf.Max(bent[side], bend); }
+                    };
+                    yield return Frames(surface ? 1.0f : 2.3f);
+                    _eye.Probe = null;
+                    Note($"steady hold: left palm {worst[0] * 1000f:F0} mm, wrist {bent[0]:F0} deg; right palm {worst[1] * 1000f:F0} mm, wrist {bent[1]:F0} deg{(Mathf.Max(worst[0], worst[1]) > 0.03f ? "  <-- FAR" : "")}");
+                    yield return Frames(1.4f);
                     _eye.Flush();
                 }
                 UnityEngine.Object.Destroy(ped.gameObject);
@@ -825,8 +830,50 @@ namespace OurWorld.EditorTools
                     _eye.File = null;
                     _eye.Flush();
                 }
+                yield return LocoTransitions(h, AnimSkins[i], spot);
                 UnityEngine.Object.Destroy(h.gameObject);
             }
+        }
+
+        /// <summary>First step, a turn while running and the stop: planted-foot slide and the sharpest one-frame jolt of a toe.</summary>
+        private static IEnumerator LocoTransitions(ProceduralHumanoid h, string who, Vector3 spot)
+        {
+            _context = "npc " + who + " start-turn-stop";
+            h.transform.SetPositionAndRotation(spot, Quaternion.identity);
+            h.SetLocomotion(0f, true, 0f);
+            yield return Frames(0.6f);
+            Transform[] toes = { _eye.Body.GetBoneTransform(HumanBodyBones.LeftToes), _eye.Body.GetBoneTransform(HumanBodyBones.RightToes) };
+            Vector3[] last = new Vector3[2], lastV = new Vector3[2];
+            string[] parts = { "start", "turn", "stop" };
+            float[] jolt = new float[3], slide = new float[3], planted = new float[3];
+            int part = 0, seen = 0;
+            _eye.Probe = _ =>
+            {
+                float dt = Mathf.Max(0.008f, Time.deltaTime);
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 p = toes[i].position, v = (p - last[i]) / dt;
+                    if (seen > 1) jolt[part] = Mathf.Max(jolt[part], (v - lastV[i]).magnitude);
+                    if (seen > 0 && p.y - spot.y < 0.035f * h.transform.lossyScale.y) { Vector3 flat = v; flat.y = 0f; slide[part] += Mathf.Min(flat.magnitude, 1.5f) * dt; planted[part] += dt; }
+                    last[i] = p; lastV[i] = v;
+                }
+                seen++;
+            };
+            _eye.Begin("loco_turn_" + who, 0.2f, 12);
+            float speed = 0f;
+            for (float t = 0f; t < 3.2f; t += Time.deltaTime)
+            {
+                part = t < 1f ? 0 : t < 2f ? 1 : 2;
+                speed = Mathf.MoveTowards(speed, t < 2f ? 3.8f : 0f, (t < 2f ? 5f : 7f) * Time.deltaTime);
+                if (part == 1) h.transform.rotation = Quaternion.Slerp(h.transform.rotation, Quaternion.Euler(0f, 120f, 0f), 1f - Mathf.Exp(-7f * Time.deltaTime));
+                h.transform.position += h.transform.forward * (speed * Time.deltaTime);
+                h.SetLocomotion(speed, true, 0f, h.transform.forward);
+                yield return NextFrame();
+            }
+            _eye.Probe = null;
+            _eye.Flush();
+            for (int i = 0; i < 3; i++)
+                Note($"{parts[i]}: sharpest toe jolt {jolt[i]:F1} m/s in one frame, planted toes slid {slide[i] * 100f:F0} cm in {planted[i]:F2} s");
         }
     }
 }

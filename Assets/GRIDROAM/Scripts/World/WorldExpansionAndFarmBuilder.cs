@@ -570,7 +570,7 @@ namespace OurWorld.World
             _roadCountryMat = MakeMat(lit, "MAT_Exp_CountryRoad", new Color(0.76f, 0.75f, 0.73f), 0.18f);
             BindThemePbr(_roadCountryMat, "hamidiye_asphalt_albedo", "hamidiye_asphalt_normal", new Vector2(14f, 2f), 0.65f);
             _stonePathMat = MakeMat(lit, "MAT_Exp_StonePath", new Color(0.86f, 0.83f, 0.78f), 0.22f);
-            BindThemePbr(_stonePathMat, "ph_cobblestone_albedo", "ph_cobblestone_normal", new Vector2(4f, 14f), 0.75f);
+            BindThemePbr(_stonePathMat, "gr_sett_albedo", "gr_sett_normal", new Vector2(4f, 14f), 0.75f);
             _woodTimberMat = MakeMat(lit, "MAT_Exp_WoodDark", new Color(0.58f, 0.44f, 0.30f), 0.20f);
             BindThemePbr(_woodTimberMat, "wood_oak_albedo", "wood_oak_normal", new Vector2(2f, 2f), 0.70f);
             _woodLightMat = MakeMat(lit, "MAT_Exp_WoodLight", new Color(0.84f, 0.70f, 0.54f), 0.24f);

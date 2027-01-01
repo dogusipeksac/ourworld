@@ -117,9 +117,9 @@ namespace OurWorld.World
         private GameObject _workerRoot;
         private ProceduralHumanoid _workerHumanoid;
         private Rigidbody _workerRb;
-        private GameObject _workerPropBroom;
-        private GameObject _workerPropCrate;
-        private GameObject _workerPropTorch;
+        private HandTool _workerPropBroom, _workerPropCrate, _workerPropTorch;
+        private readonly SweepLane _workerLane = new SweepLane();
+        private float _workerHands;
         private int _workerWpIdx;
         private float _workerPauseTimer;
         private float _workerGreetTimer = 8f;
@@ -257,9 +257,8 @@ namespace OurWorld.World
             _workerWpIdx = 0;
             _workerPauseTimer = 0f;
 
-            if (_workerPropBroom != null) _workerPropBroom.SetActive(desired == ShiftRole.MorningSweeper);
-            if (_workerPropCrate != null) _workerPropCrate.SetActive(desired == ShiftRole.AfternoonPorter);
-            if (_workerPropTorch != null) _workerPropTorch.SetActive(desired == ShiftRole.NightWatchman);
+            if (_workerPropBroom != null) { _workerLane.Drop(_workerHumanoid, _workerPropBroom); _workerPropCrate.Hide(); _workerPropTorch.Hide(); }
+            _workerHands = 0f;
 
             if (_workerRoot != null)
             {
@@ -278,6 +277,18 @@ namespace OurWorld.World
             };
         }
 
+        private void HoldShiftTool(Transform tr, float dt)
+        {
+            if (_workerHumanoid == null || _workerPropBroom == null) return;
+            _workerHands = Mathf.Min(1f, _workerHands + dt / .5f);
+            switch (_currentShift)
+            {
+                case ShiftRole.MorningSweeper: _workerLane.Round(_workerHumanoid, tr, _workerPropBroom, _workerPauseTimer > .5f, dt); break;
+                case ShiftRole.AfternoonPorter: CarriedGoods.Crate(_workerHumanoid, tr, _workerPropCrate, .40f, _workerHands); break;
+                default: CarriedGoods.Torch(_workerHumanoid, tr, _workerPropTorch, _workerHands); break;
+            }
+        }
+
         private void UpdateWorkingNpc(float dt, Vector3 playerPos)
         {
             if (_workerRoot == null) return;
@@ -288,6 +299,7 @@ namespace OurWorld.World
             if (!inRange) return;
 
             Transform tr = _workerRoot.transform;
+            HoldShiftTool(tr, dt);
             if (_workerPauseTimer > 0f)
             {
                 _workerPauseTimer -= dt;
@@ -305,7 +317,7 @@ namespace OurWorld.World
             {
                 _workerWpIdx = (_workerWpIdx + 1) % route.Length;
                 // Brief realistic work pause at corners / shopfronts
-                _workerPauseTimer = _currentShift == ShiftRole.AfternoonPorter ? 2.8f : 1.6f;
+                _workerPauseTimer = _currentShift switch { ShiftRole.AfternoonPorter => 2.8f, ShiftRole.MorningSweeper => 4.2f, _ => 1.6f };
                 return;
             }
 
@@ -476,19 +488,18 @@ namespace OurWorld.World
             MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.92f, 0.42f, 0.08f), leatherCoat: false, tintStrength: 0.78f);
 
             // Role-specific handheld props (toggled by time-of-day shift)
-            _workerPropBroom = new GameObject("Prop_Broom");
-            _workerPropBroom.transform.SetParent(hum.transform, false);
-            PropBox(_workerPropBroom.transform, "Handle", new Vector3(0.32f, 0.88f, 0.25f), new Vector3(0.04f, 1.35f, 0.04f), _woodMat);
-            PropBox(_workerPropBroom.transform, "Head",   new Vector3(0.32f, 0.20f, 0.25f), new Vector3(0.34f, 0.14f, 0.10f), _orangeVestMat);
+            _workerPropBroom = HandTool.On(SweepLane.Broom(hum.transform, "Sweep_ShiftBroom"));
 
-            _workerPropCrate = new GameObject("Prop_DeliveryCrate");
-            _workerPropCrate.transform.SetParent(hum.transform, false);
-            PropBox(_workerPropCrate.transform, "Crate", new Vector3(0f, 1.05f, 0.42f), new Vector3(0.46f, 0.30f, 0.34f), _woodMat);
+            Transform crate = new GameObject("Work_DeliveryCrate").transform;
+            crate.SetParent(hum.transform, false);
+            PropBox(crate, "Crate", Vector3.zero, new Vector3(0.40f, 0.28f, 0.30f), _woodMat);
+            _workerPropCrate = HandTool.On(crate);
 
-            _workerPropTorch = new GameObject("Prop_Flashlight");
-            _workerPropTorch.transform.SetParent(hum.transform, false);
-            PropBox(_workerPropTorch.transform, "TorchBody", new Vector3(0.30f, 0.96f, 0.32f), new Vector3(0.05f, 0.05f, 0.24f), _navyMat);
-            PropBox(_workerPropTorch.transform, "TorchLens", new Vector3(0.30f, 0.96f, 0.45f), new Vector3(0.06f, 0.06f, 0.02f), _amberOnMat);
+            Transform torch = new GameObject("Work_Flashlight").transform;
+            torch.SetParent(hum.transform, false);
+            PropBox(torch, "TorchBody", Vector3.zero, new Vector3(0.05f, 0.05f, 0.24f), _navyMat);
+            PropBox(torch, "TorchLens", new Vector3(0f, 0f, 0.13f), new Vector3(0.06f, 0.06f, 0.02f), _amberOnMat);
+            _workerPropTorch = HandTool.On(torch);
 
             _workerRoot = hum.gameObject;
             _workerHumanoid = hum;

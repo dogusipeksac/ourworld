@@ -66,7 +66,60 @@ namespace OurWorld.Parking
             if (Instance == this) Instance = null;
         }
 
-        private void Interacted(InteractableTrigger t) { if (t != null && t.InteractableId != null && t.InteractableId.StartsWith("parking_")) ParkingPanel.Open(t.InteractableId.Substring(8)); }
+        private void Interacted(InteractableTrigger t)
+        {
+            if (t == null || t.InteractableId == null || !t.InteractableId.StartsWith("parking_")) return;
+            string lotId = t.InteractableId.Substring(8);
+            if (lotId == "academy")
+            {
+                OpenAcademyInstructorConversation(t.transform);
+                return;
+            }
+            ParkingPanel.Open(lotId);
+        }
+
+        private void OpenAcademyInstructorConversation(Transform fallbackSpeaker)
+        {
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = World != null ? World.AcademyInstructor : null,
+                FallbackSpeaker = fallbackSpeaker,
+                NpcName = "Haluk Hoca",
+                RoleTr = "Baş Direksiyon Eğitmeni  ·  Park Akademisi",
+                RoleEn = "Chief Driving Examiner  ·  Parking Academy",
+                BadgeTr = "Sınav · Sensör · Karne",
+                BadgeEn = "Tests · Sensors · Record",
+                AccentColor = new Color(0.24f, 0.76f, 0.96f, 1f),
+                IsCurrentlyActive = Challenge != null,
+
+                GreetingTr = "Hoş geldin Deniz! Eğitim pistimizde paralel, geri, açılı ve yokuş park sınavları yapıyoruz. Direksiyonunu denemeye hazır mısın?",
+                GreetingEn = "Welcome, Deniz! Here on the training ground we run parallel, reverse, angled and hill parking exams. Ready to test your precision?",
+                WantStartChoiceTr = "1. Hocam, park sınavına başlamak istiyorum",
+                WantStartChoiceEn = "1. Instructor, I'd like to take a parking exam",
+                PlayerWantStartLineTr = "Haluk Hoca merhaba, park sınavına girmek istiyorum. Kurallar nasıl?",
+                PlayerWantStartLineEn = "Hello Instructor Haluk, I'd like to start a parking test. What are the rules?",
+                BriefingTr = "Listeden istediğin sınavı seçtiğinde eğitim aracına geçersin. Dubalara, kaldırıma veya yandaki araçlara değmeden işaretli perona ortalı ve düz şekilde yanaş; tam durup el frenini çektiğinde sınav karnen puanlanır!",
+                BriefingEn = "Pick any test from the exam sheet to hop into the training car. Pull cleanly and straight into the highlighted bay without touching cones, kerbs or neighbor cars — then come to a full stop and hold the handbrake to get scored!",
+                ConfirmStartChoiceTr = "1. Anlaşıldı hocam, sınav listesini açalım! ▶",
+                ConfirmStartChoiceEn = "1. Understood, open the exam sheet! ▶",
+                PlayerConfirmLineTr = "Tamamdır hocam, sınava hazırım!",
+                PlayerConfirmLineEn = "Got it, Instructor — I'm ready!",
+                StartSendOffTr = "Aynalarını kontrol etmeyi unutma Deniz, başarılar!",
+                StartSendOffEn = "Check your mirrors and take it steady — good luck Deniz!",
+                TipReplyTr = "Az ileri-geri düzeltme (manevra sayısı) ve çizgilerin tam ortasında simetrik duruş 90+ altın puan getirir!",
+                TipReplyEn = "Fewer gear corrections and stopping dead-center between the white lines will earn you a 90+ gold score!",
+                OnStartConfirmed = () => ParkingPanel.Open("academy"),
+
+                ActiveGreetingTr = $"Şu an '{Challenge?.Name}' sınavın devam ediyor Deniz. Sınavı iptal mi edelim, yoksa listeye mi bakacaksın?",
+                ActiveGreetingEn = $"Your '{Challenge?.Name}' test is currently active, Deniz. Cancel the test or open the exam board?",
+                EndActiveChoiceTr = "1. Aktif park sınavını bitir",
+                EndActiveChoiceEn = "1. Cancel current parking test",
+                SecondaryChoiceTr = "3. Sınav Panosunu Aç",
+                SecondaryChoiceEn = "3. Open Exam Sheet",
+                OnSecondaryAction = () => ParkingPanel.Open("academy"),
+                OnEndActive = CancelChallenge
+            });
+        }
 
         /// <summary>Lot whose ground, plus a margin, contains the point.</summary>
         public static ParkingLotDef LotAt(Vector3 p, float margin)

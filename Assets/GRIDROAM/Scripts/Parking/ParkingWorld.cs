@@ -14,6 +14,7 @@ namespace OurWorld.Parking
     {
         public readonly List<ParkingBay> Bays = new List<ParkingBay>();
         public ParkingLotDef Live { get; private set; }
+        public SimulationHostNpc AcademyInstructor { get; private set; }
         private readonly List<(GameObject go, ParkingBay bay)> _cars = new List<(GameObject, ParkingBay)>();
         private readonly List<ParkingWalker> _walkers = new List<ParkingWalker>();
         private GameObject _proto; private readonly Dictionary<Color, Material> _paint = new Dictionary<Color, Material>();
@@ -115,7 +116,17 @@ namespace OurWorld.Parking
             string fee = lot.feePerHour > 0f ? $"{lot.feePerHour:0} ₺/{(En ? "h" : "saat")}" : En ? "FREE" : "ÜCRETSİZ";
             foreach (float yaw in new[] { 0f, 180f }) { float d = yaw == 0f ? -.035f : .035f; SimKit.Sign("P", sign, new Vector3(0f, 2.68f, d), yaw, .1f, Color.white); SimKit.Sign(lot.Name.Length > 22 ? lot.Name.Replace(" oto", "\noto").Replace(" yol", "\nyol").Replace(" car", "\ncar").Replace(" street", "\nstreet") : lot.Name, sign, new Vector3(0f, 2.26f, d), yaw, .02f, Color.white); SimKit.Sign(fee, sign, new Vector3(0f, 2.03f, d), yaw, .032f, new Color(1f, .86f, .35f)); }
             // In front of the meter: at the pole itself the pole hid it from everyone further than half a metre.
-            SimKit.Prompt("parking_" + lot.id, sign, new Vector3(0f, .1f, -.7f), 2.4f, "Otopark: " + lot.nameTr, "Parking: " + lot.nameEn);
+            if (lot.id == "academy")
+            {
+                InteractableTrigger academyTrig = SimKit.Prompt("parking_" + lot.id, sign, new Vector3(0f, .1f, -.7f), 2.8f,
+                    "💬 Haluk Hoca ile konuş · Park Sınavları",
+                    "💬 Talk to Instructor Haluk · Parking Tests");
+                academyTrig.Configure(InteractableKind.TownCitizen, "parking_" + lot.id, "ui.btn.talk", 2.8f);
+            }
+            else
+            {
+                SimKit.Prompt("parking_" + lot.id, sign, new Vector3(0f, .1f, -.7f), 2.4f, "Otopark: " + lot.nameTr, "Parking: " + lot.nameEn);
+            }
             if (!lot.existing && !lot.street) for (int i = 0; i < (lot.dark ? 1 : 2); i++) { Vector3 at = new Vector3((i - (lot.dark ? 0f : .5f)) * lot.w * .55f, 0f, lot.l * .5f - (lot.id == "hotel" ? .9f : .2f)); Transform lp = SimKit.Group("LotLamp", root, at); WorldKit.Place("Prop_LotLamp", lp, Vector3.zero); WorldKit.Solid("LampPole", lp, Vector3.up * 2.4f, new Vector3(.16f, 4.8f, .16f)); SimKit.NightLamp(lp, new Vector3(0f, 4.6f, -.5f), 18f, lot.dark ? 8f : 22f); }
             Dress(lot, root, wall, steel, yellow, blue);
         }
@@ -126,7 +137,7 @@ namespace OurWorld.Parking
             SimKit.Box("Ramp", root, c + q * new Vector3(0f, -.11f, .2f), new Vector3(b.Width + 1.4f, .2f, len), m, true, q);
         }
 
-        private static void Dress(ParkingLotDef lot, Transform root, Material wall, Material steel, Material yellow, Material blue)
+        private void Dress(ParkingLotDef lot, Transform root, Material wall, Material steel, Material yellow, Material blue)
         {
             switch (lot.id)
             {
@@ -137,6 +148,18 @@ namespace OurWorld.Parking
                         var box = cone.gameObject.AddComponent<BoxCollider>(); box.center = Vector3.up * .3f; box.size = new Vector3(.3f, .6f, .3f); var rb = cone.gameObject.AddComponent<Rigidbody>(); rb.mass = 1.5f; rb.centerOfMass = Vector3.up * .08f; rb.Sleep(); Cones.Add((cone, cone.position));
                     }
                     Transform hut = SimKit.Group("Booth", root, new Vector3(-19.6f, 0f, 5f)); WorldKit.Place("Bld_Booth", hut, Vector3.zero); WorldKit.Solid("Hut", hut, new Vector3(0f, 1.2f, 0f), new Vector3(2.2f, 2.4f, 2.6f));
+                    AcademyInstructor = SimulationHostNpc.Spawn(
+                        root,
+                        "ParkingAcademyInstructor_Haluk",
+                        new Vector3(-17.85f, 0f, 0.95f),
+                        125f,
+                        "Haluk Hoca",
+                        CharacterArchetype.ElderMale,
+                        new Color(0.14f, 0.36f, 0.64f),
+                        new Color(0.16f, 0.18f, 0.22f),
+                        paletteSeed: 4,
+                        ambientGreetingTr: "Selam Deniz! Direksiyon ve park sınavına girmek istersen yanıma gel!",
+                        ambientGreetingEn: "Hello Deniz! Come over if you'd like to take a parking test!");
                     break;
                 case "hotel":
                     Transform h = SimKit.Group("Hotel", root, new Vector3(0f, 0f, 10.4f));

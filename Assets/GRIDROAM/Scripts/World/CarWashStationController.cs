@@ -1,5 +1,6 @@
 using OurWorld.Core;
 using OurWorld.Player;
+using OurWorld.UI;
 using OurWorld.Vehicle;
 using UnityEngine;
 
@@ -31,6 +32,7 @@ namespace OurWorld.World
         private float _washTimer;
         private float _fxTimer;
         private SedanVehicleController _targetCar;
+        private SimulationHostNpc _attendantNpc;
 
         public bool IsWashing => _isWashing;
 
@@ -119,9 +121,49 @@ namespace OurWorld.World
             _fxTimer = 0f;
 
             GameFeelAudio.PlayUiClick();
+            _attendantNpc?.WaveAndSay(IsEn ? "Conveyor rolling — foam, brushes and hot wax coming right up!" : "Bant çalışıyor! Köpük, fırça ve sıcak mum cilası başlıyor!", 3.4f);
             player.RaiseStatusMessage(IsEn
                 ? "Aydos Car Wash started! Active Foam & High-Pressure Brushes..."
                 : "Aydos Oto Yıkama başladı! Köpük, Dönen Fırçalar & Tazyikli Su...");
+        }
+
+        public void InteractOnFoot(PlayerModeController player)
+        {
+            if (player == null) return;
+            if (_isWashing)
+            {
+                player.RaiseStatusMessage(IsEn ? "Wash cycle is currently running!" : "Yıkama bandı şu an çalışıyor!");
+                return;
+            }
+
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = _attendantNpc,
+                FallbackSpeaker = transform,
+                NpcName = "Yıkamacı Efe",
+                RoleTr = "Tünel Yıkama Görevlisi  ·  Aydos Oto Yıkama",
+                RoleEn = "Tunnel Wash Attendant  ·  Aydos Car Wash",
+                BadgeTr = $"Köpük & Cila · {WashCostTl} ₺",
+                BadgeEn = $"Foam & Wax · {WashCostTl} ₺",
+                AccentColor = new Color(0.28f, 0.86f, 0.96f, 1f),
+                IsCurrentlyActive = false,
+
+                GreetingTr = "Hoş geldin Deniz! Aracın tozlanmış veya çamurlanmışsa tünel yıkama bandımız hemen hazır. Yıkatalım mı?",
+                GreetingEn = "Welcome, Deniz! If your ride picked up dust or mud, our conveyor wash tunnel is ready to roll. Want a full wash?",
+                WantStartChoiceTr = $"1. Efe, aracımı yıkatmak istiyorum ({WashCostTl} ₺)",
+                WantStartChoiceEn = $"1. Efe, I'd like to wash my car ({WashCostTl} ₺)",
+                PlayerWantStartLineTr = "Selam Efe, aracımı tünel yıkamaya sokmak istiyorum. Nasıl çalışıyor?",
+                PlayerWantStartLineEn = "Hey Efe, I want to run my car through the wash. How does it work?",
+                BriefingTr = $"Aracını kemerin önüne veya içine yanaştırman yeterli ({WashCostTl} ₺). Otomatik bant aracı içeri çekip sırayla yoğun köpük, 3 döner fırça, tazyikli durulama ve sıcak mum cilası uygular; aracın ilk günkü gibi parlar!",
+                BriefingEn = $"Just park your car right by the wash arch ({WashCostTl} ₺). The conveyor pulls it smoothly through active foam, 3 spinning brushes, high-pressure rinse jets and hot wax polish!",
+                ConfirmStartChoiceTr = $"1. Tamamdır, yıkamayı başlat! ({WashCostTl} ₺) ▶",
+                ConfirmStartChoiceEn = $"1. Let's do it, start the wash! ({WashCostTl} ₺) ▶",
+                StartSendOffTr = "Fırçaları devreye alıyorum Deniz, pırıl pırıl çıkacak!",
+                StartSendOffEn = "Spinning up the brushes now, Deniz — she'll shine like new!",
+                TipReplyTr = "Aracın içindeyken de hiç inmeden doğrudan kemerin altında etkileşime basıp tünel yıkamayı başlatabilirsin!",
+                TipReplyEn = "Tip: You can also trigger the wash directly from behind the wheel while parked under the arch!",
+                OnStartConfirmed = () => StartWash(player)
+            });
         }
 
         private void Update()
@@ -278,25 +320,37 @@ namespace OurWorld.World
                 WorldPhysicsSolidifier.EnsureBoxCollider(gantry, new Vector3(-2.18f, 1.65f, 0f), new Vector3(0.46f, 3.30f, 1.55f));
                 WorldPhysicsSolidifier.EnsureBoxCollider(gantry, new Vector3( 2.18f, 1.65f, 0f), new Vector3(0.46f, 3.30f, 1.55f));
                 WorldPhysicsSolidifier.EnsureBoxCollider(gantry, new Vector3( 0.00f, 3.30f, 0f), new Vector3(4.80f, 0.52f, 1.55f));
-                _brushL = OurWorldModelLibrary.FindPart(gantry.transform, "BrushRollerL");
-                _brushR = OurWorldModelLibrary.FindPart(gantry.transform, "BrushRollerR");
-                _brushTop = OurWorldModelLibrary.FindPart(gantry.transform, "TopBrushRoller");
+                _brushL = Roller(gantry.transform, "BrushRollerL", "Wash_BrushSide", new Vector3(-1.42f, 1.58f, 0f));
+                _brushR = Roller(gantry.transform, "BrushRollerR", "Wash_BrushSide", new Vector3(1.42f, 1.58f, 0f));
+                _brushTop = Roller(gantry.transform, "TopBrushRoller", "Wash_BrushTop", new Vector3(0f, 2.74f, 0f));
                 if (_brushL != null) _brushLBasePos = _brushL.localPosition;
                 if (_brushR != null) _brushRBasePos = _brushR.localPosition;
                 if (_brushTop != null) _brushTopBasePos = _brushTop.localPosition;
             }
 
-            // White letters on the teal beam, dark letters on the white panel at the other end.
+            // White letters on the teal beam, both ends.
             BuildSign(root, new Vector3(0f, 3.68f, -0.86f), 0f, new Color(0.96f, 0.98f, 1f));
-            BuildSign(root, new Vector3(0f, 3.68f, 0.86f), 180f, new Color(0.05f, 0.14f, 0.20f));
+            BuildSign(root, new Vector3(0f, 3.68f, 0.86f), 180f, new Color(0.96f, 0.98f, 1f));
 
-            // Side pay kiosk & interactable trigger (works BOTH driving inside bay & walking up!)
+            // Side pay kiosk & attendant NPC (works BOTH driving inside bay & walking up!)
             WorldKit.Place("Prop_PayKiosk", root, new Vector3(-3.3f, 0f, -3.2f), 180f);
             WorldKit.Solid("PayKiosk", root, new Vector3(-3.3f, 0.72f, -3.2f), new Vector3(0.6f, 1.44f, 0.6f));
+            _attendantNpc = SimulationHostNpc.Spawn(
+                root,
+                "CarWashAttendant_Efe",
+                new Vector3(-4.15f, 0f, -3.0f),
+                65f,
+                "Yıkamacı Efe",
+                CharacterArchetype.SportyYouth,
+                new Color(0.14f, 0.64f, 0.80f),
+                new Color(0.12f, 0.16f, 0.24f),
+                paletteSeed: 10,
+                ambientGreetingTr: "Selam Deniz! Köpüklü tünel yıkama ve sıcak cila 40 ₺, buyur gel!",
+                ambientGreetingEn: "Hey Deniz! Foam tunnel wash & hot wax for 40 ₺ — pull right in!");
 
             InteractableTrigger trig = root.gameObject.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.CarWashStation, "aydos_car_wash_station", "ui.btn.talk", 5.6f);
-            trig.SetCustomPrompt($"Tazyikli Oto Yıkama ({WashCostTl} ₺)", $"High-Pressure Car Wash ({WashCostTl} ₺)");
+            trig.SetCustomPrompt($"💬 Yıkamacı Efe · Oto Yıkama ({WashCostTl} ₺)", $"💬 Attendant Efe · Car Wash ({WashCostTl} ₺)");
 
             // Bright crisp night bay light
             GameObject lampObj = new GameObject("CarWashNightLamp");
@@ -316,6 +370,15 @@ namespace OurWorld.World
                 NeighborhoodNightLighting.Instance.RegisterDynamicOutdoorLight(nl);
             }
             WorldPlacementValidator.AuditBuilt("CarWashStation", root);
+        }
+
+        /// <summary>A roller of the old one-piece model when it is there, otherwise the kit brush at the same axle.</summary>
+        private static Transform Roller(Transform gantry, string part, string model, Vector3 axle)
+        {
+            Transform t = OurWorldModelLibrary.FindPart(gantry, part);
+            if (t != null) return t;
+            GameObject go = WorldKit.Place(model, gantry, axle, 0f, 0u, null, true, part);
+            return go != null ? go.transform : null;
         }
 
         private static void BuildSign(Transform root, Vector3 at, float yaw, Color color)

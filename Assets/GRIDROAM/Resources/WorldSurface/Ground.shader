@@ -57,14 +57,14 @@ Shader "GRIDROAM/Ground"
             TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
 
             struct Attributes { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half4 nFog : TEXCOORD1; };
+            struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half3 n : TEXCOORD1; };
 
             Varyings Vert(Attributes v)
             {
                 Varyings o; UNITY_SETUP_INSTANCE_ID(v);
                 o.ws = TransformObjectToWorld(v.p);
                 o.cs = TransformWorldToHClip(o.ws);
-                o.nFog = half4(TransformObjectToWorldNormal(v.n), ComputeFogFactor(o.cs.z));
+                o.n = TransformObjectToWorldNormal(v.n);
                 return o;
             }
 
@@ -74,7 +74,7 @@ Shader "GRIDROAM/Ground"
                 float3 toEye = GetCameraPositionWS() - i.ws;
                 half dist = length(toEye);
                 half3 view = toEye / max(dist, 1e-3);
-                half3 geo = normalize(i.nFog.xyz);
+                half3 geo = normalize(i.n);
 
                 half slow = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.xz * 0.0057).r;
                 half mid = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.zx * 0.041 + 0.37).r;
@@ -165,7 +165,8 @@ Shader "GRIDROAM/Ground"
                     half fres = 0.04h + 0.96h * pow(1.0h - saturate(dot(geo, view)), 5.0h);
                     o += GlossyEnvironmentReflection(reflect(-view, n), 1.0h - smooth, 1.0h) * (fres * wet);
                 }
-                return half4(MixFog(o, i.nFog.w), 1.0h);
+                // Fog per pixel: a slab can be 750 m long, and fog read at its far corners greyed the grass at the player's feet.
+                return half4(MixFog(o, ComputeFogFactorZ0ToFar(max(-TransformWorldToView(i.ws).z - _ProjectionParams.y, 0.0))), 1.0h);
             }
             ENDHLSL
         }
@@ -225,14 +226,14 @@ Shader "GRIDROAM/Ground"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
             struct Attributes { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half4 nFog : TEXCOORD1; };
+            struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half3 n : TEXCOORD1; };
 
             Varyings Vert(Attributes v)
             {
                 Varyings o; UNITY_SETUP_INSTANCE_ID(v);
                 o.ws = TransformObjectToWorld(v.p);
                 o.cs = TransformWorldToHClip(o.ws);
-                o.nFog = half4(TransformObjectToWorldNormal(v.n), ComputeFogFactor(o.cs.z));
+                o.n = TransformObjectToWorldNormal(v.n);
                 return o;
             }
 
@@ -240,10 +241,10 @@ Shader "GRIDROAM/Ground"
             {
                 float2 uv = i.ws.xz / _Metres;
                 half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb * _BaseColor.rgb;
-                half3 n = normalize(i.nFog.xyz);
+                half3 n = normalize(i.n);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 half3 lit = SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation);
-                return half4(MixFog(col * lit, i.nFog.w), 1.0h);
+                return half4(MixFog(col * lit, ComputeFogFactorZ0ToFar(max(-TransformWorldToView(i.ws).z - _ProjectionParams.y, 0.0))), 1.0h);
             }
             ENDHLSL
         }

@@ -1025,8 +1025,8 @@ namespace OurWorld.World
             // Rear Parking Light Poles along the north curb (emissive heads, 0 extra PointLights)
             foreach (float lx in new[] { -20f, -7f, 7f, 20f })
             {
-                Cylinder($"RearPole_{lx}", parkRoot, new Vector3(lx, 3.0f, 28.0f), new Vector3(0.14f, 3.0f, 0.14f), _darkFrame, col: true, shadows: false);
-                Box($"RearLamp_{lx}", parkRoot, new Vector3(lx, 5.95f, 27.5f), new Vector3(0.75f, 0.14f, 0.95f), _ceilingGlow, col: false, shadows: false);
+                WorldKit.Place("Prop_LotLamp", parkRoot, new Vector3(lx, 0f, 28.0f), 0f, 0u, Vector3.one * 1.2f, false, $"RearPole_{lx}");
+                WorldKit.Solid($"RearPole_{lx}", parkRoot, new Vector3(lx, 3.0f, 28.0f), new Vector3(0.18f, 6.0f, 0.18f));
             }
 
             // 3. EAST WIDE DRIVE-DOWN RAMP TO B1 UNDERGROUND COVERED GARAGE (y: 0 -> -4.60m, 10° gentle slope!)

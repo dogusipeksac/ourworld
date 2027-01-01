@@ -10,7 +10,7 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-PAINT, PLASTER, CONCRETE, STONE, BRICK, TILE, WOOD, PMETAL, METAL, WINDOW, EMIT, FABRIC, RUBBER, LEAF, SHOP, SOIL = range(16)
+PAINT, PLASTER, CONCRETE, STONE, BRICK, TILE, WOOD, PMETAL, METAL, WINDOW, EMIT, FABRIC, RUBBER, LEAF, SHOP, SOIL, MARBLE, COPPER = range(18)
 MODELS = {}
 
 
@@ -315,9 +315,9 @@ class K:
         if reveal:
             for a, b, c, d in holes:
                 e = -reveal
-                self.face([(a, 0, c), (a, e, c), (a, e, d), (a, 0, d)], r); self.face([(b, e, c), (b, 0, c), (b, 0, d), (b, e, d)], r)
-                self.face([(a, 0, d), (a, e, d), (b, e, d), (b, 0, d)], r)
-                if c > v0 + 1e-4: self.face([(a, e, c), (a, 0, c), (b, 0, c), (b, e, c)], r)
+                self.face([(a, e, c), (a, 0, c), (a, 0, d), (a, e, d)], r); self.face([(b, 0, c), (b, e, c), (b, e, d), (b, 0, d)], r)   # all four look into the opening
+                self.face([(a, e, d), (a, 0, d), (b, 0, d), (b, e, d)], r)
+                if c > v0 + 1e-4: self.face([(a, 0, c), (a, e, c), (b, e, c), (b, 0, c)], r)
 
     def pane(self, a, b, c, d, y, mat=None, seed=None):
         self.face([(b, y, c), (a, y, c), (a, y, d), (b, y, d)], mat or P.glass, [(1, 0), (0, 0), (0, 1), (1, 1)], seed=self.rng.random() if seed is None else seed)

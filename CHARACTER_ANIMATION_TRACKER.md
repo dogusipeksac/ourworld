@@ -57,7 +57,7 @@ Aşırı yüklenmiş yordamlar tek isim altında gruplandı. Bunlar ayrı animas
 | SetCrouch | ProceduralHumanoid.cs | A |
 | SetSprintSlide | ProceduralHumanoid.cs | B |
 | PlayDodgeRoll | ProceduralHumanoid.cs | B |
-| PlayLanding | ProceduralHumanoid.cs | C · NPC gövdesinde görünür etkisi yok |
+| PlayLanding | ProceduralHumanoid.cs | B · yalnızca oyuncu çağırıyor, NPC kullanmıyor. 2027-01-01: inişte parmak ucu 16–20 mm batıyor |
 | SetSwimming | ProceduralHumanoid.cs | B |
 | SetPrayerPose | ProceduralHumanoid.cs | A |
 | SetLyingDown | ProceduralHumanoid.cs | B · yataksız görüldü |
@@ -79,10 +79,31 @@ Aşırı yüklenmiş yordamlar tek isim altında gruplandı. Bunlar ayrı animas
 ## Açık kalanlar
 
 - Gerçek telefonda ölçüm ve bakış yapılmadı.
-- Zıpkın, lift, yük fırlatma ve sporda topla temas anı yakın planda izlenmedi.
+- Zıpkın, lift ve yük fırlatma yakın planda izlenmedi. Sporda topla temas 2027-01-01'de ölçüldü, aşağıya bak.
 - Ceket ve kapüşonlu dirsekleri 100 dereceden sonra köşeli. Modelde dirsekte yeterli nokta yok, ağırlık düzeltmesi denendi, daha kötü oldu, geri alındı.
 - Keskin nişancı tüfeğinin çatal ayağı gövdeden kopuk (model kusuru).
 - 14 derecelik yokuş yukarı duruşta öndeki ayakkabının burnu zemine en çok 3 cm giriyor.
+
+## 2027-01-01 NPC turu
+
+Ölçümler editörde, test kopyasında alındı. Telefonda bakılmadı.
+
+| Ölçüm | Önce | Sonra |
+|---|---|---|
+| 3,8 m/sn koşuda ayak kayması (Emre, Baris, Kaan, Selim, Elif, Defne, Ayla) | iki koşuda %2, 2–5, 1–7, 4–5, 6, 4–10, 2–7 | %2, 1, 2–3, 1, 6–11, 2, 3–7. Elif'te iyileşme yok, koşudan koşuya oynuyor |
+| Baris 2,75 m/sn | %15 | %4 |
+| Fotoğraf çekerken sol el | havada açık | telefonu alttan tutuyor |
+| Fotoğraf kadraj hatası | 13° | 1° (düz), 7° (yüksek hedef) |
+| Süpürge fırçasının kaldırım kenarında batması | 56–59 mm | eğimde 0 mm. Kenara çok yakınsa süpürmüyor, telefona bakıyor |
+| Belediye süpürgecisi | süpürge görünmüyor, sol avuç 457 mm uzakta | görünüyor, iki avuç 0 mm |
+| Korna, konuşma, çarpma sonrası kilitli kol | 1317 ms'ye kadar | kilit kalmıyor |
+| Elin bir karede sıçraması (telefon, fotoğraf) | 19–45 m/sn | çoğunlukla 2–10 m/sn |
+| Voleybolda pas ve manşette elin topa uzaklığı | ortanca 71 cm (tüm temaslar) | pas 0 cm, karşılanan toplarda manşet 0–5 cm |
+| Raf silerken elin yüzeye uzaklığı (uzun gövdeler, tutuş boyunca en kötü) | Baris 37, Elif 52 mm | yedi gövdede 0 mm |
+
+Son kodla EditMode 192/192, 1.06 ölçekli gövdeler dahil beş işte tutuş 0–5 mm.
+
+Kalanlar: oturan kişi telefonu cebine koyarken bilek bazen bir an 110–154° dönüyor. Kutu, eller kapanmadan yaklaşık 67 ms önce görünüyor. İlk adım, dönüş ve duruştaki ayak sarsıntısı değişmedi (bir karede ortalama 6 m/sn). Korna ve çarpma irkilmesinde el 11–18 m/sn hızlanıyor. Oturan dört erkek gövdede ayak ucu 33–46 mm batıyor. Süpürürken sağ bilek 65–70° bükülüyor. Uzakta çizim kapanırken bırakılan iş bir karede kesiliyor. Voleybol servisi baştan 36–71 cm yukarıda temas ediyor, çünkü top atışı yok. Oyuncunun futbol vuruşunda top ayaktan 31 cm uzakta.
 
 ## Oturum devri
 

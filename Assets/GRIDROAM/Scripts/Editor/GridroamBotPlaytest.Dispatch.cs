@@ -252,7 +252,17 @@ namespace OurWorld.EditorTools
             System.Action<string> grab = m => last = m;
             Mode.OnStatusMessage += grab;
             Hub.TriggerTouchInteract();
-            yield return 2f;
+            yield return 0.5f;
+            if (SimulationHostDialoguePanel.IsDialogueOpen)
+            {
+                SimulationHostDialoguePanel.Instance.SelectChoice(0);
+                yield return 0.4f;
+                if (SimulationHostDialoguePanel.IsDialogueOpen)
+                {
+                    SimulationHostDialoguePanel.Instance.SelectChoice(0);
+                }
+            }
+            yield return 1.5f;
             if (last != null && last.Contains("tekrar bas") && OpenWorldDispatchJobs.Instance?.Active == OpenWorldDispatchJobs.Kind.None)
             {
                 Note($"kiosk {id}: confirm prompt → '{last}'");

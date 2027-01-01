@@ -105,13 +105,13 @@ Notlar: **S** kusursuz, **A** görüntü ve ölçümle iyi, **B** iyi ama biline
 | SoccerSteal | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | BasketballJumpShot | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | BasketballPass | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
-| VolleyballBump | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
+| VolleyballBump | B · topla temas 0–5 cm (2027-01-01) |
 | VolleyballSpike | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | VictoryJump | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | SoccerSlideTackle | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | SoccerFeint | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | GoalkeeperDive | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
-| VolleyballBlock | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
+| VolleyballBlock | B · NPC ikinci vuruşta pas için kullanıyor, temas 0 cm (2027-01-01) |
 | VolleyballDiveSave | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | VolleyballTip | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |
 | SwimDiveStart | B · duruş görüldü, maç botu çalıştı. Topla temas anı yakından ölçülmedi |

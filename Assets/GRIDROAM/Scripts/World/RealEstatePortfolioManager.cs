@@ -86,6 +86,9 @@ namespace OurWorld.World
             }
         };
 
+        // Same order as the catalog. The colours of the old boxes stay in the catalog for the phone panel.
+        private static readonly string[] HouseModels = { "Estate_Cabin", "Estate_Residence", "Estate_Villa" };
+
         private readonly GameObject[] _decorTier2 = new GameObject[3];
         private readonly GameObject[] _decorTier3 = new GameObject[3];
         private readonly List<Material> _mats = new List<Material>(14);
@@ -145,9 +148,6 @@ namespace OurWorld.World
 
         private void BuildWorldProperties()
         {
-            Material glass = MakeMat(new Color(0.28f, 0.56f, 0.74f));
-            Material wood = MakeMat(new Color(0.45f, 0.28f, 0.16f));
-            Material lantern = MakeMat(new Color(1.0f, 0.86f, 0.42f), new Color(1.0f, 0.78f, 0.30f) * 1.8f);
             Material poolWater;
             Shader clearShader = Resources.Load<Shader>("ClearPoolSurface");
             if (clearShader != null)
@@ -166,35 +166,23 @@ namespace OurWorld.World
                 root.transform.position = p.WorldPos;
                 root.transform.rotation = Quaternion.Euler(0f, p.Yaw, 0f);
 
-                Material wall = MakeMat(p.WallColor);
-                Material roof = MakeMat(p.RoofColor);
+                WorldKit.Place(HouseModels[i], root.transform, Vector3.zero);
+                float h = i == 2 ? 6.2f : (i == 1 ? 5.6f : 3.6f);
+                WorldKit.Solid("HouseBody", root.transform, new Vector3(0f, h * 0.5f, 0f), new Vector3(8.2f, h, 6.4f));
 
-                bool isVilla = i == 2;
-                float h = isVilla ? 6.2f : (i == 1 ? 5.6f : 3.6f);
-                MakeBox(root.transform, "HouseBody", new Vector3(0f, h * 0.5f, 0f), new Vector3(8.2f, h, 6.4f), wall, true);
-                MakeBox(root.transform, "Roof", new Vector3(0f, h + 0.35f, 0f), new Vector3(8.9f, 0.7f, 7.1f), roof, false);
-                MakeBox(root.transform, "Door", new Vector3(0f, 1.15f, 3.24f), new Vector3(1.35f, 2.3f, 0.14f), wood, false);
-                MakeBox(root.transform, "WindowL", new Vector3(-2.5f, 1.8f, 3.24f), new Vector3(1.8f, 1.3f, 0.12f), glass, false);
-                MakeBox(root.transform, "WindowR", new Vector3( 2.5f, 1.8f, 3.24f), new Vector3(1.8f, 1.3f, 0.12f), glass, false);
-                if (h > 4.5f)
-                {
-                    MakeBox(root.transform, "Balcony", new Vector3(0f, 3.4f, 3.85f), new Vector3(5.6f, 0.24f, 1.4f), wood, false);
-                    MakeBox(root.transform, "UpperGlass", new Vector3(0f, 4.7f, 3.24f), new Vector3(5.2f, 1.5f, 0.12f), glass, false);
-                }
-
-                // Decor Tier 2: Garden Lanterns & Wooden Porch Deck
+                // Decor tier 2: veranda with lanterns
                 GameObject d2 = new GameObject("DecorTier2");
                 d2.transform.SetParent(root.transform, false);
-                MakeBox(d2.transform, "PorchDeck", new Vector3(0f, 0.10f, 4.6f), new Vector3(6.8f, 0.20f, 2.6f), wood, true);
-                MakeBox(d2.transform, "LanternL", new Vector3(-3.0f, 1.5f, 5.4f), new Vector3(0.32f, 0.42f, 0.32f), lantern, false);
-                MakeBox(d2.transform, "LanternR", new Vector3( 3.0f, 1.5f, 5.4f), new Vector3(0.32f, 0.42f, 0.32f), lantern, false);
+                WorldKit.Place("Estate_Deck", d2.transform, new Vector3(0f, 0f, 4.6f));
+                WorldKit.Solid("PorchDeck", d2.transform, new Vector3(0f, 0.10f, 4.6f), new Vector3(6.8f, 0.20f, 2.6f));
                 _decorTier2[i] = d2;
 
-                // Decor Tier 3: Luxury Garden Plunge Pool & Pergola
+                // Decor tier 3: garden plunge pool
                 GameObject d3 = new GameObject("DecorTier3");
                 d3.transform.SetParent(root.transform, false);
-                MakeBox(d3.transform, "PoolFrame", new Vector3(5.8f, 0.15f, 2.2f), new Vector3(3.8f, 0.32f, 4.8f), wall, true);
-                MakeBox(d3.transform, "PoolWater", new Vector3(5.8f, 0.28f, 2.2f), new Vector3(3.2f, 0.10f, 4.2f), poolWater, false);
+                WorldKit.Place("Estate_PoolRim", d3.transform, new Vector3(6.3f, 0f, 2.2f));
+                WorldKit.Solid("PoolFrame", d3.transform, new Vector3(6.3f, 0.18f, 2.2f), new Vector3(3.8f, 0.36f, 4.8f));
+                MakeBox(d3.transform, "PoolWater", new Vector3(6.3f, 0.27f, 2.2f), new Vector3(3.2f, 0.06f, 4.2f), poolWater, false);
                 _decorTier3[i] = d3;
 
                 SphereCollider trigCol = root.AddComponent<SphereCollider>();

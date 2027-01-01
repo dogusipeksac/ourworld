@@ -89,13 +89,6 @@ namespace OurWorld.Missions
         private readonly List<Material> _ownedMats = new List<Material>(16);
 
         private Material _ringGoldMat;
-        private Material _crateWoodMat;
-        private Material _strapBlueMat;
-        private Material _hazardRedMat;
-        private Material _parcelClothMat;
-        private Material _toolboxRedMat;
-        private Material _steelMat;
-        private Material _stalledCarMat;
 
         private GameObject _missionStartRing;
         private Transform _ringVisualTransform;
@@ -767,13 +760,6 @@ namespace OurWorld.Missions
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
             if (lit == null) return;
             _ringGoldMat = MakeMat(lit, new Color(1.0f, 0.80f, 0.18f), new Color(1.0f, 0.72f, 0.12f) * 1.6f);
-            _crateWoodMat = MakeMat(lit, new Color(0.68f, 0.48f, 0.26f));
-            _strapBlueMat = MakeMat(lit, new Color(0.14f, 0.46f, 0.74f));
-            _hazardRedMat = MakeMat(lit, new Color(0.92f, 0.22f, 0.14f), new Color(0.85f, 0.18f, 0.10f) * 0.8f);
-            _parcelClothMat = MakeMat(lit, new Color(0.82f, 0.18f, 0.24f), new Color(0.35f, 0.08f, 0.10f));
-            _toolboxRedMat = MakeMat(lit, new Color(0.78f, 0.16f, 0.16f));
-            _steelMat = MakeMat(lit, new Color(0.76f, 0.80f, 0.84f));
-            _stalledCarMat = MakeMat(lit, new Color(0.34f, 0.42f, 0.52f));
         }
 
         private void SpawnWorldActorsAndAnchors()
@@ -923,12 +909,7 @@ namespace OurWorld.Missions
         private GameObject SpawnDetailedPalletProp(Transform parent, string anchorId, Vector3 pos, string promptTr, string promptEn)
         {
             GameObject go = CreateMissionPropShell(parent, anchorId, pos, InteractableKind.PickupPackage, promptTr, promptEn);
-            AddPart("PalletBase", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.05f, 0f), new Vector3(1.02f, 0.08f, 0.84f), _crateWoodMat);
-            AddPart("CrateBottomL", PrimitiveType.Cube, go.transform, new Vector3(-0.22f, 0.25f, 0f), new Vector3(0.44f, 0.32f, 0.62f), _crateWoodMat);
-            AddPart("CrateBottomR", PrimitiveType.Cube, go.transform, new Vector3( 0.24f, 0.23f, 0.02f), new Vector3(0.42f, 0.28f, 0.58f), _crateWoodMat);
-            AddPart("CrateTop", PrimitiveType.Cube, go.transform, new Vector3(-0.02f, 0.52f, 0f), new Vector3(0.50f, 0.24f, 0.48f), _crateWoodMat);
-            AddPart("CargoStrap", PrimitiveType.Cube, go.transform, new Vector3(-0.02f, 0.36f, 0f), new Vector3(0.94f, 0.58f, 0.045f), _strapBlueMat);
-            AddPart("HazardTriangle", PrimitiveType.Cube, go.transform, new Vector3(0.68f, 0.18f, 0.36f), new Vector3(0.24f, 0.28f, 0.04f), _hazardRedMat);
+            WorldKit.Place("Quest_Crates", go.transform, Vector3.zero);
             go.SetActive(false);
             return go;
         }
@@ -936,10 +917,7 @@ namespace OurWorld.Missions
         private GameObject SpawnVelvetBohcaProp(Transform parent, string anchorId, Vector3 pos, string promptTr, string promptEn)
         {
             GameObject go = CreateMissionPropShell(parent, anchorId, pos, InteractableKind.PickupPackage, promptTr, promptEn);
-            AddPart("VelvetBundle", PrimitiveType.Sphere, go.transform, new Vector3(0f, 0.22f, 0f), new Vector3(0.56f, 0.36f, 0.50f), _parcelClothMat);
-            AddPart("GoldRibbonA", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.23f, 0f), new Vector3(0.58f, 0.37f, 0.055f), _ringGoldMat);
-            AddPart("GoldRibbonB", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.23f, 0f), new Vector3(0.055f, 0.37f, 0.52f), _ringGoldMat);
-            AddPart("TopKnot", PrimitiveType.Sphere, go.transform, new Vector3(0f, 0.42f, 0f), new Vector3(0.16f, 0.10f, 0.16f), _ringGoldMat);
+            WorldKit.Place("Quest_Bundle", go.transform, new Vector3(0f, 0.04f, 0f));
             go.SetActive(false);
             return go;
         }
@@ -947,10 +925,7 @@ namespace OurWorld.Missions
         private GameObject SpawnToolboxProp(Transform parent, string anchorId, Vector3 pos, string promptTr, string promptEn)
         {
             GameObject go = CreateMissionPropShell(parent, anchorId, pos, InteractableKind.PickupPackage, promptTr, promptEn);
-            AddPart("ToolboxChest", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.19f, 0f), new Vector3(0.58f, 0.28f, 0.30f), _toolboxRedMat);
-            AddPart("SteelHandle", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.36f, 0f), new Vector3(0.32f, 0.04f, 0.04f), _steelMat);
-            AddPart("LatchL", PrimitiveType.Cube, go.transform, new Vector3(-0.16f, 0.22f, 0.155f), new Vector3(0.05f, 0.08f, 0.02f), _steelMat);
-            AddPart("LatchR", PrimitiveType.Cube, go.transform, new Vector3( 0.16f, 0.22f, 0.155f), new Vector3(0.05f, 0.08f, 0.02f), _steelMat);
+            WorldKit.Place("Quest_Toolbox", go.transform, new Vector3(0f, 0.04f, 0f));
             go.SetActive(false);
             return go;
         }
@@ -958,13 +933,11 @@ namespace OurWorld.Missions
         private GameObject SpawnStalledBreakdownCarProp(Transform parent, string anchorId, Vector3 pos, string promptTr, string promptEn)
         {
             GameObject go = CreateMissionPropShell(parent, anchorId, pos, InteractableKind.InspectObject, promptTr, promptEn, radius: 4.2f);
-            AddPart("Chassis", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.52f, 0f), new Vector3(1.78f, 0.56f, 3.85f), _stalledCarMat, withCollider: true);
-            AddPart("Cabin", PrimitiveType.Cube, go.transform, new Vector3(0f, 1.06f, -0.22f), new Vector3(1.56f, 0.56f, 2.05f), _stalledCarMat);
-            // Open raised hood so Deniz works directly on the exposed engine block!
-            GameObject openHood = AddPart("RaisedHood", PrimitiveType.Cube, go.transform, new Vector3(0f, 1.18f, 1.25f), new Vector3(1.62f, 0.06f, 1.15f), _stalledCarMat);
-            openHood.transform.localRotation = Quaternion.Euler(-42f, 0f, 0f);
-            AddPart("EngineBlock", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.72f, 1.35f), new Vector3(0.88f, 0.34f, 0.76f), _steelMat);
-            AddPart("HazardTriangleRear", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.18f, -2.65f), new Vector3(0.28f, 0.28f, 0.04f), _hazardRedMat);
+            WorldKit.Solid("Chassis", go.transform, new Vector3(0f, 0.72f, 0f), new Vector3(1.78f, 1.30f, 4.3f));
+            GameObject car = VehicleRig.Display(go.transform, VehicleRig.Model("sedan"), Vector3.zero, Quaternion.identity);
+            OurWorldModelLibrary.TintMaterialByKeyword(car, "BodyPaint", new Color(0.42f, 0.52f, 0.60f));
+            WorldKit.Place("Quest_Toolbox", go.transform, new Vector3(1.35f, 0f, 1.55f), 70f); // Deniz works at the bonnet
+            WorldKit.Place("Prop_WarningTriangle", go.transform, new Vector3(0f, 0f, -3.1f), 180f);
             go.SetActive(false);
             return go;
         }
@@ -972,9 +945,7 @@ namespace OurWorld.Missions
         private GameObject SpawnLedgerProp(Transform parent, string anchorId, Vector3 pos, string promptTr, string promptEn)
         {
             GameObject go = CreateMissionPropShell(parent, anchorId, pos, InteractableKind.PickupPackage, promptTr, promptEn);
-            AddPart("CrateStand", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.22f, 0f), new Vector3(0.62f, 0.42f, 0.48f), _crateWoodMat);
-            AddPart("LedgerCover", PrimitiveType.Cube, go.transform, new Vector3(0f, 0.46f, 0f), new Vector3(0.34f, 0.06f, 0.44f), _parcelClothMat);
-            AddPart("BrassSpine", PrimitiveType.Cube, go.transform, new Vector3(-0.16f, 0.46f, 0f), new Vector3(0.04f, 0.065f, 0.44f), _ringGoldMat);
+            WorldKit.Place("Quest_Ledger", go.transform, new Vector3(0f, 0.04f, 0f));
             go.SetActive(false);
             return go;
         }
@@ -1012,23 +983,6 @@ namespace OurWorld.Missions
             trig.Configure(kind, anchorId, "ui.btn.interact", radius);
             trig.SetCustomPrompt(promptTr, promptEn);
             return go;
-        }
-
-        private static GameObject AddPart(string name, PrimitiveType type, Transform parent, Vector3 localPos, Vector3 localScale, Material mat, bool withCollider = false)
-        {
-            GameObject p = GameObject.CreatePrimitive(type);
-            p.name = name;
-            p.transform.SetParent(parent, false);
-            p.transform.localPosition = localPos;
-            p.transform.localScale = localScale;
-            if (!withCollider)
-            {
-                Collider c = p.GetComponent<Collider>();
-                if (c != null) Destroy(c);
-            }
-            MeshRenderer mr = p.GetComponent<MeshRenderer>();
-            if (mr != null && mat != null) mr.sharedMaterial = mat;
-            return p;
         }
 
         private static void SpawnAnchor(Transform parent, string id, Vector3 pos, float radius)

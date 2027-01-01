@@ -1,0 +1,79 @@
+ ArchWarn: ARCH_CACHE_LINE_SIZE != Arch_ObtainCacheLineSize()
+ Function: Arch_ValidateAssumptions
+     File: /Users/jonas/blender-dev-deps/build_darwin/deps_arm64/build/usd/src/external_usd/pxr/base/arch/assumptions.cpp
+     Line: 140
+BlenderMCP addon registered
+FBX version: 7400
+CHECK Bike_BMX.fbx {'Crank_L0': 720, 'Crank_L1': 264, 'Crank_L2': 128, 'Fork_L0': 1044, 'Fork_L1': 520, 'Fork_L2': 294, 'Frame_L0': 1734, 'Frame_L1': 838, 'Frame_L2': 348, 'Luggage_L0': 148, 'Luggage_L1': 84, 'Luggage_L2': 12}
+FBX version: 7400
+CHECK Bike_City.fbx {'Crank_L0': 792, 'Crank_L1': 264, 'Crank_L2': 128, 'Fork_L0': 1740, 'Fork_L1': 940, 'Fork_L2': 432, 'Frame_L0': 2238, 'Frame_L1': 970, 'Frame_L2': 388, 'Luggage_L0': 148, 'Luggage_L1': 84, 'Luggage_L2': 12}
+FBX version: 7400
+CHECK Bike_Electric.fbx {'Crank_L0': 792, 'Crank_L1': 264, 'Crank_L2': 128, 'Fork_L0': 1112, 'Fork_L1': 468, 'Fork_L2': 352, 'Frame_L0': 2090, 'Frame_L1': 1034, 'Frame_L2': 400, 'Luggage_L0': 148, 'Luggage_L1': 84, 'Luggage_L2': 12}
+FBX version: 7400
+CHECK Bike_Mountain.fbx {'Crank_L0': 792, 'Crank_L1': 264, 'Crank_L2': 128, 'Fork_L0': 1210, 'Fork_L1': 516, 'Fork_L2': 368, 'Frame_L0': 2146, 'Frame_L1': 978, 'Frame_L2': 348, 'Luggage_L0': 148, 'Luggage_L1': 84, 'Luggage_L2': 12}
+FBX version: 7400
+CHECK Bike_Road.fbx {'Crank_L0': 792, 'Crank_L1': 264, 'Crank_L2': 128, 'Fork_L0': 1144, 'Fork_L1': 404, 'Fork_L2': 272, 'Frame_L0': 1854, 'Frame_L1': 914, 'Frame_L2': 300, 'Luggage_L0': 148, 'Luggage_L1': 84, 'Luggage_L2': 12}
+FBX version: 7400
+CHECK Coach_Classic.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 15630, 'Body_L1': 5440, 'Body_L2': 1248, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Compact.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 15194, 'Body_L1': 5280, 'Body_L2': 1008, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Coupe.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 15182, 'Body_L1': 5404, 'Body_L2': 1032, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Executive.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 15826, 'Body_L1': 5668, 'Body_L2': 1008, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_GT.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 16018, 'Body_L1': 5564, 'Body_L2': 1004, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Patrol.fbx {'Body_L0': 16104, 'Body_L1': 5778, 'Body_L2': 1020, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Pickup.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 16006, 'Body_L1': 5800, 'Body_L2': 1180, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Utility.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 15838, 'Body_L1': 5648, 'Body_L2': 1008, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Coach_Van.fbx {'Aero1_L0': 324, 'Aero1_L1': 132, 'Aero1_L2': 36, 'Aero2_L0': 796, 'Aero2_L1': 348, 'Aero2_L2': 36, 'Body_L0': 14492, 'Body_L1': 5022, 'Body_L2': 1010, 'Steer_L0': 1080, 'Steer_L1': 180, 'Steer_L2': 28}
+FBX version: 7400
+CHECK Comm_Combine.fbx {'Body_L0': 7432, 'Body_L1': 3096, 'Body_L2': 208}
+FBX version: 7400
+CHECK Comm_Tractor.fbx {'Body_L0': 6686, 'Body_L1': 2674, 'Body_L2': 440}
+FBX version: 7400
+CHECK Comm_Transit.fbx {'Body_L0': 5170, 'Body_L1': 1554, 'Body_L2': 114}
+FBX version: 7400
+WATERLINE Marine_Cargo.fbx 15.400003433227539
+CHECK Marine_Cargo.fbx {'Body_L0': 13914, 'Body_L1': 3058, 'Body_L2': 974}
+FBX version: 7400
+WATERLINE Marine_Ferry.fbx 7.507277011871338
+CHECK Marine_Ferry.fbx {'Body_L0': 15026, 'Body_L1': 5266, 'Body_L2': 534}
+FBX version: 7400
+WATERLINE Marine_Gulet.fbx 13.950000762939453
+CHECK Marine_Gulet.fbx {'Body_L0': 12558, 'Body_L1': 4266, 'Body_L2': 462}
+FBX version: 7400
+WATERLINE Marine_Sailboat.fbx 9.480000495910645
+CHECK Marine_Sailboat.fbx {'Body_L0': 7986, 'Body_L1': 2690, 'Body_L2': 330}
+FBX version: 7400
+WATERLINE Marine_Skiff.fbx 0.9899996519088745
+CHECK Marine_Skiff.fbx {'Body_L0': 6822, 'Body_L1': 1402, 'Body_L2': 290}
+FBX version: 7400
+WATERLINE Marine_Speedboat.fbx 0.9731519222259521
+CHECK Marine_Speedboat.fbx {'Body_L0': 7718, 'Body_L1': 2106, 'Body_L2': 178}
+FBX version: 7400
+WATERLINE Marine_Trawler.fbx 7.154323101043701
+CHECK Marine_Trawler.fbx {'Body_L0': 11262, 'Body_L1': 3702, 'Body_L2': 526}
+FBX version: 7400
+WATERLINE Marine_Yacht.fbx 5.240001201629639
+CHECK Marine_Yacht.fbx {'Body_L0': 11166, 'Body_L1': 3154, 'Body_L2': 294}
+FBX version: 7400
+CHECK Moto_Cruiser.fbx {'Fork_L0': 2448, 'Fork_L1': 928, 'Fork_L2': 488, 'Frame_L0': 3772, 'Frame_L1': 1576, 'Frame_L2': 548, 'Luggage_L0': 216, 'Luggage_L1': 88, 'Luggage_L2': 24}
+FBX version: 7400
+CHECK Moto_Dirt.fbx {'Fork_L0': 2256, 'Fork_L1': 932, 'Fork_L2': 448, 'Frame_L0': 3104, 'Frame_L1': 1244, 'Frame_L2': 356, 'Luggage_L0': 216, 'Luggage_L1': 88, 'Luggage_L2': 24}
+FBX version: 7400
+CHECK Moto_Naked.fbx {'Fork_L0': 2620, 'Fork_L1': 1060, 'Fork_L2': 456, 'Frame_L0': 4164, 'Frame_L1': 1868, 'Frame_L2': 452, 'Luggage_L0': 216, 'Luggage_L1': 88, 'Luggage_L2': 24}
+FBX version: 7400
+CHECK Moto_Sport.fbx {'Fork_L0': 1556, 'Fork_L1': 728, 'Fork_L2': 384, 'Frame_L0': 4960, 'Frame_L1': 2016, 'Frame_L2': 492, 'Luggage_L0': 216, 'Luggage_L1': 88, 'Luggage_L2': 24}
+FBX version: 7400
+CHECK Moto_Touring.fbx {'Fork_L0': 2596, 'Fork_L1': 1080, 'Fork_L2': 432, 'Frame_L0': 5056, 'Frame_L1': 2340, 'Frame_L2': 496, 'Luggage_L0': 216, 'Luggage_L1': 88, 'Luggage_L2': 24}
+FBX version: 7400
+CHECK Wheels_Fleet.fbx {'CaliperBike_L0': 108, 'CaliperBike_L1': 44, 'CaliperBike_L2': 12, 'CaliperCar_L0': 288, 'CaliperCar_L1': 44, 'CaliperCar_L2': 12, 'CaliperMoto_L0': 108, 'CaliperMoto_L1': 44, 'CaliperMoto_L2': 12, 'WheelAero3_L0': 3700, 'WheelAero3_L1': 1408, 'WheelAero3_L2': 776, 'WheelBikeAero_L0': 2088, 'WheelBikeAero_L1': 824, 'WheelBikeAero_L2': 456, 'WheelBikeMTB_L0': 2520, 'WheelBikeMTB_L1': 824, 'WheelBikeMTB_L2': 456, 'WheelBikeSpoke_L0': 2184, 'WheelBikeSpoke_L1': 824, 'WheelBikeSpoke_L2': 456, 'WheelHeavy_L0': 3856, 'WheelHeavy_L1': 1468, 'WheelHeavy_L2': 776, 'WheelMotoCast_L0': 3192, 'WheelMotoCast_L1': 1056, 'WheelMotoCast_L2': 516, 'WheelMotoDirt_L0': 3588, 'WheelMotoDirt_L1': 1116, 'WheelMotoDirt_L2': 516, 'WheelMotoSpoke_L0': 3276, 'WheelMotoSpoke_L1': 948, 'WheelMotoSpoke_L2': 516, 'WheelMulti12_L0': 3924, 'WheelMulti12_L1': 1548, 'WheelMulti12_L2': 776, 'WheelOffroad_L0': 4580, 'WheelOffroad_L1': 1804, 'WheelOffroad_L2': 776, 'WheelSport5_L0': 3840, 'WheelSport5_L1': 1488, 'WheelSport5_L2': 776, 'WheelStock8_L0': 3796, 'WheelStock8_L1': 1468, 'WheelStock8_L2': 776, 'WheelTractor_L0': 4496, 'WheelTractor_L1': 1804, 'WheelTractor_L2': 776}
+BlenderMCP addon unregistered
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

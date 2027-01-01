@@ -54,7 +54,85 @@ namespace OurWorld.Player
         private float _spawnTime;
         private bool _wasWaving, _wasHit, _wasPunch;
         private float _smoothedSpeed;
+        private static readonly int LocomotionState = Animator.StringToHash("Base Layer.Locomotion");
+        private StanceFoot _leftStance, _rightStance;
+        private int _stanceFrame = -1;
+
+        // Cancel a few centimetres of horizontal drift only while a low toe is loaded.
+        // The ankle keeps the clip's rotation, including heel lift during push-off.
+        private struct StanceFoot
+        {
+            private Transform _thigh, _shin, _ankle, _toe;
+            private Vector3 _previousToe, _offset;
+
+            internal void Bind(Animator a, bool left)
+            {
+                _thigh = a.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+                _shin = a.GetBoneTransform(left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                _ankle = a.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                _toe = a.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            }
+
+            internal void Forget() => _offset = Vector3.zero;
+
+            /// <summary>Lets the last correction run out while nothing is locked: a foot must not jump the centimetres back on the last step.</summary>
+            internal void Ease(float scale, float dt)
+            {
+                if (!_toe || !_ankle || !_shin || !_thigh) return;
+                _previousToe = _toe.position;
+                if (_offset.sqrMagnitude < .000001f) return;
+                _offset = Vector3.MoveTowards(_offset, Vector3.zero, .36f * scale * dt);
+                Shift(scale);
+            }
+
+            internal void Apply(float rootY, float scale, float speed, float dt, bool continuous)
+            {
+                if (!_toe || !_ankle || !_shin || !_thigh) return;
+                Vector3 raw = _toe.position;
+                Vector3 drift = raw - _previousToe;
+                _previousToe = raw;
+                if (!continuous || drift.sqrMagnitude > .09f * scale * scale)
+                {
+                    _offset = Vector3.zero;
+                    return;
+                }
+
+                float height = (raw.y - rootY) / scale;
+                drift.y = 0f;
+                float limit = (.25f + speed * .48f) * scale * dt;
+                if (height < .055f && height > -.045f && drift.sqrMagnitude < limit * limit)
+                    _offset = Vector3.ClampMagnitude(_offset - drift * .9f, .055f * scale);
+                else
+                    _offset = Vector3.MoveTowards(_offset, Vector3.zero, .72f * scale * dt);
+
+                if (_offset.sqrMagnitude < .000001f) return;
+                Shift(scale);
+            }
+
+            private void Shift(float scale)
+            {
+                Vector3 hip = _thigh.position, knee = _shin.position, ankle = _ankle.position;
+                Vector3 pole = Vector3.ProjectOnPlane(knee - hip, ankle - hip);
+                float bend = pole.magnitude / scale;
+                // Respect the clip near full extension instead of forcing a straight knee to bend.
+                float weight = Mathf.SmoothStep(0f, 1f, (bend - .035f) / .045f);
+                if (weight < .01f) return;
+                Quaternion pitch = _ankle.rotation;
+                MixamoPoseRetargeter.SolveMixamoTwoBoneIk(_thigh, _shin, _ankle,
+                    Vector3.Distance(hip, knee), Vector3.Distance(knee, ankle), ankle + _offset, pole.normalized, weight);
+                _ankle.rotation = pitch;
+            }
+        }
+
+        private bool SkinVisible()
+        {
+            if (_anim.cullingMode == AnimatorCullingMode.AlwaysAnimate) return true;
+            foreach (Renderer r in _skinRenderers)
+                if (r && r.isVisible) return true;
+            return false;
+        }
         private float _runNativeBase = GaitMatch.RunNative;
+        private float _jogNative;           // how much further than the formula this avatar's walk-run blend carries it
 
         /// <summary>Per-avatar measured run clip ground speed (m/s at leg=1) from animloco calibration.</summary>
         private static float RunNativeFor(string key)
@@ -275,6 +353,7 @@ namespace OurWorld.Player
             s.IsFemaleModel = key == "Elif" || key == "Defne" || key == "Ayla" || key == "Child_Ela" || key == "Child_Nil";
             s.IsElderModel = archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale || key == "Selim" || key == "Ayla";
             s._runNativeBase = RunNativeFor(key);
+            s._jogNative = key == "Baris" ? .08f : 0f;
 
             Color effectiveTintCol = leatherCoat && tintStrength < 0f ? new Color(0.15f, 0.16f, 0.19f) : shirtColor;
             float autoTint = tintStrength >= 0f
@@ -340,6 +419,7 @@ namespace OurWorld.Player
             s.IsFemaleModel = exactModelKey == "Elif" || exactModelKey == "Defne" || exactModelKey == "Ayla";
             s.IsElderModel = isElder || exactModelKey == "Selim" || exactModelKey == "Ayla";
             s._runNativeBase = RunNativeFor(exactModelKey);
+            s._jogNative = exactModelKey == "Baris" ? .08f : 0f;
 
             CharacterLook.Dress(s._skinRenderers, exactLookSeed, s.IsElderModel, uniformColor, darkCoat: false, isChild: s.IsChildModel, deterministic: true);
             s.ApplyVisibility(false, force: true);
@@ -360,6 +440,8 @@ namespace OurWorld.Player
                 return;
             }
             _anim.keepAnimatorStateOnDisable = true;
+            _leftStance.Bind(_anim, true);
+            _rightStance.Bind(_anim, false);
             AdoptLateAccessories();
         }
 
@@ -394,6 +476,9 @@ namespace OurWorld.Player
             {
                 Renderer r = all[i];
                 if (r == null || known.Contains(r)) continue;
+
+                // Tools that are led by the hands show and hide themselves.
+                if (r.GetComponentInParent<OurWorld.World.HandTool>(true) != null) { r.enabled = true; continue; }
 
                 // Police uniform gear (peaked cap, reflective POLİS vest, tactical baton) stays 100% visible on Mixamo bones!
                 if (IsPoliceGear(r.transform))
@@ -565,6 +650,7 @@ namespace OurWorld.Player
 
             // Distance-throttle Animator evaluation across all platforms while keeping the Mixamo mesh visible!
             PlayerModeController mode = PlayerModeController.Instance;
+            bool close = false;
             if (mode != null)
             {
                 Vector3 fp = mode.ActiveWorldPosition;
@@ -574,7 +660,9 @@ namespace OurWorld.Player
                 bool isLow = OurWorld.Core.GraphicsProfileManager.Instance != null &&
                              OurWorld.Core.GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
                 float animR = isLow ? 34f : 44f;
-                bool near = (dx * dx + dz * dz) <= (animR * animR);
+                float distanceSq = dx * dx + dz * dz;
+                bool near = distanceSq <= animR * animR;
+                close = distanceSq <= (isLow ? 100f : 324f);
                 if (_anim.enabled != near) _anim.enabled = near;
                 if (_retargeter != null && _retargeter.enabled != near) _retargeter.enabled = near;
                 if (!near) return;
@@ -584,14 +672,17 @@ namespace OurWorld.Player
             bool retargetingLegs = retargetingUpper && _hum.NeedsLowerBodyProceduralRetarget(animatorHandlesCrouchAndRoll: false);
             float scale = Mathf.Max(0.25f, transform.lossyScale.y);
             float speed = retargetingLegs ? 0f : (_hum.BridgeSpeed / scale);
-            _smoothedSpeed = Mathf.MoveTowards(_smoothedSpeed, speed, Time.deltaTime * 6f);
+            // Brake faster than we accelerate so a stopped actor does not jog in place.
+            float change = speed < _smoothedSpeed ? 18f : 12f;
+            _smoothedSpeed = Mathf.MoveTowards(_smoothedSpeed, speed, Time.deltaTime * change);
             if (_smoothedSpeed > 0.02f)
             {
                 float leg = _anim.humanScale * _anim.transform.lossyScale.y / scale;
                 // Children have shorter strides and brisker cadence so feet plant cleanly without sliding.
                 float walkNative = GaitMatch.WalkNative * leg * (IsChildModel ? 0.88f : 1f);
                 float runNative = _runNativeBase * leg * (IsChildModel ? 0.86f : 1f);
-                GaitMatch.Solve(_smoothedSpeed, walkNative, runNative, IsChildModel ? 1.18f : 1.35f, IsChildModel ? 3.25f : 3.8f, out float gait, out float rate);
+                // All ages share one controller. Shorter legs affect cadence, not its thresholds.
+                GaitMatch.Solve(_smoothedSpeed, walkNative, runNative, 1.35f, 3.8f, out float gait, out float rate, _jogNative);
                 _anim.SetFloat(SpeedId, gait);
                 _anim.speed = rate;
             }
@@ -599,6 +690,28 @@ namespace OurWorld.Player
             {
                 _anim.SetFloat(SpeedId, 0f);
                 _anim.speed = _idleTempo;      // two people standing together never breathe in step
+            }
+
+            if (close && !retargetingLegs && _hum.BridgeGrounded && !_hum.MocapActionPlaying &&
+                speed > .25f && Time.deltaTime > 0f && Time.deltaTime < .09f && SkinVisible() &&
+                !_anim.IsInTransition(0) && _anim.GetCurrentAnimatorStateInfo(0).fullPathHash == LocomotionState)
+            {
+                bool continuous = _stanceFrame == Time.frameCount - 1;
+                _stanceFrame = Time.frameCount;
+                float y = transform.position.y;
+                _leftStance.Apply(y, scale, speed, Time.deltaTime, continuous);
+                _rightStance.Apply(y, scale, speed, Time.deltaTime, continuous);
+            }
+            else if (close && !retargetingLegs && _stanceFrame == Time.frameCount - 1)
+            {
+                _stanceFrame = Time.frameCount;
+                _leftStance.Ease(scale, Time.deltaTime);
+                _rightStance.Ease(scale, Time.deltaTime);
+            }
+            else if (_stanceFrame != Time.frameCount - 1)
+            {
+                _leftStance.Forget();
+                _rightStance.Forget();
             }
 
             _anim.SetBool(TalkingId, !retargetingUpper && _hum.BridgeTalking && _smoothedSpeed < 0.35f);

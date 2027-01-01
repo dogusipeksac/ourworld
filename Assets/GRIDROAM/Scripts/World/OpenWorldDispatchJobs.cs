@@ -35,6 +35,7 @@ namespace OurWorld.World
             public Vector3 Desired;
             public Vector3 Position;
             public InteractableTrigger Trigger;
+            public SimulationHostNpc Host;
             public string SignText;
             public Color SignColor;
         }
@@ -337,8 +338,36 @@ namespace OurWorld.World
             t2.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
             InteractableTrigger trig = kiosk.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.InspectObject, $"dispatch_{kind.ToString().ToLowerInvariant()}", "ui.btn.talk", 3.2f);
-            _depots.Add(new Depot { Kind = kind, Desired = desired, Position = pos, Trigger = trig, SignText = sign, SignColor = signColor });
+            trig.Configure(InteractableKind.TownCitizen, $"dispatch_{kind.ToString().ToLowerInvariant()}", "ui.btn.talk", 3.2f);
+
+            (string hostName, CharacterArchetype arch, Color shirt, int seed, string greetTr, string greetEn) meta = kind switch
+            {
+                Kind.Courier => ("Barış Şef", CharacterArchetype.SportyYouth, new Color(0.92f, 0.44f, 0.12f), 1,
+                    "Selam Deniz! Hazır paketler var, kurye vardiyasına çıkalım mı?",
+                    "Hey Deniz! Fresh parcels are waiting — ready for a courier run?"),
+                Kind.Roadside => ("Serkan Usta", CharacterArchetype.Worker, new Color(0.86f, 0.66f, 0.14f), 3,
+                    "Kolay gelsin Deniz! Yolda kalan araç anonsları düşüyor, bakacak mısın?",
+                    "Hey Deniz! Breakdown calls are coming in — want to take the shift?"),
+                _ => ("Tarık Şef", CharacterArchetype.Worker, new Color(0.22f, 0.56f, 0.34f), 5,
+                    "Selam Deniz! Bugün taşınacak ev eşyaları var, nakliyata var mısın?",
+                    "Hey Deniz! Moving orders are lined up — want to join the crew?")
+            };
+
+            SimulationHostNpc host = SimulationHostNpc.Spawn(
+                transform,
+                $"DispatchHost_{kind}_{_depots.Count}",
+                pos + new Vector3(0.88f, 0f, -0.25f),
+                340f,
+                meta.hostName,
+                meta.arch,
+                meta.shirt,
+                new Color(0.13f, 0.15f, 0.20f),
+                meta.seed + _depots.Count,
+                meta.greetTr,
+                meta.greetEn,
+                snapToGround: true);
+
+            _depots.Add(new Depot { Kind = kind, Desired = desired, Position = pos, Trigger = trig, Host = host, SignText = sign, SignColor = signColor });
         }
 
         private void BuildMarker()
@@ -462,19 +491,20 @@ namespace OurWorld.World
                 float rating = GigsProgression.GetRating(careerId); // level and contract are in the phone; the pill has two rows
                 if (Active == d.Kind)
                 {
-                    d.Trigger.SetCustomPrompt("Vardiyayı bitir", "End shift");
+                    string hostNm = d.Host != null ? d.Host.DisplayName : "Sorumlu";
+                    d.Trigger.SetCustomPrompt($"💬 {hostNm} · Vardiyayı Yönet", $"💬 {hostNm} · Manage Shift");
                     continue;
                 }
                 switch (d.Kind)
                 {
                     case Kind.Courier:
-                        d.Trigger.SetCustomPrompt($"📦 Moto Kurye · 80–450 ₺ · ★{rating:0.0}", $"📦 Moto Courier · 80–450 ₺ · ★{rating:0.0}");
+                        d.Trigger.SetCustomPrompt($"💬 Barış Şef ile konuş · Moto Kurye (★{rating:0.0})", $"💬 Talk to Barış · Moto Courier (★{rating:0.0})");
                         break;
                     case Kind.Roadside:
-                        d.Trigger.SetCustomPrompt($"🔧 Yol Yardım · 100–450 ₺ · ★{rating:0.0}", $"🔧 Roadside Assist · 100–450 ₺ · ★{rating:0.0}");
+                        d.Trigger.SetCustomPrompt($"💬 Serkan Usta ile konuş · Yol Yardım (★{rating:0.0})", $"💬 Talk to Serkan · Roadside Assist (★{rating:0.0})");
                         break;
                     case Kind.Moving:
-                        d.Trigger.SetCustomPrompt($"🚚 Nakliyat · 120–450 ₺ · ★{rating:0.0}", $"🚚 Moving Job · 120–450 ₺ · ★{rating:0.0}");
+                        d.Trigger.SetCustomPrompt($"💬 Tarık Şef ile konuş · Nakliyat (★{rating:0.0})", $"💬 Talk to Tarık · Moving Job (★{rating:0.0})");
                         break;
                 }
             }
@@ -488,11 +518,132 @@ namespace OurWorld.World
             foreach (Depot d in _depots)
             {
                 if (trig != d.Trigger) continue;
-                if (Active == Kind.None) TryStart(d.Kind);
-                else if (Active == d.Kind) TryEnd();
-                else Toast(En ? $"Finish your {CareerSystem.Name(CareerFor(Active))} shift first." : $"Önce {CareerSystem.Name(CareerFor(Active))} vardiyanı bitir.");
+                if (Active != Kind.None && Active != d.Kind)
+                {
+                    Toast(En ? $"Finish your {CareerSystem.Name(CareerFor(Active))} shift first." : $"Önce {CareerSystem.Name(CareerFor(Active))} vardiyanı bitir.");
+                    return;
+                }
+                OpenDepotConversation(d);
                 return;
             }
+        }
+
+        private void OpenDepotConversation(Depot d)
+        {
+            string careerId = CareerFor(d.Kind);
+            float rating = GigsProgression.GetRating(careerId);
+            bool isActiveHere = Active == d.Kind;
+
+            SimulationHostConversationSpec spec;
+            switch (d.Kind)
+            {
+                case Kind.Courier:
+                    spec = new SimulationHostConversationSpec
+                    {
+                        HostNpc = d.Host,
+                        FallbackSpeaker = d.Trigger != null ? d.Trigger.transform : transform,
+                        NpcName = "Barış Şef",
+                        RoleTr = "Vardiya Amiri  ·  Sultan Kargo & Moto Kurye",
+                        RoleEn = "Dispatch Supervisor  ·  Sultan Moto Courier",
+                        BadgeTr = $"80–450 ₺  ·  ★{rating:0.0}",
+                        BadgeEn = $"80–450 ₺  ·  ★{rating:0.0}",
+                        AccentColor = new Color(1.0f, 0.62f, 0.15f, 1f),
+                        IsCurrentlyActive = isActiveHere,
+                        GreetingTr = "Hoş geldin Deniz! Tezgâhta sıcak teslimat paketleri bekliyor. Kurye vardiyasına çıkmak ister misin?",
+                        GreetingEn = "Welcome, Deniz! We've got express parcels waiting on the rack. Ready to ride a courier route?",
+                        WantStartChoiceTr = "1. Barış Şef, kurye işine başlamak istiyorum",
+                        WantStartChoiceEn = "1. I'd like to start a moto courier shift",
+                        PlayerWantStartLineTr = "Merhaba Barış Şef, kurye işine başlamak istiyorum. Kısaca ne yapmam lazım?",
+                        PlayerWantStartLineEn = "Hi Barış, I want to start the courier job. What's the plan?",
+                        BriefingTr = "Sana 3 paketlik bir teslimat rotası veriyorum. Haritadaki mavi işaretli adreslere süre dolmadan ulaş ve paketi teslim et. Kırılacak paketlerde kaza yapmamaya dikkat et; alıcı evde yoksa komşuya bırakma veya tekrar deneme kararını kapıda verirsin!",
+                        BriefingEn = "I'll assign you a 3-parcel route. Ride to each blue waypoint before the timer runs out. Avoid crashes when carrying fragile parcels — and if a customer isn't home, choose whether to leave it with a neighbor!",
+                        ConfirmStartChoiceTr = "1. Anlaştık, paketleri ver çıkayım! ▶",
+                        ConfirmStartChoiceEn = "1. Got it, hand me the parcels! ▶",
+                        StartSendOffTr = "Yolun açık olsun Deniz, paketleri sağlam ulaştır!",
+                        StartSendOffEn = "Ride safe Deniz, deliver them in one piece!",
+                        TipReplyTr = "Motor veya araçla sert çarpmalardan kaçınırsan kırılacak paket bonusu tam yatar ve yıldız puanın hızla yükselir!",
+                        TipReplyEn = "Avoid hard collisions to keep your fragile parcel bonus intact and boost your courier rating!",
+                        ActiveGreetingTr = $"Kurye rotan devam ediyor Deniz (Bu tur kazanç: {_runEarned} ₺). Paketi tamamlayacak mısın, yoksa vardiyayı kapatıyor muyuz?",
+                        ActiveGreetingEn = $"Your courier route is active, Deniz (Earned this run: {_runEarned} ₺). Finishing up or ending your shift?",
+                        EndActiveChoiceTr = "1. Kurye vardiyasını bitirmek istiyorum",
+                        EndActiveChoiceEn = "1. I'd like to end my courier shift",
+                        OnStartConfirmed = () => TryStart(Kind.Courier),
+                        OnEndActive = () => EndShift(summary: true)
+                    };
+                    break;
+
+                case Kind.Roadside:
+                    spec = new SimulationHostConversationSpec
+                    {
+                        HostNpc = d.Host,
+                        FallbackSpeaker = d.Trigger != null ? d.Trigger.transform : transform,
+                        NpcName = "Serkan Usta",
+                        RoleTr = "Operasyon Sorumlusu  ·  Acil Yol Yardım",
+                        RoleEn = "Operations Lead  ·  Roadside Assistance",
+                        BadgeTr = $"100–450 ₺  ·  ★{rating:0.0}",
+                        BadgeEn = $"100–450 ₺  ·  ★{rating:0.0}",
+                        AccentColor = new Color(0.95f, 0.80f, 0.20f, 1f),
+                        IsCurrentlyActive = isActiveHere,
+                        GreetingTr = "Selam Deniz! Telsizden yolda kalan sürücülerin çağrıları geliyor. Yol yardım vardiyasına geçmek ister misin?",
+                        GreetingEn = "Hey Deniz! Stranded drivers are calling in on the radio. Want to take the roadside assistance shift?",
+                        WantStartChoiceTr = "1. Serkan Usta, yol yardım işine başlamak istiyorum",
+                        WantStartChoiceEn = "1. I'd like to start the roadside assistance job",
+                        PlayerWantStartLineTr = "Serkan Usta merhaba, yol yardım vardiyasına başlamak istiyorum. Ne yapmam gerekiyor?",
+                        PlayerWantStartLineEn = "Hi Serkan, I'd like to work roadside assistance. How does it go?",
+                        BriefingTr = "Çağrı gelince haritadaki arızalı aracın yanına git. Önce aracın belirtilerine bakıp doğru teşhisi seç (patlak lastik, bitik akü, yakıt bitmesi veya ağır arıza/çekici), sonra doğru ekipmanla müdahale edip sürücüyü yola döndür!",
+                        BriefingEn = "Head to the stranded car marked on your map. Inspect the symptoms first to pick the right diagnosis — flat tyre, dead battery, out of fuel, or tow needed — then repair it to get them moving!",
+                        ConfirmStartChoiceTr = "1. Tamamdır usta, telsizi aç başlayalım! ▶",
+                        ConfirmStartChoiceEn = "1. Ready, turn on the dispatch radio! ▶",
+                        StartSendOffTr = "İlk arıza anonsunu gönderiyorum Deniz, kolay gelsin!",
+                        StartSendOffEn = "Sending your first breakdown call now, good luck Deniz!",
+                        TipReplyTr = "Arızayı ilk seferde doğru teşhis edersen zaman kaybetmezsin ve sürücü tam ücret + yüksek puan verir!",
+                        TipReplyEn = "Diagnosing the fault right on the first try saves time and earns full bonus pay!",
+                        ActiveGreetingTr = $"Yol yardım telsizi açık Deniz (Bu vardiya kazanç: {_runEarned} ₺). Devam mı, yoksa vardiyayı kapatalım mı?",
+                        ActiveGreetingEn = $"Roadside radio is live, Deniz (Earned: {_runEarned} ₺). Keep taking calls or wrap up?",
+                        EndActiveChoiceTr = "1. Yol yardım vardiyasını bitirmek istiyorum",
+                        EndActiveChoiceEn = "1. End my roadside assistance shift",
+                        OnStartConfirmed = () => TryStart(Kind.Roadside),
+                        OnEndActive = () => EndShift(summary: true)
+                    };
+                    break;
+
+                default:
+                    spec = new SimulationHostConversationSpec
+                    {
+                        HostNpc = d.Host,
+                        FallbackSpeaker = d.Trigger != null ? d.Trigger.transform : transform,
+                        NpcName = "Tarık Şef",
+                        RoleTr = "Ekip Şefi  ·  Şehir İçi Nakliyat",
+                        RoleEn = "Crew Chief  ·  City Moving & Hauling",
+                        BadgeTr = $"120–450 ₺  ·  ★{rating:0.0}",
+                        BadgeEn = $"120–450 ₺  ·  ★{rating:0.0}",
+                        AccentColor = new Color(0.40f, 0.82f, 0.48f, 1f),
+                        IsCurrentlyActive = isActiveHere,
+                        GreetingTr = "Hoş geldin Deniz! Mahallede ev taşıyan müşterilerimiz var, sağlam bir nakliyeciye ihtiyacım var. Var mısın?",
+                        GreetingEn = "Welcome, Deniz! Neighbors are moving house today and I need a reliable mover. Are you in?",
+                        WantStartChoiceTr = "1. Tarık Şef, nakliyat işine başlamak istiyorum",
+                        WantStartChoiceEn = "1. I'd like to start the moving job",
+                        PlayerWantStartLineTr = "Merhaba Tarık Şef, nakliyat işine başlamak istiyorum. Kısaca anlatır mısın?",
+                        PlayerWantStartLineEn = "Hi Tarık, I want to start the moving job. What do I need to do?",
+                        BriefingTr = "Önce müşterinin evine gidip eşyaları aracına yükle, ardından yeni evin önüne sürüp tek tek indir. Ağır eşyalarda el arabası çok işine yarar; kırılacak kolileri sarsmadan ve çarpmadan taşırsan müşteri 5 yıldız verir!",
+                        BriefingEn = "Drive to the pickup house to load the cargo, haul it smoothly to the new home, and unload each item. Use a hand dolly for heavy pieces and drive gently with fragile boxes for a 5-star payout!",
+                        ConfirmStartChoiceTr = "1. Anlaştık şef, adresi ver başlayalım! ▶",
+                        ConfirmStartChoiceEn = "1. Got it Chief, send me the pickup address! ▶",
+                        StartSendOffTr = "Adresi haritana işaretledim Deniz, beline kuvvet!",
+                        StartSendOffEn = "Pinned the pickup house on your map — good luck Deniz!",
+                        TipReplyTr = "Yolda sert fren ve kazadan kaçın; eşyalar çiziksiz ulaşırsa hem yıldızın hem kazancın tavan yapar!",
+                        TipReplyEn = "Brake smoothly and avoid bumps on the haul — undamaged furniture pays top money!",
+                        ActiveGreetingTr = $"Nakliyat mesaisi sürüyor Deniz (Bu vardiya kazanç: {_runEarned} ₺). Taşımaya devam mı, yoksa bitirelim mi?",
+                        ActiveGreetingEn = $"Moving shift is underway, Deniz (Earned: {_runEarned} ₺). Keep hauling or call it a day?",
+                        EndActiveChoiceTr = "1. Nakliyat vardiyasını bitirmek istiyorum",
+                        EndActiveChoiceEn = "1. End my moving shift",
+                        OnStartConfirmed = () => TryStart(Kind.Moving),
+                        OnEndActive = () => EndShift(summary: true)
+                    };
+                    break;
+            }
+
+            SimulationHostDialoguePanel.OpenConversation(spec);
         }
 
         private static void Toast(string msg) => PlayerModeController.Instance?.RaiseStatusMessage(msg);

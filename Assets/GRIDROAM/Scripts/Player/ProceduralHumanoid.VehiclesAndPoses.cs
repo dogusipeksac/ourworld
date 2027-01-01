@@ -334,6 +334,12 @@ namespace OurWorld.Player
             }
 
             ApplySeatedLookAt(dt, ref spineRot, ref neckRot, ref headRot);
+            if (_hasDualAction)
+            {
+                spineRot.x += _dualSpineLean;
+                neckRot.x += _dualHeadPitch * 0.35f;
+                headRot.x += _dualHeadPitch * 0.65f;
+            }
 
             hips.localPosition = new Vector3(0f, Mathf.Lerp(hipsBaseY, 0.105f, seated) + 0.022f * Mathf.Max(0f, cheerPump) * cheerEnv, 0.03f * seated + 0.09f * shift);
             SmoothRotate(hips, Vector3.zero, 15f, dt);
@@ -424,6 +430,12 @@ namespace OurWorld.Player
                     Vector3 cheerR = transform.TransformPoint(new Vector3( 0.34f, 0.96f - cheerPump * 0.14f, 0.16f));
                     lRest = Vector3.Lerp(lRest, cheerL, cheerEnv);
                     rRest = Vector3.Lerp(rRest, cheerR, cheerEnv);
+                }
+
+                if (_hasDualAction)
+                {
+                    lRest = Vector3.Lerp(lRest, _dualLeftTarget, _dualLeftWeight);
+                    rRest = Vector3.Lerp(rRest, _dualRightTarget, _dualRightWeight);
                 }
 
                 AimHand(lShoulder, lElbow, lRest, -transform.right, 1f);

@@ -289,7 +289,6 @@ namespace OurWorld.World
         private Material _iettBlueMat;
         private Material _lampWarmMat;
         private Material _wireDarkMat;
-        private Material _mosqueGreenMat;
         private Material _glassMat;
         private Material _roofTileMat;
         private Material _roofDarkMat;
@@ -300,8 +299,6 @@ namespace OurWorld.World
         private Shader _signTextShader;
         private Material _awningTerracottaMat;
         private Material _awningNavyMat;
-        private Material _domeSilverMat;
-        private Material _goldMat;
         private Material[] _plasterMats;
 
         private float _cullTimer;
@@ -923,7 +920,6 @@ namespace OurWorld.World
             _iettBlueMat = CreatePbrMat("HamFull_IettBlue", new Color(0.08f, 0.35f, 0.69f), 0.42f, 0.14f);
             _lampWarmMat = CreatePbrMat("HamFull_LampWarm", new Color(0.99f, 0.90f, 0.64f), 0.72f);
             _wireDarkMat = CreatePbrMat("HamFull_OverheadWire", new Color(0.11f, 0.11f, 0.12f), 0.16f);
-            _mosqueGreenMat = CreatePbrMat("HamFull_MosqueGreen", new Color(0.14f, 0.42f, 0.25f), 0.22f, 0f, null, "ph_plaster_normal", 0.28f);
 
             _glassMat = CreatePbrMat("HamFull_WindowGlass", new Color(0.16f, 0.27f, 0.36f), 0.88f, 0.22f);
             _roofTileMat = CreatePbrMat("HamFull_RoofTile", new Color(0.76f, 0.42f, 0.30f), 0.16f, 0f, "ph_rooftiles_albedo", "ph_rooftiles_normal", 0.55f);
@@ -933,8 +929,6 @@ namespace OurWorld.World
             _signRedMat = CreatePbrMat("HamFull_SignRed", new Color(0.78f, 0.12f, 0.14f), 0.34f);
             _awningTerracottaMat = CreatePbrMat("HamFull_AwningTerra", new Color(0.82f, 0.32f, 0.18f), 0.14f, 0f, "fabric_linen_albedo", "fabric_linen_normal", 0.55f);
             _awningNavyMat = CreatePbrMat("HamFull_AwningNavy", new Color(0.14f, 0.32f, 0.58f), 0.14f, 0f, "fabric_linen_albedo", "fabric_linen_normal", 0.55f);
-            _domeSilverMat = CreatePbrMat("HamFull_MosqueDome", new Color(0.56f, 0.60f, 0.64f), 0.58f, 0.62f, null, "metal_brushed_normal", 0.25f);
-            _goldMat = CreatePbrMat("HamFull_GoldBrass", new Color(0.90f, 0.72f, 0.22f), 0.82f, 0.85f);
 
             // Authentic Sultanbeyli warm residential plaster palette (matte stucco, zero plastic!)
             _plasterMats = new[]
@@ -1004,6 +998,7 @@ namespace OurWorld.World
         private void BuildChunkedStreetsAndBuildings()
         {
             Dictionary<long, ChunkBuilderData> chunkMap = new Dictionary<long, ChunkBuilderData>(36);
+            _shelters.Clear(); _lampPoles.Clear();
 
             // Pavements, kerbs and markings end where another road begins
             var roads = new RoadCrossings();
@@ -1570,6 +1565,7 @@ namespace OurWorld.World
 
                 // Tapered lower concrete collar + slim galvanized pole shaft
                 ch.Curb.AddBox(basePos + new Vector3(0f, 0.24f, 0f), new Vector3(0.24f, 0.48f, 0.24f), rot, uvScale: 0.8f);
+                _lampPoles.Add(basePos);
                 ch.GuardrailGalv.AddTube(basePos, basePos + new Vector3(0f, poleH, 0f), 0.085f, 0.048f);
 
                 // Angled cobra-head luminaire arm on every pole for boulevards, or alternating poles for narrow alleys
@@ -1611,6 +1607,7 @@ namespace OurWorld.World
         {
             Vector3 At(float xRight, float yUp, float zAlong) => basePos + right * xRight + new Vector3(0f, yUp, 0f) + dir * zAlong;
 
+            _shelters.Add((basePos, dir));
             // Galvanized steel rear frame & side canopy posts
             ch.GuardrailGalv.AddBox(At(0.45f, 1.25f, -1.75f), new Vector3(0.09f, 2.50f, 0.09f), rot);
             ch.GuardrailGalv.AddBox(At(0.45f, 1.25f,  1.75f), new Vector3(0.09f, 2.50f, 0.09f), rot);
@@ -1651,6 +1648,27 @@ namespace OurWorld.World
             mr.receiveShadows = !isAndroid;
         }
 
+        private static readonly List<(Vector3 at, Vector3 dir)> _shelters = new List<(Vector3, Vector3)>();
+        private static readonly List<Vector3> _lampPoles = new List<Vector3>();
+
+        /// <summary>A name sign never grows through a bus shelter's roof or a lamp pole: it stands at the shelter's end, or a step off the lamp.</summary>
+        private static Vector3 ClearSignSpot(Vector3 at, float yaw, float plateW)
+        {
+            foreach ((Vector3 stop, Vector3 dir) in _shelters)
+            {
+                Vector3 d = at - stop; d.y = 0f;
+                float along = Vector3.Dot(d, dir);
+                if (Mathf.Abs(along) < 2.6f && (d - dir * along).magnitude < 1.1f) at += dir * (-2.5f - along);
+            }
+            Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+            foreach (Vector3 lamp in _lampPoles)
+            {
+                Vector3 d = Quaternion.Inverse(turn) * (lamp - at);
+                if (Mathf.Abs(d.x) < plateW * 0.5f + 0.15f && Mathf.Abs(d.z) < 0.25f) at += turn * Vector3.forward * (d.z > 0f ? d.z - 0.4f : d.z + 0.4f);
+            }
+            return at;
+        }
+
         private void BuildRedIstanbulStreetSign(Transform parent, StreetSignDto sg)
         {
             GameObject root = new GameObject($"Sign_{sg.name}");
@@ -1660,39 +1678,14 @@ namespace OurWorld.World
             string labelText = sg.name.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
             int charCount = Mathf.Max(4, labelText.Length);
             float plateW = Mathf.Clamp(charCount * 0.092f + 0.38f, 1.35f, 2.85f);
-            float plateH = 0.38f;
-
-            // Slim dark-steel pole (keep solid CapsuleCollider so players/cars never walk or drive through sign posts!)
-            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.name = "Pole";
-            pole.transform.SetParent(root.transform, false);
-            pole.transform.localPosition = new Vector3(0f, 1.50f, 0f);
-            pole.transform.localScale = new Vector3(0.08f, 1.50f, 0.08f);
-            MeshRenderer pr = pole.GetComponent<MeshRenderer>();
-            pr.sharedMaterial = _trimDarkMat;
-            pr.shadowCastingMode = ShadowCastingMode.Off;
-
-            // Crisp white İBB border frame behind the red plaque
-            GameObject frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            frame.name = "PlaqueFrame";
-            frame.transform.SetParent(root.transform, false);
-            frame.transform.localPosition = new Vector3(0f, 2.95f, 0f);
-            frame.transform.localScale = new Vector3(plateW + 0.07f, plateH + 0.06f, 0.065f);
-            Destroy(frame.GetComponent<Collider>());
-            MeshRenderer fr = frame.GetComponent<MeshRenderer>();
-            fr.sharedMaterial = _whiteTrimMat;
-            fr.shadowCastingMode = ShadowCastingMode.Off;
-
-            // Classic opaque red Istanbul street plaque (thick enough to cleanly depth-occlude opposite side text!)
-            GameObject board = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            board.name = "Plaque";
-            board.transform.SetParent(root.transform, false);
-            board.transform.localPosition = new Vector3(0f, 2.95f, 0f);
-            board.transform.localScale = new Vector3(plateW, plateH, 0.082f);
-            Destroy(board.GetComponent<Collider>());
-            MeshRenderer br = board.GetComponent<MeshRenderer>();
-            br.sharedMaterial = _signRedMat;
-            br.shadowCastingMode = ShadowCastingMode.Off;
+            // Solid pole (players and cars never pass through it) with the enamel plate clamped on; the plate only stretches in width.
+            CapsuleCollider pole = root.AddComponent<CapsuleCollider>();
+            pole.center = new Vector3(0f, 1.5f, 0f);
+            pole.radius = 0.04f;
+            pole.height = 3f;
+            root.transform.position = ClearSignSpot(root.transform.position, sg.yaw, plateW);
+            WorldKit.Place("Sign_StreetPole", root.transform, Vector3.zero, shadows: false, name: "Pole");
+            WorldKit.Place("Sign_StreetPlate", root.transform, new Vector3(0f, 2.95f, 0f), 0f, 0u, new Vector3(plateW / 2f, 1f, 1f), false, "Plaque");
 
             // Double-sided crisp Turkish street name labels (parented to root with uniform scale + Cull Back shader so back text NEVER bleeds through!)
             float maxTextW = plateW - 0.28f;
@@ -1787,65 +1780,37 @@ namespace OurWorld.World
 
                 if (lm.kind == "mosque")
                 {
-                    // Photo-matched Hacı Ömer Camii (38 Hasan Sezai Sk. Google Street View!):
-                    // Cream stucco hall + signature deep forest-green cornice & corner pilasters +
-                    // tiered silver-lead domes + tall slim white minaret with forest-green base collar!
-                    CreateLmBox(root.transform, "Hall", new Vector3(0f, 4.1f, 0f), new Vector3(13.2f, 8.2f, 13.2f), _plasterMats[0], solid: true);
-                    // Forest-green horizontal cornices & 4 architectural corner pilasters
-                    CreateLmBox(root.transform, "GreenCorniceTop", new Vector3(0f, 8.15f, 0f), new Vector3(13.8f, 0.48f, 13.8f), _mosqueGreenMat, solid: false);
-                    CreateLmBox(root.transform, "GreenCorniceMid", new Vector3(0f, 4.35f, 0f), new Vector3(13.55f, 0.28f, 13.55f), _mosqueGreenMat, solid: false);
-                    CreateLmBox(root.transform, "GreenPlinth", new Vector3(0f, 0.55f, 0f), new Vector3(13.6f, 1.10f, 13.6f), _mosqueGreenMat, solid: false);
-                    for (int sx = -1; sx <= 1; sx += 2)
-                    {
-                        for (int sz = -1; sz <= 1; sz += 2)
-                        {
-                            CreateLmBox(root.transform, $"Pilaster_{sx}_{sz}", new Vector3(sx * 6.55f, 4.1f, sz * 6.55f), new Vector3(0.58f, 8.3f, 0.58f), _mosqueGreenMat, solid: false);
-                        }
-                    }
-                    // Arched glass prayer-hall window bands
-                    CreateLmBox(root.transform, "PrayerWinF", new Vector3(0f, 5.9f,  6.66f), new Vector3(8.4f, 1.9f, 0.12f), _glassMat, solid: false);
-                    CreateLmBox(root.transform, "PrayerWinB", new Vector3(0f, 5.9f, -6.66f), new Vector3(8.4f, 1.9f, 0.12f), _glassMat, solid: false);
-                    CreateLmBox(root.transform, "PrayerWinL", new Vector3(-6.66f, 5.9f, 0f), new Vector3(0.12f, 1.9f, 8.4f), _glassMat, solid: false);
-                    CreateLmBox(root.transform, "PrayerWinR", new Vector3( 6.66f, 5.9f, 0f), new Vector3(0.12f, 1.9f, 8.4f), _glassMat, solid: false);
-
-                    // Tiered drum + main lead silver dome + secondary portico silver domes + golden alem!
-                    CreateLmCyl(root.transform, "DomeDrum", new Vector3(0f, 9.1f, 0f), new Vector3(9.4f, 0.9f, 9.4f), _whiteTrimMat, solid: false);
-                    CreateLmSphere(root.transform, "MainDome", new Vector3(0f, 9.8f, 0f), new Vector3(10.2f, 6.2f, 10.2f), _domeSilverMat);
-                    CreateLmSphere(root.transform, "DomeAlem", new Vector3(0f, 13.3f, 0f), new Vector3(0.36f, 0.72f, 0.36f), _goldMat);
-                    CreateLmSphere(root.transform, "PorticoDomeL", new Vector3(-3.6f, 8.4f, 6.8f), new Vector3(3.4f, 2.4f, 3.4f), _domeSilverMat);
-                    CreateLmSphere(root.transform, "PorticoDomeC", new Vector3( 0.0f, 8.5f, 6.8f), new Vector3(3.8f, 2.7f, 3.8f), _domeSilverMat);
-                    CreateLmSphere(root.transform, "PorticoDomeR", new Vector3( 3.6f, 8.4f, 6.8f), new Vector3(3.4f, 2.4f, 3.4f), _domeSilverMat);
-
-                    // Tall slim white minaret with forest-green base collar & şerefe balcony trim!
-                    CreateLmBox(root.transform, "MinaretBase", new Vector3(7.6f, 2.1f, 6.3f), new Vector3(2.2f, 4.2f, 2.2f), _mosqueGreenMat, solid: true);
-                    CreateLmCyl(root.transform, "Minaret", new Vector3(7.6f, 11.4f, 6.3f), new Vector3(1.12f, 9.6f, 1.12f), _whiteTrimMat, solid: true);
-                    CreateLmCyl(root.transform, "MinaretSerefe", new Vector3(7.6f, 16.4f, 6.3f), new Vector3(1.85f, 0.45f, 1.85f), _mosqueGreenMat, solid: false);
-                    CreateLmSphere(root.transform, "MinaretCap", new Vector3(7.6f, 21.8f, 6.3f), new Vector3(1.22f, 2.8f, 1.22f), _domeSilverMat);
-                    CreateLmSphere(root.transform, "Alem", new Vector3(7.6f, 23.6f, 6.3f), new Vector3(0.30f, 0.60f, 0.30f), _goldMat);
+                    Transform mosque = new GameObject("Mosque").transform;
+                    mosque.SetParent(root.transform, false);
+                    mosque.localPosition = new Vector3(0f, 0.12f, -2f);
+                    mosque.localScale = Vector3.one * 0.83f;
+                    WorldKit.Place("Dist_Mosque", mosque, Vector3.zero);
+                    WorldKit.Solid("Hall", mosque, new Vector3(0f, 4.8f, 0f), new Vector3(16f, 9.6f, 16f));
+                    foreach (float x in new[] { -6.4f, -2.15f, 2.15f, 6.4f }) WorldKit.Solid("PorticoColumn", mosque, new Vector3(x, 2.2f, 11.1f), new Vector3(0.45f, 4.4f, 0.45f));
+                    foreach (float x in new[] { -8.8f, 8.8f }) WorldKit.Solid("Minaret", mosque, new Vector3(x, 5f, 7.8f), new Vector3(1.9f, 10f, 1.9f));
                 }
                 else if (lm.kind == "school")
                 {
                     // Sultanbeyli Mevlana Ortaokulu: 3-story cream-terracotta Turkish public school + flag pole + courtyard!
-                    CreateLmBox(root.transform, "SchoolMain", new Vector3(0f, 5.2f, -3.5f), new Vector3(19f, 10.4f, 10f), _plasterMats[0], solid: true);
-                    CreateLmBox(root.transform, "SchoolRoof", new Vector3(0f, 10.65f, -3.5f), new Vector3(19.6f, 0.5f, 10.6f), _roofTileMat, solid: false);
-                    CreateLmBox(root.transform, "SchoolGlassBand", new Vector3(0f, 5.4f, 1.56f), new Vector3(16.2f, 6.6f, 0.14f), _glassMat, solid: false);
-                    CreateLmCyl(root.transform, "FlagPole", new Vector3(-8.5f, 4.5f, 6.5f), new Vector3(0.12f, 4.5f, 0.12f), _whiteTrimMat, solid: false);
-                    CreateLmBox(root.transform, "TurkishFlag", new Vector3(-7.4f, 8.2f, 6.5f), new Vector3(2.1f, 1.3f, 0.06f), _signRedMat, solid: false);
+                    WorldKit.Place("Dist_School", root.transform, new Vector3(0f, 0.12f, -3.5f), 0f, 0u, new Vector3(0.86f, 1f, 0.94f));
+                    WorldKit.Solid("SchoolMain", root.transform, new Vector3(0f, 4.92f, -3.5f), new Vector3(20.6f, 9.6f, 10.3f));
+                    WorldKit.Solid("SchoolEntrance", root.transform, new Vector3(0f, 5.12f, 2.23f), new Vector3(5.85f, 10f, 1.13f));
                 }
                 else if (lm.kind == "library" || lm.kind == "civic")
                 {
-                    // Sultanbeyli Halk Kütüphanesi / Fatih Polis Merkezi Amirliği: Modern travertine & blue-glass civic building
-                    Material bodyMat = lm.kind == "library" ? _plasterMats[2] : _plasterMats[3];
-                    CreateLmBox(root.transform, "CivicBody", new Vector3(0f, 4.8f, -2.5f), new Vector3(17f, 9.6f, 11f), bodyMat, solid: true);
-                    CreateLmBox(root.transform, "GlassAtrium", new Vector3(0f, 4.6f, 3.08f), new Vector3(9.5f, 7.8f, 0.20f), _glassMat, solid: false);
-                    CreateLmBox(root.transform, "Canopy", new Vector3(0f, 3.4f, 4.4f), new Vector3(11.0f, 0.24f, 2.8f), _trimDarkMat, solid: false);
+                    Transform hall = new GameObject("CivicHall").transform;
+                    hall.SetParent(root.transform, false);
+                    hall.localPosition = new Vector3(0f, 0.12f, -2.5f);
+                    hall.localScale = new Vector3(0.74f, 0.9f, 0.8f);
+                    WorldKit.Place("Dist_CivicHall", hall, Vector3.zero);
+                    WorldKit.Solid("CivicBody", hall, new Vector3(0f, 6.5f, 0f), new Vector3(26f, 13f, 13f));
+                    foreach (float x in new[] { -4.8f, 4.8f }) WorldKit.Solid("PorticoColumn", hall, new Vector3(x, 1.8f, 8.9f), new Vector3(0.55f, 3.6f, 0.55f));
                 }
                 else
                 {
                     // Sütçüoğlu Pasta & Cafe: Corner Istanbul patisserie with striped awning & outdoor tea sets!
-                    CreateLmBox(root.transform, "CafeBuilding", new Vector3(0f, 4.0f, -2.5f), new Vector3(14f, 8.0f, 9.5f), _plasterMats[1], solid: true);
-                    CreateLmBox(root.transform, "CafeGlass", new Vector3(0f, 1.8f, 2.30f), new Vector3(11.2f, 2.9f, 0.12f), _glassMat, solid: false);
-                    CreateLmBox(root.transform, "CafeAwning", new Vector3(0f, 3.4f, 3.6f), new Vector3(12.0f, 0.18f, 2.6f), _awningTerracottaMat, solid: false);
+                    WorldKit.Place("City_3CS", root.transform, new Vector3(0f, 0.12f, -2.5f));
+                    WorldKit.Solid("CafeBuilding", root.transform, new Vector3(0f, 5.6f, -2.5f), new Vector3(11.4f, 11f, 10.2f));
                     OurWorldModelLibrary.InstantiateModel("OW_TeaGardenSet", root.transform, new Vector3(-3.6f, 0.12f, 6.2f), Quaternion.identity, Vector3.one, removeColliders: true);
                     OurWorldModelLibrary.InstantiateModel("OW_TeaGardenSet", root.transform, new Vector3( 3.6f, 0.12f, 6.2f), Quaternion.Euler(0f, 45f, 0f), Vector3.one, removeColliders: true);
                 }
@@ -1860,7 +1825,7 @@ namespace OurWorld.World
                 txtGo.transform.localPosition = new Vector3(0f, 0f, 0.62f);
                 txtGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 string title = lm.nameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
-                float fit = Mathf.Min(1f, 5.7f / (title.Length * 0.37f)); // a letter is about 0.37 m wide at full size, the board 6.2 m
+                float fit = Mathf.Min(1f, 5.7f / (title.Length * 0.42f)); // a letter is about 0.42 m wide at full size, the board 6.2 m
                 txtGo.transform.localScale = new Vector3(0.032f * fit, 0.24f * fit, 1f);
                 TextMesh tm = txtGo.AddComponent<TextMesh>();
                 tm.text = title;
@@ -1901,19 +1866,6 @@ namespace OurWorld.World
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = solid ? ShadowCastingMode.On : ShadowCastingMode.Off;
-        }
-
-        private static void CreateLmSphere(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat)
-        {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            Destroy(go.GetComponent<Collider>());
-            MeshRenderer mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = ShadowCastingMode.On;
         }
     }
 }

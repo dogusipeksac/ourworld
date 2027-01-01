@@ -27,6 +27,7 @@ namespace OurWorld.World
             {
                 prefab = Resources.Load<GameObject>(Root + model);
                 Cache[model] = prefab;
+                if (prefab == null) Debug.LogWarning("[WorldKit] model not found: " + model);
             }
             return prefab;
         }
@@ -75,6 +76,14 @@ namespace OurWorld.World
 
         /// <summary>Only a joinery / fabric accent (0..7); the wall keeps the colour of the model.</summary>
         public static uint Accent(int accent) => (uint)(16 + (accent & 7)) << 24;
+
+        /// <summary>Recolours the joinery / fabric slot of kit renderers already in the scene.</summary>
+        public static void SetAccent(GameObject go, int accent)
+        {
+            if (go == null) return;
+            foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>(true))
+                if (IsKit(r)) r.SetShaderUserValue(Accent(accent));
+        }
 
         // Same order as kAccent in WorldKit.shader (linear values there).
         private static readonly Color[] Accents =

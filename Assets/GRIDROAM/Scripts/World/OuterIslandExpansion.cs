@@ -212,7 +212,7 @@ namespace OurWorld.World
             }
 
             _detailWoodMat    = MakeDetailMat("MAT_OuterWood",    "ph_woodplanks_albedo");
-            _detailStoneMat   = MakeDetailMat("MAT_OuterStone",   "ph_cobblestone_albedo");
+            _detailStoneMat   = MakeDetailMat("MAT_OuterStone",   "gr_ashlar_albedo");
             _detailPlasterMat = MakeDetailMat("MAT_OuterPlaster", "facade_plaster_weathered_albedo");
             _detailRoofMat    = MakeDetailMat("MAT_OuterRoof",    "ph_rooftiles_albedo");
             _detailFabricMat  = MakeDetailMat("MAT_OuterFabric",  "fabric_linen_albedo");

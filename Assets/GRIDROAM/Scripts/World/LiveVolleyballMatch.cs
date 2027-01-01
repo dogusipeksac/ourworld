@@ -1376,7 +1376,10 @@ namespace OurWorld.World
                 HalfL);
 
             // Pre-trigger NPC swing animation right before ball arrival
-            if (!targetIsPlayer && !_npcSwingTriggered && remaining <= 0.22f && recvTeam[_targetIdx] != null && recvTeam[_targetIdx].gameObject.activeSelf)
+            // A set is met above the head in a small jump, a spike at the top of a high one: each starts early enough to be there in time.
+            bool isNpcSpike = _teamTouches >= 2 && !(_player != null && _targetTeam == 0 && _targetIdx == 0);
+            bool isNpcSet = !isNpcSpike && _flightEnd.y > 1.5f;
+            if (!targetIsPlayer && !_npcSwingTriggered && remaining <= (isNpcSpike ? 0.34f : isNpcSet ? 0.26f : 0.22f) && recvTeam[_targetIdx] != null && recvTeam[_targetIdx].gameObject.activeSelf)
             {
                 ProceduralHumanoid npcHitter = recvTeam[_targetIdx];
                 Vector3 dHitter = npcHitter.transform.localPosition - _flightEnd;
@@ -1387,7 +1390,6 @@ namespace OurWorld.World
                 if (dHitter.magnitude <= npcReach)
                 {
                     _npcSwingTriggered = true;
-                    bool isNpcSpike = _teamTouches >= 2 && !(_player != null && _targetTeam == 0 && _targetIdx == 0);
                     bool isLiberoDive = _targetTeam == 1 && _targetIdx == 1 && _teamTouches == 0 && dHitter.magnitude > 1.15f;
                     if (isLiberoDive)
                     {
@@ -1395,10 +1397,11 @@ namespace OurWorld.World
                     }
                     else
                     {
-                        npcHitter.PlaySportAnim(isNpcSpike ? SportAnimKind.VolleyballSpike : SportAnimKind.VolleyballBump, isNpcSpike ? 0.60f : 0.48f);
+                        npcHitter.PlaySportAnim(isNpcSpike ? SportAnimKind.VolleyballSpike : isNpcSet ? SportAnimKind.VolleyballBlock : SportAnimKind.VolleyballBump, isNpcSpike ? 0.60f : isNpcSet ? 0.54f : 0.48f);
                     }
                 }
             }
+            LeadHandsToBall(targetIsPlayer ? (_playerHitQueued ? _player.Humanoid : null) : _npcSwingTriggered ? recvTeam[_targetIdx] : null, remaining);
 
             // Smoothly steer NPCs toward cached 8 Hz AI targets
             if (_teal[0] != null && _teal[0].gameObject.activeSelf)
@@ -2410,6 +2413,24 @@ namespace OurWorld.World
             }
 
             _pauseTimer = _matchOver ? 0.85f : (setFinished ? 1.05f : 0.55f);
+        }
+
+        private ProceduralHumanoid _reaching;
+
+        /// <summary>Brings the hands to where the ball will be met. Looks only: the ball and its timing never depend on it.</summary>
+        private void LeadHandsToBall(ProceduralHumanoid hitter, float remaining)
+        {
+            if (_reaching != null && _reaching != hitter) _reaching.ReleaseHands(0.2f);
+            _reaching = hitter;
+            if (hitter == null) return;
+            float w = Mathf.SmoothStep(0f, 1f, 1f - remaining / 0.2f);
+            Vector3 ball = transform.TransformPoint(_flightEnd), up = Vector3.up, right = hitter.transform.right, fwd = hitter.transform.forward;
+            if (_teamTouches >= 2)
+                hitter.SetDualHandAction(true, Vector3.zero, ball - fwd * 0.10f + up * 0.05f, 0f, w);                                      // spike: one palm behind the ball
+            else if (_flightEnd.y > 1.5f)
+                hitter.SetDualHandAction(true, ball - right * 0.10f - up * 0.06f, ball + right * 0.10f - up * 0.06f, w, w, -4f * w, -22f * w);    // set: ball between the fingers
+            else
+                hitter.SetDualHandAction(true, ball - right * 0.05f - up * 0.13f, ball + right * 0.05f - up * 0.13f, w, w);                // dig: both arms under it
         }
 
         private void UpdateBallAndShadow(Vector3 ballPos, float dt)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using OurWorld.Core;
+using OurWorld.Player;
 using OurWorld.World;
 using UnityEngine;
 
@@ -15,6 +16,7 @@ namespace OurWorld.Agro
         public static readonly Rect Loading = Rect.MinMaxRect(157f, -12f, 197f, 11f);
         private sealed class Site { public AgroBuilding Data; public FarmBuildingDef Def; public Transform Root, Feed, Water, Dirt, Eggs; public int Shown = -1; public bool Building; }
         public AgroConstructionCrew Crew { get; private set; }
+        public SimulationHostNpc ForemanNpc { get; private set; }
         private readonly Dictionary<string, Site> _sites = new Dictionary<string, Site>(); private float _tick; private bool _cleared; private Transform _base; private TextMesh _sign;
         private static bool En => LocalizationService.IsEnglish;
         private static Material M(float r, float g, float b, float smooth = .15f, float metal = 0f) => SimKit.Mat(new Color(r, g, b), smooth, metal);
@@ -52,7 +54,24 @@ namespace OurWorld.Agro
             Transform o = SimKit.Group("Office", _base, Office, 0f);
             WorldKit.Place("Farm_Office", o, Vector3.zero);
             WorldKit.Solid("Desk", o, new Vector3(0f, .5f, 0f), new Vector3(1.4f, 1f, .5f)); WorldKit.Solid("Board", o, new Vector3(0f, 1.3f, .25f), new Vector3(2.4f, 2.6f, .14f));
-            _sign = SimKit.Sign("", o, new Vector3(0f, 1.75f, .17f), 0f, .036f, new Color(.2f, .14f, .08f)); SimKit.Prompt("agro_office", o, new Vector3(0f, 0f, -.8f), 2.6f, "Çiftlik Yönetimi", "Farm Management"); SimKit.NightLamp(o, new Vector3(0f, 3f, -.5f), 12f, 9f);
+            _sign = SimKit.Sign("", o, new Vector3(0f, 1.75f, .17f), 0f, .036f, new Color(.2f, .14f, .08f));
+            InteractableTrigger officeTrig = SimKit.Prompt("agro_office", o, new Vector3(0f, 0f, -.8f), 2.6f,
+                "💬 İlyas Dayı ile konuş · Aydos Çiftliği",
+                "💬 Talk to Uncle İlyas · Aydos Farm");
+            officeTrig.Configure(InteractableKind.TownCitizen, "agro_office", "ui.btn.talk", 2.6f);
+            ForemanNpc = SimulationHostNpc.Spawn(
+                o,
+                "AgroForemanNpc_Ilyas",
+                new Vector3(-1.18f, 0f, -0.35f),
+                145f,
+                "İlyas Dayı",
+                CharacterArchetype.ElderMale,
+                new Color(0.36f, 0.48f, 0.24f),
+                new Color(0.22f, 0.18f, 0.14f),
+                paletteSeed: 6,
+                ambientGreetingTr: "Bereketli günler Deniz! Çiftlik işleri için yanıma gel!",
+                ambientGreetingEn: "Good day, Deniz! Come talk to me about the farm!");
+            SimKit.NightLamp(o, new Vector3(0f, 3f, -.5f), 12f, 9f);
             Transform well = SimKit.Group("Well", _base, Well);
             WorldKit.Place("Farm_Well", well, Vector3.zero);
             var ring = well.gameObject.AddComponent<CapsuleCollider>(); ring.radius = 1f; ring.height = 3f; ring.center = new Vector3(0f, 1f, 0f);

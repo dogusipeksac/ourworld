@@ -158,7 +158,7 @@ namespace OurWorld.World
                     Transform st = _fountainStreams[i];
                     if (st == null) continue;
                     float pulse = 0.88f + Mathf.Sin(t * 11f + i * 2.1f) * 0.14f;
-                    st.localScale = new Vector3(0.036f * pulse, 0.34f, 0.036f * pulse);
+                    st.localScale = new Vector3(0.022f * pulse, 0.25f, 0.022f * pulse);
                 }
             }
 
@@ -177,11 +177,11 @@ namespace OurWorld.World
         {
             LoadSet(SurfaceClass.Grass, "ph_grass");
             LoadSet(SurfaceClass.Plaster, "ph_plaster");
-            LoadSet(SurfaceClass.Cobblestone, "ph_cobblestone");
+            LoadSet(SurfaceClass.Cobblestone, "gr_paving");
             LoadSet(SurfaceClass.SidewalkKilit, "hamidiye_kilitparke_red");
             if (!_textures.ContainsKey(SurfaceClass.SidewalkKilit))
             {
-                LoadSet(SurfaceClass.SidewalkKilit, "ph_cobblestone");
+                LoadSet(SurfaceClass.SidewalkKilit, "gr_sett");
             }
             // Prefer photo-matched Sultanbeyli Hamidiye sun-baked asphalt so core & outer streets blend seamlessly!
             LoadSet(SurfaceClass.Asphalt, "hamidiye_asphalt");
@@ -435,7 +435,7 @@ namespace OurWorld.World
                 SurfaceClass.Grass => 7.5f,
                 SurfaceClass.Asphalt => 5.5f,
                 SurfaceClass.SidewalkKilit => 2.5f,
-                SurfaceClass.Cobblestone => 3.2f,
+                SurfaceClass.Cobblestone => 3.0f,
                 SurfaceClass.Sand => 4.2f,
                 SurfaceClass.RoofTiles => 3.0f,
                 SurfaceClass.WoodPlanks => 2.4f,
@@ -634,7 +634,7 @@ namespace OurWorld.World
                     // Vary umbrella colors (terracotta & turquoise) for lively Istanbul cafe rhythm!
                     if (i % 2 == 1)
                     {
-                        OurWorldModelLibrary.TintMaterialByKeyword(set, "TerracottaWarm", new Color(0.11f, 0.56f, 0.60f));
+                        WorldKit.SetAccent(set, 5);
                     }
 
                     // Solid center bistro table + umbrella pole collider (keeps left/right chair sit zones clear!)
@@ -680,8 +680,8 @@ namespace OurWorld.World
                         stream.name = $"FountainWaterStream_{s}";
                         Destroy(stream.GetComponent<Collider>());
                         stream.transform.SetParent(f.transform, false);
-                        stream.transform.localPosition = new Vector3(s * 0.28f, 0.94f, 0.80f);
-                        stream.transform.localScale = new Vector3(0.035f, 0.34f, 0.035f);
+                        stream.transform.localPosition = new Vector3(s * 0.28f, 0.855f, 0.80f); // tap mouth 1.11, trough water .60
+                        stream.transform.localScale = new Vector3(0.022f, 0.25f, 0.022f);
                         MeshRenderer mr = stream.GetComponent<MeshRenderer>();
                         if (mr != null)
                         {
@@ -870,7 +870,7 @@ namespace OurWorld.World
             (Vector3 pos, float yaw, bool teal)[] awnings =
             {
                 (new Vector3(-32.5f, 3.05f, 6.45f),  180f, false),
-                (new Vector3(-16.5f, 3.05f, 6.25f),  180f, true),
+                (new Vector3(-15.8f, 3.05f, 6.25f),  180f, true),
                 (new Vector3(-31.2f, 3.05f, -6.45f), 0f, true),
                 (new Vector3(44.0f,  3.05f, -6.85f), 0f, false)
             };
@@ -880,7 +880,7 @@ namespace OurWorld.World
                 GameObject aGo = OurWorldModelLibrary.InstantiateModel("OW_ShopAwning", root, aw.pos, Quaternion.Euler(0f, aw.yaw, 0f), Vector3.one);
                 if (aGo != null && aw.teal)
                 {
-                    OurWorldModelLibrary.TintMaterialByKeyword(aGo, "Kuzeyyaka IslandCrimson", new Color(0.10f, 0.56f, 0.62f));
+                    WorldKit.SetAccent(aGo, 5);
                 }
             }
         }
@@ -900,6 +900,10 @@ namespace OurWorld.World
                 Vector3 mp = mech.transform.position;
                 mech.transform.position = new Vector3(25.85f, mp.y, mp.z);
             }
+
+            // The bin's handle bar ran through the power pole beside it.
+            GameObject bin = GameObject.Find("Dumpster_SeyyidKutup_02");
+            if (bin != null) bin.transform.position += new Vector3(0f, 0f, bin.transform.position.z > 5.3f ? 0.15f : -0.15f);
 
             GameObject shop58 = GameObject.Find("Selman_No58_OrangeShop_ArchGate");
             if (shop58 != null)

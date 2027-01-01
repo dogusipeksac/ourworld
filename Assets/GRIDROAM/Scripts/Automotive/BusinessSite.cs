@@ -38,6 +38,7 @@ namespace OurWorld.Automotive
 
         private readonly List<Guest> _guests = new List<Guest>();
         private readonly Transform[] _roots = new Transform[2];
+        private readonly SimulationHostNpc[] _deskHosts = new SimulationHostNpc[2];
         private readonly int[] _builtTier = { -2, -2 };
         private readonly ProceduralHumanoid[] _workers = new ProceduralHumanoid[8];
         private readonly System.Random _rnd = new System.Random();
@@ -85,8 +86,69 @@ namespace OurWorld.Automotive
         private void Interacted(InteractableTrigger t)
         {
             if (t == null) return;
-            if (t.InteractableId == "auto_business_repair") BusinessPanel.Open(false);
-            else if (t.InteractableId == "auto_business_wash") BusinessPanel.Open(true);
+            if (t.InteractableId == "auto_business_repair") OpenBusinessHostConversation(wash: false, t.transform);
+            else if (t.InteractableId == "auto_business_wash") OpenBusinessHostConversation(wash: true, t.transform);
+        }
+
+        private void OpenBusinessHostConversation(bool wash, Transform fallbackSpeaker)
+        {
+            AutoBusiness b = Data(wash);
+            bool owned = b != null && b.owned;
+            int cash = b != null ? b.cash : 0;
+
+            string hostName = wash ? "Sinan Usta" : "Cemal Usta";
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = _deskHosts[wash ? 1 : 0],
+                FallbackSpeaker = fallbackSpeaker,
+                NpcName = hostName,
+                RoleTr = wash ? "Yıkama Sorumlusu  ·  Oto Yıkama İşletmesi" : "Tamirhane Ustabaşı  ·  Oto Tamir İşletmesi",
+                RoleEn = wash ? "Wash Supervisor  ·  Car Wash Business" : "Workshop Foreman  ·  Auto Repair Business",
+                BadgeTr = owned ? $"Kasa: {cash} ₺" : "Devren İşletme",
+                BadgeEn = owned ? $"Till: {cash} ₺" : "For Takeover",
+                AccentColor = wash ? new Color(0.20f, 0.78f, 0.86f, 1f) : new Color(0.96f, 0.66f, 0.20f, 1f),
+                IsCurrentlyActive = false,
+
+                GreetingTr = owned
+                    ? (wash
+                        ? $"Hoş geldin patron! Yıkama peronlarında işler tıkırında (Kasada {cash} ₺ birikti). Müşteri araçlarına ve işletme defterine bakalım mı?"
+                        : $"Hoş geldin patron! Tamirhanede işler yürüyor (Kasada {cash} ₺ var). Gelen müşteri araçlarına ve personel durumuna bakalım mı?")
+                    : (wash
+                        ? "Selam Deniz! Bu oto yıkama tesisini devrediyoruz. Kendi işletmeni açıp müşteri almaya ve personel çalıştırmaya ne dersin?"
+                        : "Selam Deniz! Yan taraftaki bu müşteri tamirhanesi devren kiralık. Devralıp kendi oto servis işletmeni kurmak ister misin?"),
+                GreetingEn = owned
+                    ? (wash
+                        ? $"Welcome back, boss! The wash bays are rolling ({cash} ₺ in the till). Want to check queued customers and the business book?"
+                        : $"Welcome back, boss! The workshop is humming ({cash} ₺ in the till). Ready to review customer jobs and staff?")
+                    : (wash
+                        ? "Hey Deniz! This car wash site is up for takeover. Interested in opening your own wash business and running a crew?"
+                        : "Hey Deniz! This customer repair workshop is available to take over. Want to run your own garage business?"),
+                WantStartChoiceTr = owned
+                    ? "1. Usta, işletme ve müşteri listesine bakalım"
+                    : "1. İşletmeyi devralıp işe başlamak istiyorum",
+                WantStartChoiceEn = owned
+                    ? "1. Let's check the customers & business book"
+                    : "1. I'd like to take over and start the business",
+                PlayerWantStartLineTr = owned
+                    ? $"Kolay gelsin {hostName}, gelen müşterilere ve kasa defterine bakalım."
+                    : $"Merhaba {hostName}, bu işletmeyi devralıp çalıştırmak istiyorum. Nasıl işliyor?",
+                PlayerWantStartLineEn = owned
+                    ? $"Good work {hostName}, let's check incoming jobs and the till."
+                    : $"Hi {hostName}, I want to run this business. How does it work?",
+                BriefingTr = wash
+                    ? "İşletmeyi açtıktan sonra fiyatlarını belirleyip gelen müşterilere teklif verirsin. İstersen aracı perona alıp köpük, fırça ve durulama adımlarını bizzat kendin yaparsın, istersen yıkamacı personel işe alıp kasada biriken geliri toplarsın!"
+                    : "Tamirhaneyi devraldığında müşteriler arızalı araçlarıyla sıraya girer. Depoda yedek parça bulundurup fiyat teklifi ver; aracı perona alıp kendin de tamir edebilirsin, usta personel işe alıp otomatik gelir de toplayabilirsin!",
+                BriefingEn = wash
+                    ? "Once opened, set your wash prices and quote arriving drivers. You can wash and detail queued cars yourself step-by-step in the bay, or hire wash staff and collect profits from the till!"
+                    : "Once you take over the workshop, drivers pull in with repair requests. Keep parts in stock, quote customers, and either wrench on cars yourself or hire mechanics to earn automatically!",
+                ConfirmStartChoiceTr = "1. Anlaştık usta, işletme defterini açalım! ▶",
+                ConfirmStartChoiceEn = "1. Got it, open the business ledger! ▶",
+                StartSendOffTr = wash ? "Peronlar emrinde Deniz, bol kazançlar!" : "Tamirhane emrinde Deniz, hayırlı işler!",
+                StartSendOffEn = "The bays are yours, Deniz — good business!",
+                TipReplyTr = "Fiyat çarpanını makul tutup kaliteli işçilik çıkarırsan işletme itibarı yükselir ve kapıda müşteri kuyruğu eksik olmaz!",
+                TipReplyEn = "Keep prices fair and quality high to boost your reputation and keep a steady stream of customers arriving!",
+                OnStartConfirmed = () => BusinessPanel.Open(wash)
+            });
         }
 
         private void Update()
@@ -381,7 +443,26 @@ namespace OurWorld.Automotive
             WorldKit.Place("Service_Counter", desk, Vector3.zero, 0f, WorldKit.Accent(wash ? 5 : 3)); WorldKit.Solid("Counter", desk, new Vector3(0f, .53f, 0f), new Vector3(1.5f, 1.06f, .6f));
             for (int i = 0; i < 6; i++) SimKit.Box("SlotLine", root, new Vector3((i - 2.5f) * 3.4f + (i < 3 ? 0f : 0f), .035f, 19f), new Vector3(.1f, .01f, 4.4f), white);
             SimKit.NightLamp(root, new Vector3(0f, 3.7f, 3f), 18f, 22f); SimKit.NightLamp(root, new Vector3(0f, 4.4f, 9f), 20f, 16f);
-            SimKit.Prompt(wash ? "auto_business_wash" : "auto_business_repair", root, new Vector3(side, .1f, 7.6f), 2.2f, tier < 0 ? "İşletmeyi incele" : "İşletme defteri", tier < 0 ? "Look at the business" : "Business book");
+            InteractableTrigger bizTrig = SimKit.Prompt(wash ? "auto_business_wash" : "auto_business_repair", root, new Vector3(side, .1f, 7.6f), 2.4f,
+                wash ? "💬 Sinan Usta ile konuş · Oto Yıkama İşletmesi" : "💬 Cemal Usta ile konuş · Tamirhane İşletmesi",
+                wash ? "💬 Talk to Sinan · Car Wash Business" : "💬 Talk to Cemal · Workshop Business");
+            bizTrig.Configure(InteractableKind.TownCitizen, wash ? "auto_business_wash" : "auto_business_repair", "ui.btn.talk", 2.4f);
+            _deskHosts[wash ? 1 : 0] = SimulationHostNpc.Spawn(
+                root,
+                wash ? "BusinessWashHost_Sinan" : "BusinessRepairHost_Cemal",
+                new Vector3(side, 0f, 5.75f),
+                0f,
+                wash ? "Sinan Usta" : "Cemal Usta",
+                CharacterArchetype.Shopkeeper,
+                wash ? new Color(0.14f, 0.56f, 0.74f) : new Color(0.76f, 0.38f, 0.14f),
+                new Color(0.13f, 0.16f, 0.22f),
+                paletteSeed: wash ? 8 : 9,
+                ambientGreetingTr: wash
+                    ? "Hoş geldin Deniz! Oto yıkama işletmesine bakmak için masaya gel!"
+                    : "Hoş geldin Deniz! Tamirhane işleri için tezgâha buyur!",
+                ambientGreetingEn: wash
+                    ? "Welcome Deniz! Step up to the counter for the car wash business!"
+                    : "Welcome Deniz! Step over to the desk for workshop business!");
             WorldPlacementValidator.AuditBuilt(wash ? "OwnedCarWash" : "OwnedWorkshop", root);
             PlayerModeController.Instance?.RefreshInteractablesCache();
         }

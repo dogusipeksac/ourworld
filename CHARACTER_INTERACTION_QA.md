@@ -12,13 +12,13 @@
 |---|---|---|
 | Boşta → yürüme → koşma → durma | Basılı ayağın dünya koordinatı, adım ile hız uyumu, kalçanın toparlanması | A · ayak kayması ölçüldü, duruş kareleri görüldü |
 | Yerinde ve hareketli dönüş | Sabit destek ayağı, başın öncülüğü, çapraz adım | C · yakından izlenmedi |
-| Eğim, merdiven, atlama, iniş | Tabanın yüzeye uzaklığı ve dizin bükülme yönü | B · 14 derece eğim ve 15 cm basamak ölçüldü. Atlama yakından izlenmedi |
+| Eğim, merdiven, atlama, iniş | Tabanın yüzeye uzaklığı ve dizin bükülme yönü | B · 14 derece eğim ve 15 cm basamak ölçüldü. Oyuncunun atlama ve inişi animsport ile ölçüldü |
 | Otur, kalk, araca bin ve in | Kalça ve koltuk, kapı kolu, direksiyon, gidon, ayaklar | B · bisiklet ve motosiklet görüldü, araba botla çalıştı |
 | Yaklaş → çalış → uzaklaş | 23 işin her birinde ilk temas karesi, oyun sonucu ve ayrılma | A · 23 işin hepsi doruğa ulaştı ve bitti |
 | Al → incele → taşı → bırak veya fırlat | İki avuçta yük, gövdeyle kesişme ve bırakma hızı | B · al, taşı, bırak görüldü. Fırlatma izlenmedi |
 | Alışveriş ve çantadan tüketim | Raf, avuç, ağız, son yudum veya ısırık ve envanter farkı | A · 24 ürün ve 4 tüketim görüldü |
-| Esc, yeni eylem ve devre dışı kalma | Kilit açılması, geçici nesne temizliği, sonuç sayısı | C · oyun botlarında hata yok, ayrı senaryo yok |
-| Spor ve dalış | Temasın top veya su olayına zaman farkı, sağ ve sol taraf | C · botlar çalıştı, topla temas anı ölçülmedi |
+| Esc, yeni eylem ve devre dışı kalma | Kilit açılması, geçici nesne temizliği, sonuç sayısı | B · animdaily `cut`: iptal, korna, konuşma, çarpma, yumruk, yağmur, gizlenme ve uzaklık 5 işte denendi |
+| Spor ve dalış | Temasın top veya su olayına zaman farkı, sağ ve sol taraf | B · animsport temas anında elin veya ayağın topa uzaklığını yazar. Servis, smaç ve futbol şutu hâlâ açık |
 | Kalabalık NPC sahnesi | Çocuk, yetişkin ve yaşlı oranları, yinelenen jestlerin fazı, LOD geçişi | A · 28 kişi, 22–24 farklı bekleme anı, 16–17 farklı tempo |
 
 Her satırda normal hız, yavaş çekim ve gerçek kamera kaydını aynı eylem başlangıcıyla eşleştir. Yakın çekimde ön, arka, iki yan ve üstten bak. Hazırlık, temas, geri dönüş ve döngü sınırını ayır. Önceki ve yeni sürümde karakter, hedef, kamera ve hız aynı kalmalı.
@@ -48,8 +48,18 @@ Her satırda normal hız, yavaş çekim ve gerçek kamera kaydını aynı eylem 
 | animslope | Eğim ve basamakta ayak ile zemin arası |
 | animstates | 36 duruş ve spor hareketi, kare başına el ve kalça hızı |
 | animcrowd | 28 kişilik kalabalık, çeşitlilik ve süre |
+| animdaily | NPC telefonu, fotoğraf, bank, kesilmeler (`cut`), zeminde süpürme (`ground`), belediye süpürgecisi ve vardiya işçisi (`municipal`) |
+| animsport | Oyuncu inişi, basketbol, futbol ve voleybolda topla temas (`landing`, `basketball`, `football`, `volleyball`) |
 
 Test sahnesinde yalnızca kamera çekim yaparken güncellenen gövde sahte sıçrama gösterir. Yeni kip yazarken `AnimatorCullingMode.AlwaysAnimate` kullan. İlk kaydın ilk karesindeki T-pozu da açılıştan gelir, oyun hatası değildir.
+
+## Koşular (2027-01-01, Unity 6000.4.4f1, editör)
+
+- Son kodla: EditMode 192/192, transport ve raf silme (`animjobs`, 7 gövde) temiz.
+- Son düzeltmeden (rafa yaklaşma) hemen önceki kodla temiz: animjobs, animdaily (bench, cut, photo, ground), animloco (Elif, Kaan, Ayla), animsport, animstates, animcrowd.
+- animdaily içindeki "BUG: bench found" bir hata değil, koltuğu yoldan geçen biri almış.
+- El katmanı 28 kişide kare başına 0,20 ms (editör).
+- Android 1.8.0 (21) paketi emülatörde açıldı, sokakta yüründü. Gerçek telefonda denenmedi.
 
 ## Son koşular (2026-12-22, Unity 6000.4.4f1, editör)
 

@@ -373,6 +373,15 @@ namespace OurWorld.World
             return WorldSurface.Adapt(m);
         }
 
+        /// <summary>Few repeat counts keep the material count low, close enough together that stones stay square.</summary>
+        private static int RepeatBucket(int n)
+        {
+            int best = 1;
+            foreach (int b in new[] { 1, 2, 3, 4, 6, 8, 12, 16, 24 })
+                if (Mathf.Abs(b - n) < Mathf.Abs(best - n)) best = b;
+            return best;
+        }
+
         private Material GetWorldTiledMaterial(Material baseMat, Vector3 scale)
         {
             if (baseMat == null || !baseMat.HasProperty(BaseMapId) || baseMat.GetTexture(BaseMapId) == null)
@@ -384,11 +393,13 @@ namespace OurWorld.World
             float tileMeters = 4.2f;
             string n = baseMat.name;
             if (n.Contains("Asphalt")) tileMeters = 6.5f;
+            else if (n.Contains("Plaza")) tileMeters = 3.0f;      // real size of the slabs in gr_paving
+            else if (n.Contains("Sidewalk")) tileMeters = 2.5f;
             else if (n.Contains("Grass")) tileMeters = 8.0f;
             else if (n.Contains("Plaster")) tileMeters = 5.5f;
             else if (n.Contains("Wood")) tileMeters = 2.6f;
             else if (n.Contains("RoofTile")) tileMeters = 3.2f;
-            else if (n.Contains("Fortress") || n.Contains("Stone")) tileMeters = 3.8f;
+            else if (n.Contains("Fortress") || n.Contains("Stone")) tileMeters = 3.0f;
 
             // For vertical walls (height > depth or width), tile across width x height; for slabs, width x depth
             bool isWall = scale.y > Mathf.Min(scale.x, scale.z) * 1.4f && scale.y > 1.2f;
@@ -400,8 +411,8 @@ namespace OurWorld.World
             if (Application.platform == RuntimePlatform.Android)
             {
                 // Quantize UV repeat buckets on Android so GPU Instancing & SRP Batcher merge 5x more walls/roads!
-                tx = tx <= 1 ? 1 : (tx <= 3 ? 2 : (tx <= 6 ? 4 : (tx <= 12 ? 8 : 16)));
-                ty = ty <= 1 ? 1 : (ty <= 3 ? 2 : (ty <= 6 ? 4 : (ty <= 12 ? 8 : 16)));
+                tx = RepeatBucket(tx);
+                ty = RepeatBucket(ty);
             }
             if (tx == 1 && ty == 1) return baseMat;
 
@@ -428,12 +439,12 @@ namespace OurWorld.World
 
             _asphaltMat         = CreateMat(lit, "MAT_Dist_Asphalt",          new Color(0.76f, 0.78f, 0.80f), 0.28f, 0.02f, null, "ph_asphalt",     0.85f);
             _laneWhiteMat       = CreateMat(lit, "MAT_Dist_LaneMark",         new Color(0.93f, 0.93f, 0.91f), 0.16f);
-            _sidewalkMat        = CreateMat(lit, "MAT_Dist_Sidewalk_Parke",   new Color(0.88f, 0.85f, 0.80f), 0.24f, 0.00f, null, "ph_cobblestone", 0.90f);
-            _plazaTravertineMat = CreateMat(lit, "MAT_Dist_Plaza_Travertine", new Color(0.96f, 0.93f, 0.87f), 0.32f, 0.00f, null, "ph_cobblestone", 0.68f);
+            _sidewalkMat        = CreateMat(lit, "MAT_Dist_Sidewalk_Parke",   new Color(0.97f, 0.95f, 0.94f), 0.18f, 0.00f, null, "hamidiye_kilitparke_red", 0.80f);
+            _plazaTravertineMat = CreateMat(lit, "MAT_Dist_Plaza_Travertine", new Color(0.98f, 0.96f, 0.92f), 0.28f, 0.00f, null, "gr_paving", 0.85f);
             _parkGrassMat       = CreateMat(lit, "MAT_Dist_Park_Grass",       new Color(0.80f, 0.92f, 0.72f), 0.12f, 0.00f, null, "ph_grass",       0.85f);
             _joggingTrackMat    = CreateMat(lit, "MAT_Dist_Track",            new Color(0.78f, 0.34f, 0.26f), 0.24f, 0.00f, null, "ph_asphalt",     0.45f);
-            _stoneFortressMat   = CreateMat(lit, "MAT_Dist_Fortress_Stone",   new Color(0.82f, 0.77f, 0.69f), 0.18f, 0.00f, null, "ph_cobblestone", 1.25f);
-            _stoneDarkMat       = CreateMat(lit, "MAT_Dist_StoneDark",        new Color(0.56f, 0.54f, 0.50f), 0.20f, 0.04f, null, "ph_cobblestone", 1.15f);
+            _stoneFortressMat   = CreateMat(lit, "MAT_Dist_Fortress_Stone",   new Color(0.92f, 0.89f, 0.84f), 0.14f, 0.00f, null, "gr_ashlar", 1.05f);
+            _stoneDarkMat       = CreateMat(lit, "MAT_Dist_StoneDark",        new Color(0.68f, 0.66f, 0.63f), 0.16f, 0.00f, null, "gr_ashlar", 1.05f);
             _roofTileMat        = CreateMat(lit, "MAT_Dist_RoofTile_Kiremit", new Color(0.92f, 0.68f, 0.56f), 0.24f, 0.00f, null, "ph_rooftiles",   1.15f);
             _mosqueDomeMat      = CreateMat(lit, "MAT_Dist_MosqueDome",       new Color(0.58f, 0.62f, 0.67f), 0.52f, 0.42f);
             _glassBlueMat       = CreateMat(lit, "MAT_Dist_Glass",            new Color(0.18f, 0.42f, 0.62f), 0.92f, 0.34f);
@@ -875,7 +886,7 @@ namespace OurWorld.World
                 GameObject set = OurWorldModelLibrary.InstantiateModel("OW_TeaGardenSet", propsRoot, teaSets[i].pos, Quaternion.Euler(0f, teaSets[i].yaw, 0f), Vector3.one, removeColliders: true);
                 if (set != null)
                 {
-                    if (i % 2 == 1) OurWorldModelLibrary.TintMaterialByKeyword(set, "TerracottaWarm", new Color(0.11f, 0.56f, 0.60f));
+                    if (i % 2 == 1) WorldKit.SetAccent(set, 5);
                     WorldPhysicsSolidifier.EnsureBoxCollider(set, new Vector3(0f, 0.52f, 0f), new Vector3(0.92f, 1.04f, 0.92f));
                 }
             }
@@ -1103,7 +1114,7 @@ namespace OurWorld.World
             foreach (float x in new[] { -6.4f, -2.15f, 2.15f, 6.4f }) WorldKit.Solid("Camii_Col", m.transform, new Vector3(x, 2.2f, 11.1f), new Vector3(0.45f, 4.4f, 0.45f));
             foreach (float x in new[] { -8.8f, 8.8f }) WorldKit.Solid("Camii_Minaret", m.transform, new Vector3(x, 5f, 7.8f), new Vector3(1.9f, 10f, 1.9f));
 
-            BuildSignBoard(m.transform, new Vector3(0f, 5.5f, 11.45f), 180f, title, "KUZEYYAKA", AccDark);
+            BuildKitabe(m.transform, new Vector3(0f, 5.5f, 11.45f), 180f, title);
         }
 
         private static void AddInvisibleColliderBox(Transform parent, string name, Vector3 localPos, Vector3 size)
@@ -1131,6 +1142,7 @@ namespace OurWorld.World
                 AddInvisibleColliderBox(metro.transform, "Col_MetroSideL",    new Vector3(-5.25f, 0.90f, -0.15f), new Vector3(0.40f, 1.8f, 5.85f));
                 AddInvisibleColliderBox(metro.transform, "Col_MetroSideR",    new Vector3( 5.25f, 0.90f, -0.15f), new Vector3(0.40f, 1.8f, 5.85f));
                 AddInvisibleColliderBox(metro.transform, "Col_MetroTotem",    new Vector3(-7.40f, 3.40f,  2.20f), new Vector3(0.75f, 6.8f, 0.65f));
+                AddInvisibleColliderBox(metro.transform, "Col_MetroTickets",  new Vector3(3.95f, 0.90f, -2.67f), new Vector3(1.90f, 1.8f, 0.50f)); // ticket machines
             }
             else
             {
@@ -1247,8 +1259,8 @@ namespace OurWorld.World
                     GameObject stream = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                     stream.name = $"Cesme_Stream_{s}";
                     stream.transform.SetParent(f.transform, false);
-                    stream.transform.localPosition = new Vector3(s * 0.28f, 0.94f, 0.80f);
-                    stream.transform.localScale = new Vector3(0.036f, 0.34f, 0.036f);
+                    stream.transform.localPosition = new Vector3(s * 0.28f, 0.855f, 0.80f); // tap mouth 1.11, trough water .60
+                    stream.transform.localScale = new Vector3(0.022f, 0.25f, 0.022f);
                     Destroy(stream.GetComponent<Collider>());
                     SetupMeshMat(stream, _waterBlueMat, castShadows: false);
                     _fountainJets.Add(stream.transform);
@@ -1405,7 +1417,7 @@ namespace OurWorld.World
 
             // Central Pump Island + Real Working FuelPump Trigger!
             WorldKit.Solid("PumpIsland", st.transform, new Vector3(0f, 0.95f, 0f), new Vector3(1.1f, 1.9f, 0.85f));
-            BuildSignTextMesh(st.transform, new Vector3(0f, 4.81f, 4.33f), Quaternion.Euler(0f, 180f, 0f), "AYDOS PETROL · 7/24", 0.12f, 40, Color.white);
+            BuildSignTextMesh(st.transform, new Vector3(0f, 4.81f, 4.40f), Quaternion.Euler(0f, 180f, 0f), "AYDOS PETROL · 7/24", 0.12f, 40, Color.white);
 
             GameObject pumpTrigGo = new GameObject("TurgutReis_FuelPump");
             pumpTrigGo.transform.SetParent(st.transform, false);
@@ -1595,6 +1607,17 @@ namespace OurWorld.World
 
             NightLight nl = lamp.AddComponent<NightLight>();
             nl.Configure(pt, mr != null ? new Renderer[] { mr } : Array.Empty<Renderer>(), new Color(1.0f, 0.82f, 0.48f) * 2.2f);
+        }
+
+        /// <summary>Inscription slab of a mosque: gilded letters on dark green marble in a moulded frame.</summary>
+        private void BuildKitabe(Transform parent, Vector3 localPos, float yaw, string line)
+        {
+            GameObject board = new GameObject($"Sign_{line}");
+            board.transform.SetParent(parent, false);
+            board.transform.localPosition = localPos;
+            board.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            WorldKit.Place("Dist_Kitabe", board.transform, Vector3.zero, 180f);
+            BuildSignTextMesh(board.transform, new Vector3(0f, 0f, -0.10f), Quaternion.identity, line, 0.068f, 44, new Color(0.86f, 0.72f, 0.42f));
         }
 
         private void BuildSignBoard(Transform parent, Vector3 localPos, float yaw, string line1, string line2, int accent)

@@ -18,7 +18,8 @@ namespace OurWorld.Player
         /// <param name="speed">Real speed divided by the body's scale, m/s.</param>
         /// <param name="walkParam">Blend tree threshold of the walk clip.</param>
         /// <param name="runParam">Blend tree threshold of the run clip.</param>
-        public static void Solve(float speed, float walkNative, float runNative, float walkParam, float runParam, out float param, out float rate)
+        /// <param name="jogExtra">Measured share by which one avatar's blend outruns the formula.</param>
+        public static void Solve(float speed, float walkNative, float runNative, float walkParam, float runParam, out float param, out float rate, float jogExtra = 0f)
         {
             if (speed <= walkNative)
             {
@@ -32,6 +33,7 @@ namespace OurWorld.Player
             param = Mathf.Lerp(walkParam, runParam, mix);
             float walkWeight = (1f - mix) * WalkToRunCycleRatio;
             float blendNative = (walkWeight * walkNative + mix * runNative) / (walkWeight + mix);
+            blendNative *= 1f + jogExtra * 6.75f * mix * (1f - mix) * (1f - mix);          // peaks at a third of the way to the run
             rate = Mathf.Clamp(speed / blendNative, 0.42f, 1.6f);
         }
 

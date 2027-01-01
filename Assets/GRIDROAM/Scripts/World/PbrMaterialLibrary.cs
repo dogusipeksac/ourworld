@@ -269,13 +269,13 @@ namespace OurWorld.World
                 // CONSTRUCTION
                 PbrSurfaceId.Concrete        => new Spec(new Color(0.74f, 0.74f, 0.72f), 0.00f, 0.22f, "hamidiye_concrete_slab_albedo", "hamidiye_concrete_slab_normal", 0.85f, 3.0f),
                 PbrSurfaceId.Plaster         => new Spec(new Color(0.88f, 0.84f, 0.77f), 0.00f, 0.16f, "facade_plaster_weathered_albedo", "ph_plaster_normal", 0.75f, 3.2f),
-                PbrSurfaceId.Brick           => new Spec(new Color(0.68f, 0.38f, 0.30f), 0.00f, 0.18f, "ph_rooftiles_albedo", "ph_rooftiles_normal", 0.85f, 1.8f),
-                PbrSurfaceId.NaturalStone    => new Spec(new Color(0.78f, 0.74f, 0.66f), 0.00f, 0.24f, "ph_cobblestone_albedo", "ph_cobblestone_normal", 0.90f, 2.4f),
+                PbrSurfaceId.Brick           => new Spec(new Color(0.94f, 0.90f, 0.87f), 0.00f, 0.18f, "gr_brick_albedo", "gr_brick_normal", 0.85f, 2.0f),
+                PbrSurfaceId.NaturalStone    => new Spec(new Color(0.94f, 0.93f, 0.90f), 0.00f, 0.20f, "gr_ashlar_albedo", "gr_ashlar_normal", 0.90f, 3.0f),
                 PbrSurfaceId.Marble          => new Spec(new Color(0.92f, 0.90f, 0.86f), 0.00f, 0.66f, "hamidiye_concrete_slab_albedo", "ph_plaster_normal", 0.22f, 2.6f),
-                PbrSurfaceId.Granite         => new Spec(new Color(0.48f, 0.49f, 0.50f), 0.04f, 0.54f, "ph_cobblestone_albedo", "ph_plaster_normal", 0.45f, 2.2f),
+                PbrSurfaceId.Granite         => new Spec(new Color(0.48f, 0.49f, 0.50f), 0.04f, 0.54f, "hamidiye_concrete_slab_albedo", "ph_plaster_normal", 0.18f, 2.6f),
                 PbrSurfaceId.CeramicTiles    => new Spec(new Color(0.88f, 0.90f, 0.91f), 0.00f, 0.68f, "hamidiye_concrete_slab_albedo", "ph_plaster_normal", 0.25f, 1.4f),
                 PbrSurfaceId.Asphalt         => new Spec(new Color(0.32f, 0.33f, 0.35f), 0.00f, 0.20f, "hamidiye_asphalt_albedo", "hamidiye_asphalt_normal", 0.95f, 3.5f),
-                PbrSurfaceId.PavingStones    => new Spec(new Color(0.70f, 0.67f, 0.62f), 0.00f, 0.24f, "ph_cobblestone_albedo", "ph_cobblestone_normal", 1.00f, 2.0f),
+                PbrSurfaceId.PavingStones    => new Spec(new Color(0.94f, 0.93f, 0.91f), 0.00f, 0.24f, "gr_paving_albedo", "gr_paving_normal", 0.90f, 3.0f),
 
                 // ORGANIC
                 PbrSurfaceId.NaturalWood     => new Spec(new Color(0.62f, 0.44f, 0.28f), 0.00f, 0.34f, "wood_oak_albedo", "wood_oak_normal", 0.85f, 1.8f),

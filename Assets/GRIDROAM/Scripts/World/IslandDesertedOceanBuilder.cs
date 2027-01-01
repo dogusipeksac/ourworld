@@ -268,7 +268,7 @@ namespace OurWorld.World
             Color sand = new Color(.93f, .87f, .74f);
             if (_sandBeachMat.HasProperty("_BaseColor")) _sandBeachMat.SetColor("_BaseColor", sand); else _sandBeachMat.color = sand;
             _stoneCurbMat  = MakeLitMat("MAT_IslandSeawall", new Color(0.76f, 0.73f, 0.67f), 0.20f,
-                "ph_cobblestone_albedo", Vector2.one, "ph_cobblestone_normal", 0.65f);
+                "gr_ashlar_albedo", Vector2.one, "gr_ashlar_normal", 0.65f);
             _woodPierMat   = MakeLitMat("MAT_IslandPierWood", new Color(0.68f, 0.52f, 0.36f), 0.18f,
                 "ph_woodplanks_albedo", new Vector2(4f, 12f), "ph_woodplanks_normal", 0.55f);
             _rockMat       = MakeDetailMat("MAT_OceanBasalt", "ph_cobblestone_albedo");

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.1767344">
+  <test-suite type="TestSuite" id="1000" name="Our World" fullname="Our World" runstate="Runnable" testcasecount="187" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.176734" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1218" name="Assembly-CSharp-Editor.dll" fullname="/Users/dogusipeksac/Desktop/Dogus Store Apps/Yayınlanacak/GRIDROAM/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="187" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.170084" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="6092" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1219" name="OurWorld" fullname="OurWorld" runstate="Runnable" testcasecount="187" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.162568" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1221" name="Editor" fullname="OurWorld.Editor" runstate="Runnable" testcasecount="174" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.161345" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1222" name="Tests" fullname="OurWorld.Editor.Tests" runstate="Runnable" testcasecount="174" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.160603" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1085" name="FleetTests" fullname="OurWorld.Editor.Tests.FleetTests" classname="OurWorld.Editor.Tests.FleetTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.158896" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1088" name="AllFramesRetainSteeringAndDrivetrainThroughCustomization" fullname="OurWorld.Editor.Tests.FleetTests.AllFramesRetainSteeringAndDrivetrainThroughCustomization" methodname="AllFramesRetainSteeringAndDrivetrainThroughCustomization" classname="OurWorld.Editor.Tests.FleetTests" runstate="Runnable" seed="1218832342" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.064992" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1089" name="AllMarineVesselsHaveValidLodsGlassLightsAndSpecs" fullname="OurWorld.Editor.Tests.FleetTests.AllMarineVesselsHaveValidLodsGlassLightsAndSpecs" methodname="AllMarineVesselsHaveValidLodsGlassLightsAndSpecs" classname="OurWorld.Editor.Tests.FleetTests" runstate="Runnable" seed="419435698" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.007555" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1087" name="ClonedRigCanAnimateAndChangeModelWithoutDuplicatingRenderers" fullname="OurWorld.Editor.Tests.FleetTests.ClonedRigCanAnimateAndChangeModelWithoutDuplicatingRenderers" methodname="ClonedRigCanAnimateAndChangeModelWithoutDuplicatingRenderers" classname="OurWorld.Editor.Tests.FleetTests" runstate="Runnable" seed="1630814867" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.009773" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1086" name="WheelsFollowEachPrefabAndGarageChange" fullname="OurWorld.Editor.Tests.FleetTests.WheelsFollowEachPrefabAndGarageChange" methodname="WheelsFollowEachPrefabAndGarageChange" classname="OurWorld.Editor.Tests.FleetTests" runstate="Runnable" seed="875593633" result="Passed" start-time="2026-12-31 07:14:21Z" end-time="2026-12-31 07:14:21Z" duration="0.071658" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/dogusipeksac/Library/Application Support/Doğuş İpeksaç/Our World/TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

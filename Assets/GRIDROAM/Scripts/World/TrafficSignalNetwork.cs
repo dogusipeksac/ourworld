@@ -166,16 +166,11 @@ namespace OurWorld.World
         public IReadOnlyList<TrafficStopLine> AllStopLines => _allStopLines;
         public IReadOnlyList<CrosswalkCitizenActor> CrosswalkCitizens => _crosswalkCitizens;
 
-        private Material _poleMetalMat;
-        private Material _housingBlackMat;
-        private Material _backingWhiteMat;
         private Material _stripeYellowMat;
         private Material _zebraWhiteMat;
-        private Material _signBlueMat;
         private Material _lensMat;
         private Material _haloMat;
         private Mesh _cubeMesh;
-        private Mesh _cylMesh;
         private Mesh _sphereMesh;
         private Mesh _quadMesh;
 
@@ -387,12 +382,8 @@ namespace OurWorld.World
                 return m;
             }
 
-            _poleMetalMat    = MakeLit("MAT_TrafficMastSteel",   new Color(0.24f, 0.27f, 0.30f, 1f), 0.65f, 0.52f);
-            _housingBlackMat = MakeLit("MAT_TrafficHousing",     new Color(0.08f, 0.09f, 0.10f, 1f), 0.15f, 0.38f);
-            _backingWhiteMat = MakeLit("MAT_TrafficBackplate",   new Color(0.95f, 0.96f, 0.97f, 1f), 0.05f, 0.30f);
             _stripeYellowMat = MakeLit("MAT_TrafficTactileYlw",  new Color(0.96f, 0.78f, 0.12f, 1f), 0.05f, 0.28f);
             _zebraWhiteMat   = MakeLit("MAT_ZebraThermoplast",   new Color(0.96f, 0.96f, 0.95f, 1f), 0.00f, 0.22f);
-            _signBlueMat     = MakeLit("MAT_CrosswalkSignBlue",  new Color(0.09f, 0.36f, 0.78f, 1f), 0.12f, 0.55f);
             _lensMat         = MakeLit("MAT_TrafficSignalLens",  new Color(0.12f, 0.12f, 0.12f, 1f), 0.05f, 0.88f, emissive: true);
 
             // Soft radial additive halo texture so active Red/Amber/Green signals are unmistakable from 60+ m
@@ -410,7 +401,6 @@ namespace OurWorld.World
             _owned.Add(_haloMat);
 
             _cubeMesh   = GrabPrimitiveMesh(PrimitiveType.Cube);
-            _cylMesh    = GrabPrimitiveMesh(PrimitiveType.Cylinder);
             _sphereMesh = GrabPrimitiveMesh(PrimitiveType.Sphere);
             _quadMesh   = GrabPrimitiveMesh(PrimitiveType.Quad);
         }
@@ -730,54 +720,19 @@ namespace OurWorld.World
             mast.transform.SetParent(parent, false);
             mast.transform.localPosition = localBasePos;
 
-            // Combine static steel mast + concrete base + cantilever boom into 1 batched mesh
-            var steelParts = new List<CombineInstance>(10);
-            var blackParts = new List<CombineInstance>(14);
-            var whiteParts = new List<CombineInstance>(6);
-            var yellowParts = new List<CombineInstance>(4);
-
-            // Concrete plinth + tall mast + overhead cantilever arm
-            AddPart(steelParts, _cubeMesh, new Vector3(0f, 0.24f, 0f), Quaternion.identity, new Vector3(0.42f, 0.48f, 0.42f));
-            AddPart(steelParts, _cylMesh,  new Vector3(0f, 2.75f, 0f), Quaternion.identity, new Vector3(0.18f, 2.65f, 0.18f));
-            // Yellow reflective safety collar band on lower pole
-            AddPart(yellowParts, _cylMesh, new Vector3(0f, 0.95f, 0f), Quaternion.identity, new Vector3(0.20f, 0.22f, 0.20f));
-            AddPart(yellowParts, _cylMesh, new Vector3(0f, 1.50f, 0f), Quaternion.identity, new Vector3(0.20f, 0.18f, 0.20f));
-
             const float armLen = 2.65f;
             Quaternion armRot = Quaternion.LookRotation(armDir, Vector3.up);
-            AddPart(steelParts, _cubeMesh, armDir * (armLen * 0.5f) + Vector3.up * 5.20f, armRot, new Vector3(0.14f, 0.14f, armLen));
-            // Diagonal gusset brace supporting cantilever arm
-            AddPart(steelParts, _cubeMesh, armDir * 0.60f + Vector3.up * 4.78f,
-                armRot * Quaternion.Euler(-38f, 0f, 0f), new Vector3(0.09f, 0.09f, 1.35f));
-
-            // 1. OVERHEAD VEHICLE SIGNAL HEAD (hanging over the lane at Y=4.55m)
             Quaternion trafficFaceRot = Quaternion.LookRotation(faceTrafficDir, Vector3.up);
-            Vector3 overheadPos = armDir * (armLen - 0.35f) + Vector3.up * 4.58f;
-            AddSignalHeadGeometry(blackParts, whiteParts, overheadPos, trafficFaceRot, scale: 1.0f);
-
-            // 2. SECONDARY EYE-LEVEL POLE VEHICLE SIGNAL HEAD (Y=3.15m)
-            Vector3 sideHeadPos = faceTrafficDir * 0.22f + Vector3.up * 3.15f;
-            AddSignalHeadGeometry(blackParts, whiteParts, sideHeadPos, trafficFaceRot, scale: 0.78f);
-
-            // 3. PEDESTRIAN SIGNAL BOX (DUR / GEÇ) facing across the crosswalk (Y=2.42m)
             Quaternion pedRot = Quaternion.LookRotation(pedFaceDir, Vector3.up);
-            Vector3 pedHeadPos = pedFaceDir * 0.24f + Vector3.up * 2.42f;
-            AddPart(blackParts, _cubeMesh, pedHeadPos, pedRot, new Vector3(0.32f, 0.64f, 0.24f));
-            AddPart(whiteParts, _cubeMesh, pedHeadPos - pedFaceDir * 0.08f, pedRot, new Vector3(0.38f, 0.70f, 0.04f));
-            // Visors over pedestrian red & green lenses
-            AddPart(blackParts, _cubeMesh, pedHeadPos + pedFaceDir * 0.18f + Vector3.up * 0.24f, pedRot, new Vector3(0.24f, 0.03f, 0.18f));
-            AddPart(blackParts, _cubeMesh, pedHeadPos + pedFaceDir * 0.18f - Vector3.up * 0.04f, pedRot, new Vector3(0.24f, 0.03f, 0.18f));
+            Vector3 overheadPos = armDir * (armLen - 0.35f) + Vector3.up * 4.58f;       // over the lane
+            Vector3 sideHeadPos = faceTrafficDir * 0.22f + Vector3.up * 3.15f;          // eye level, on the pole
+            Vector3 pedHeadPos = pedFaceDir * 0.24f + Vector3.up * 2.42f;               // DUR / GEÇ across the crosswalk
 
-            // Blue-and-white Yaya Geçidi street sign below secondary signal
-            GameObject signObj = MakeStaticChild(mast.transform, "CrosswalkSign", _cubeMesh, _signBlueMat,
-                faceTrafficDir * 0.16f + Vector3.up * 2.15f, trafficFaceRot, new Vector3(0.52f, 0.52f, 0.04f));
-            MakeStaticChild(signObj.transform, "SignTriangle", _cubeMesh, _backingWhiteMat,
-                new Vector3(0f, 0f, 0.56f), Quaternion.Euler(0f, 0f, 45f), new Vector3(0.56f, 0.56f, 0.22f));
-
-            CommitCombined(mast.transform, "MastSteel", steelParts, _poleMetalMat);
-            CommitCombined(mast.transform, "SignalHousings", blackParts, _housingBlackMat);
-            CommitCombined(mast.transform, "BackingPlates", whiteParts, _backingWhiteMat);
-            CommitCombined(mast.transform, "SafetyStripes", yellowParts, _stripeYellowMat);
+            WorldKit.Place("Signal_Mast", mast.transform, Vector3.zero, armRot);
+            WorldKit.Place("Signal_Head", mast.transform, overheadPos, trafficFaceRot);
+            WorldKit.Place("Signal_Head", mast.transform, sideHeadPos, trafficFaceRot, Vector3.one * 0.78f, shadows: false);
+            WorldKit.Place("Signal_Ped", mast.transform, pedHeadPos, pedRot, shadows: false);
+            WorldKit.Place("Signal_CrossSign", mast.transform, faceTrafficDir * 0.16f + Vector3.up * 2.15f, trafficFaceRot, shadows: false);
 
             // Thin pole-only CapsuleCollider (never blocks road or crosswalk!)
             CapsuleCollider cap = mast.AddComponent<CapsuleCollider>();
@@ -795,20 +750,6 @@ namespace OurWorld.World
             Renderer pedGreen = MakeLens(mast.transform, "PedLens_Green",
                 pedHeadPos + pedFaceDir * 0.13f - Vector3.up * 0.14f, pedRot, new Vector3(0.21f, 0.21f, 0.09f));
             pedSignal.AddPedestrianLensRenderers(pedRed, pedGreen);
-        }
-
-        private void AddSignalHeadGeometry(List<CombineInstance> blackParts, List<CombineInstance> whiteParts, Vector3 center, Quaternion rot, float scale)
-        {
-            Vector3 fwd = rot * Vector3.forward;
-            // Matte black box + crisp white contrast backing plate behind it
-            AddPart(blackParts, _cubeMesh, center, rot, new Vector3(0.42f, 1.22f, 0.34f) * scale);
-            AddPart(whiteParts, _cubeMesh, center - fwd * (0.14f * scale), rot, new Vector3(0.56f, 1.36f, 0.05f) * scale);
-            // 3 deep hooded sun visors (Red top, Amber mid, Green bottom)
-            for (int i = -1; i <= 1; i++)
-            {
-                float y = (i * 0.36f + 0.16f) * scale;
-                AddPart(blackParts, _cubeMesh, center + fwd * (0.25f * scale) + Vector3.up * y, rot, new Vector3(0.32f, 0.035f, 0.24f) * scale);
-            }
         }
 
         private void BuildVehicleLenses(Transform parent, Vector3 headCenter, Vector3 faceDir, Quaternion rot, float scale, TrafficLightCycler signal)

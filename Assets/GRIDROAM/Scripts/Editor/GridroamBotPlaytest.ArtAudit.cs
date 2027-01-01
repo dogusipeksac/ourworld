@@ -97,8 +97,11 @@ namespace OurWorld.EditorTools
                 var decor = UnityEngine.Object.FindAnyObjectByType<OurWorld.World.HomeDecorManager>();
                 typeof(OurWorld.World.HomeDecorManager).GetMethod("SyncAllUnlockedDecor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(decor, new object[] { false });
             }
+            foreach (string part in Arg("-artShow", "").Split(',')) // wakes sleeping objects, such as the props of a mission that is not running
+                if (part.Length > 0) foreach (Transform t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name.StartsWith(part, StringComparison.Ordinal))) t.gameObject.SetActive(true);
             yield return 3f;
             if (Arg("-artInventory", "1") == "1") ArtInventory();
+            if (Arg("-artQuality", "0") == "1") Note("quality: " + GlobalAssetQualityAudit.Write(GlobalAssetQualityAudit.AuditAssets().Concat(GlobalAssetQualityAudit.AuditScene()).ToList()));
 
             string only = Arg("-artOnly", "");
             string[] names = only.Length > 0 ? only.Split(',') : null;
@@ -131,7 +134,21 @@ namespace OurWorld.EditorTools
                 Mode.FootController.TeleportTo(v.Stand, Mode.FootController.transform.rotation);
                 UrpRealismLightingOverhaul.Instance?.ForceRefreshProbesNear(v.Stand, synchronous: true);
                 yield return .5f;
-                yield return ArtShot(v, csv);
+                // -artLook "day:14:Clear:0;night:22:Clear:0;rain:14:SummerShower:1": the same camera under several lights
+                string looks = Arg("-artLook", "");
+                if (looks.Length == 0) yield return ArtShot(v, csv);
+                else foreach (string look in looks.Split(';'))
+                {
+                    string[] l = look.Split(':');
+                    NeighborhoodWeatherSystem.Instance?.SetWeatherImmediate((NeighborhoodWeatherState)Enum.Parse(typeof(NeighborhoodWeatherState), l[2]), float.Parse(l[3], CultureInfo.InvariantCulture));
+                    DayNightCycle.Instance?.SetTimeOfDay(float.Parse(l[1], CultureInfo.InvariantCulture));
+                    yield return 1.2f;
+                    DayNightCycle.Instance?.SetTimeOfDay(float.Parse(l[1], CultureInfo.InvariantCulture));
+                    UrpRealismLightingOverhaul.Instance?.ForceRefreshProbesNear(v.Stand, synchronous: true);
+                    yield return .3f;
+                    ArtView lit = v; lit.Name = v.Name + "_" + l[0];
+                    yield return ArtShot(lit, csv);
+                }
                 if (Arg("-artPrims", "0") == "1")
                     foreach (var g in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None)
                         .Where(m => m.sharedMesh != null && (m.sharedMesh.name == "Cube" || m.sharedMesh.name == "Cylinder" || m.sharedMesh.name == "Sphere" || m.sharedMesh.name == "Cube Instance") && m.TryGetComponent(out MeshRenderer mr) && mr.enabled && mr.isVisible && (m.transform.position - v.Stand).sqrMagnitude < 45f * 45f && mr.bounds.size.magnitude > .5f)
@@ -438,6 +455,7 @@ namespace OurWorld.EditorTools
             csv.AppendLine(string.Join(",", v.Name, best.ToString("F2", CultureInfo.InvariantCulture), batches, draws, sp, tris, verts, sc, visible, visTris, mats.Count,
                 (UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576f).ToString("F0", CultureInfo.InvariantCulture),
                 (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576f).ToString("F0", CultureInfo.InvariantCulture)));
+            if (Arg("-artProbe", "0") == "1") ArtProbe(v.Name, cam);
             foreach (Behaviour b in follow) if (b != null) b.enabled = true;
             cam.targetTexture = prev; RenderTexture.active = null; rt.Release(); UnityEngine.Object.Destroy(rt);
             cam.transform.SetPositionAndRotation(p, q); cam.fieldOfView = f;
@@ -466,6 +484,25 @@ namespace OurWorld.EditorTools
         {
             if (r is SkinnedMeshRenderer s) return s.sharedMesh;
             return r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
+        }
+
+        /// <summary>-artProbe 1: names the ground that lies under a grid of points of the view, with its material values.</summary>
+        private static void ArtProbe(string view, Camera cam)
+        {
+            var seen = new HashSet<Material>();
+            Renderer[] flat = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.sharedMaterial != null && r.sharedMaterial.shader.name == "GRIDROAM/Ground").ToArray();
+            for (int i = 0; i < 24; i++)
+            {
+                Ray ray = cam.ViewportPointToRay(new Vector3(.05f + .9f * (i % 8) / 7f, .08f + .14f * (i / 8), 0f));
+                foreach (Renderer r in flat.Where(r => r.bounds.IntersectRay(ray)))
+                {
+                    Material m = r.sharedMaterial;
+                    if (!seen.Add(m)) continue;
+                    var block = new MaterialPropertyBlock(); r.GetPropertyBlock(block);
+                    Mesh mesh = ArtMeshOf(r); Vector3[] n = mesh != null && mesh.isReadable ? mesh.normals : null;
+                    Note($"[GROUND] {view} {r.name} mat={m.name}#{m.GetEntityId()} tint={m.GetColor("_BaseColor")} second={m.GetColor("_SecondColor")} metres={m.GetFloat("_Metres")} asphalt={m.GetFloat("_Asphalt")} map={m.GetTexture("_BaseMap")?.name} map2={m.GetTexture("_SecondMap")?.name} noise={m.GetTexture("_NoiseMap")?.name} block={!block.isEmpty} normal={(n != null && n.Length > 0 ? n[0].ToString("F2") : "?")} top={r.bounds.max.y:F3} shadows={r.receiveShadows}");
+                }
+            }
         }
 
         private static long ArtTris(Mesh m)

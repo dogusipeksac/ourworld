@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OurWorld.Core;
 using OurWorld.Player;
+using OurWorld.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -230,6 +231,8 @@ namespace OurWorld.World
 
         private InteractableTrigger _carPaddockTrigger;
         private InteractableTrigger _motoPaddockTrigger;
+        private SimulationHostNpc _carMarshalNpc;
+        private SimulationHostNpc _motoMarshalNpc;
         private bool _subscribed;
         private float _spectatorWaveClock;
 
@@ -342,12 +345,64 @@ namespace OurWorld.World
             if (trigger == null) return;
             if (trigger == _carPaddockTrigger || trigger.InteractableId == "motorsport_gt_car_track")
             {
-                MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.CarGtCircuit);
+                OpenRaceMarshalConversation(MotorsportDiscipline.CarGtCircuit, _carMarshalNpc, trigger.transform);
             }
             else if (trigger == _motoPaddockTrigger || trigger.InteractableId == "motorsport_motogp_bike_track")
             {
-                MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.MotoGpCircuit);
+                OpenRaceMarshalConversation(MotorsportDiscipline.MotoGpCircuit, _motoMarshalNpc, trigger.transform);
             }
+        }
+
+        private static void OpenRaceMarshalConversation(MotorsportDiscipline discipline, SimulationHostNpc host, Transform fallbackSpeaker)
+        {
+            MotorsportCircuitRaceManager mgr = MotorsportCircuitRaceManager.EnsureInstance();
+            if (mgr.IsRaceActive) return;
+
+            bool isCar = discipline == MotorsportDiscipline.CarGtCircuit;
+            SimulationHostDialoguePanel.OpenConversation(new SimulationHostConversationSpec
+            {
+                HostNpc = host,
+                FallbackSpeaker = fallbackSpeaker,
+                NpcName = isCar ? "Kaan Komiser" : "Mert Komiser",
+                RoleTr = isCar ? "GT Yarış Direktörü  ·  Kuzeyyaka Otodromu" : "MotoGP Pist Sorumlusu  ·  Kuzeyyaka Motor Pisti",
+                RoleEn = isCar ? "GT Race Director  ·  Kuzeyyaka Autodrome" : "MotoGP Marshal  ·  Kuzeyyaka Moto Circuit",
+                BadgeTr = isCar ? "3 Klasman · 3 Bot Rakip" : "1000cc · 37° Yatış",
+                BadgeEn = isCar ? "3 Leagues · 3 AI Rivals" : "1000cc · 37° Lean",
+                AccentColor = isCar ? new Color(0.96f, 0.34f, 0.26f, 1f) : new Color(0.16f, 0.82f, 0.78f, 1f),
+                IsCurrentlyActive = false,
+
+                GreetingTr = isCar
+                    ? "Padoka hoş geldin Deniz! Pistte 3 GT pilotu start çizgisinde rakip bekliyor. Direksiyonuna güveniyorsan yarış kaydını açayım mı?"
+                    : "Padoka hoş geldin Deniz! 1000cc yarış motorları ısındı, 3 rakip sürücü pistte hazır. Tulumu giyip piste çıkmak ister misin?",
+                GreetingEn = isCar
+                    ? "Welcome to the paddock, Deniz! Three GT drivers are waiting on the grid for a challenger. Ready to register for a race?"
+                    : "Welcome to the MotoGP paddock, Deniz! The 1000cc superbikes are warmed up and 3 rivals are ready. Want to hit the circuit?",
+                WantStartChoiceTr = isCar
+                    ? "1. Komiserim, araba yarışına katılmak istiyorum"
+                    : "1. Komiserim, motor yarışına katılmak istiyorum",
+                WantStartChoiceEn = isCar
+                    ? "1. Marshal, I'd like to enter a GT car race"
+                    : "1. Marshal, I'd like to enter a superbike race",
+                PlayerWantStartLineTr = isCar
+                    ? "Merhaba Kaan Komiser, piste çıkıp yarışa katılmak istiyorum. Kurallar nasıl?"
+                    : "Merhaba Mert Komiser, motor yarışına girmek istiyorum. Nelere dikkat edeyim?",
+                PlayerWantStartLineEn = isCar
+                    ? "Hi Marshal Kaan, I want to race on the circuit. What's the race briefing?"
+                    : "Hi Marshal Mert, I want to enter the bike race. Give me the quick briefing!",
+                BriefingTr = isCar
+                    ? "Amatör, Pro veya Şampiyonluk klasmanını seçtiğinde aracınla P4 start cebine yerleşirsin. Baş üstündeki 5 kırmızı ışık sönüp yeşile döndüğü an gaza bas! 3 tur boyunca viraj öncesi fren yap, öndeki aracın rüzgâr tünelinden (slipstream) yararlan ve düzlükte Nitro kullan!"
+                    : "Klasmanını seçtiğinde 1000cc pist motoruyla start çizgisine geçersin. 5 kırmızı ışık yeşile döndüğü an kalkışını yap! Keskin virajlara yatmadan önce hızını ayarla, çakıl havuzuna taşmamaya dikkat et ve düzlüklerde Aero-Tuck / Nitro ile rakiplerini geç!",
+                BriefingEn = isCar
+                    ? "Pick Amateur, Pro or Championship league to line up on Grid Slot P4. Launch the instant the 5 red gantry lights turn green! Brake before hairpins, draft in rivals' slipstream, stay out of gravel traps, and burn Nitro on the straights!"
+                    : "Choose your league tier to mount the 1000cc track superbike on P4. Launch on the green lights, set your entry speed before leaning 37° into apexes, avoid the gravel runoff, and hit Nitro down the main straight!",
+                ConfirmStartChoiceTr = "1. Hazırım komiserim, klasman seçimini aç! ▶",
+                ConfirmStartChoiceEn = "1. I'm ready Marshal, open league selection! ▶",
+                StartSendOffTr = isCar ? "5 kırmızı ışığa dikkat Deniz, erken gaza basma! Başarılar!" : "Viraj apekslerini temiz al Deniz, iyi yarışlar!",
+                StartSendOffEn = "Watch the 5 red lights for a clean launch, Deniz — good luck!",
+                TipReplyTr = "Kırmızı ışıklar sönmeden tam gaza basarsan hatalı çıkış (patinaj) cezası yersin; tam yeşilde basarsan kusursuz kalkış ivmesi kazanırsın!",
+                TipReplyEn = "Holding throttle before green triggers a false-start bog — hit gas right on green for a Perfect Launch boost!",
+                OnStartConfirmed = () => mgr.OpenTrackMenu(discipline)
+            });
         }
 
         // =====================================================================
@@ -408,7 +463,7 @@ namespace OurWorld.World
             _plasterMat = MakePbrMat("MAT_PitFacadePlaster", new Color(0.90f, 0.88f, 0.83f), 0.18f,
                 "facade_plaster_weathered_albedo", new Vector2(4f, 2f), "ph_plaster_normal", 0.50f);
             _stonePlinthMat = MakePbrMat("MAT_PitStonePlinth", new Color(0.62f, 0.60f, 0.57f), 0.22f,
-                "ph_cobblestone_albedo", new Vector2(6f, 2f), "ph_cobblestone_normal", 0.60f);
+                "gr_ashlar_albedo", new Vector2(6f, 2f), "gr_ashlar_normal", 0.60f);
             _roofTileMat = MakePbrMat("MAT_PitPitchedRoof", new Color(0.76f, 0.34f, 0.24f), 0.24f,
                 "ph_rooftiles_albedo", new Vector2(6f, 3f), "ph_rooftiles_normal", 0.60f);
             _concreteMat = MakePbrMat("MAT_TrackConcrete", new Color(0.74f, 0.75f, 0.77f), 0.22f,
@@ -531,8 +586,10 @@ namespace OurWorld.World
                 "GT_RaceRegistrationKiosk",
                 new Vector3(-210f, 0f, 366.5f),
                 "motorsport_gt_car_track",
-                "🏎️ Kuzeyyaka Araba Pisti · Botlarla Yarışa Gir",
-                "🏎️ Kuzeyyaka Car Circuit · Race vs AI Bots");
+                "💬 Kaan Komiser ile konuş · Araba Yarış Pisti",
+                "💬 Talk to Marshal Kaan · Car Racing Circuit",
+                isMoto: false,
+                out _carMarshalNpc);
         }
 
         // =====================================================================
@@ -580,8 +637,10 @@ namespace OurWorld.World
                 "Moto_RaceRegistrationKiosk",
                 new Vector3(-10f, 0f, 366.5f),
                 "motorsport_motogp_bike_track",
-                "🏍️ Kuzeyyaka Motor Pisti · Botlarla Yarışa Gir",
-                "🏍️ Kuzeyyaka Motorcycle Circuit · Race vs AI Riders");
+                "💬 Mert Komiser ile konuş · Motor Yarış Pisti",
+                "💬 Talk to Marshal Mert · Motorcycle Circuit",
+                isMoto: true,
+                out _motoMarshalNpc);
         }
 
         // =====================================================================
@@ -1052,21 +1111,46 @@ namespace OurWorld.World
             WorldKit.Solid("Mast", t.transform, new Vector3(0f, 7.2f, 0f), new Vector3(0.46f, 13.5f, 0.46f));
         }
 
-        private InteractableTrigger BuildPaddockKiosk(Transform parent, string name, Vector3 pos, string triggerId, string promptTr, string promptEn)
+        private InteractableTrigger BuildPaddockKiosk(
+            Transform parent,
+            string name,
+            Vector3 pos,
+            string triggerId,
+            string promptTr,
+            string promptEn,
+            bool isMoto,
+            out SimulationHostNpc marshalNpc)
         {
             GameObject k = new GameObject(name);
             k.transform.SetParent(parent, false);
             k.transform.position = pos;
 
-            WorldKit.Place("Race_Kiosk", k.transform, Vector3.zero, 0f, WorldKit.Accent(name.StartsWith("Moto") ? 5 : 0));
+            WorldKit.Place("Race_Kiosk", k.transform, Vector3.zero, 0f, WorldKit.Accent(isMoto ? 5 : 0));
             WorldKit.Solid("Plinth", k.transform, new Vector3(0f, 0.14f, 0f), new Vector3(2.4f, 0.28f, 1.6f));
             WorldKit.Solid("Desk", k.transform, new Vector3(0f, 0.68f, 0f), new Vector3(1.8f, 0.84f, 0.95f));
+
+            marshalNpc = SimulationHostNpc.Spawn(
+                k.transform,
+                isMoto ? "MotoRaceMarshal_Mert" : "CarRaceMarshal_Kaan",
+                new Vector3(1.45f, 0f, -0.15f),
+                isMoto ? 215f : 205f,
+                isMoto ? "Mert Komiser" : "Kaan Komiser",
+                CharacterArchetype.SportyYouth,
+                isMoto ? new Color(0.12f, 0.62f, 0.64f) : new Color(0.82f, 0.14f, 0.18f),
+                new Color(0.11f, 0.13f, 0.17f),
+                paletteSeed: isMoto ? 12 : 11,
+                ambientGreetingTr: isMoto
+                    ? "Selam Deniz! 1000cc pist yarışına kayıt olmak için yanıma gel!"
+                    : "Selam Deniz! GT araba yarışına girmek istersen kayıt masasındayım!",
+                ambientGreetingEn: isMoto
+                    ? "Hey Deniz! Come over to register for a 1000cc superbike race!"
+                    : "Hey Deniz! Step up to register for a GT circuit race!");
 
             SphereCollider sc = k.AddComponent<SphereCollider>();
             sc.isTrigger = true;
             sc.radius = 4.5f;
             InteractableTrigger trig = k.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.InspectObject, triggerId, promptTr, 4.5f);
+            trig.Configure(InteractableKind.TownCitizen, triggerId, promptTr, 4.5f);
             trig.SetCustomPrompt(promptTr, promptEn);
             return trig;
         }
