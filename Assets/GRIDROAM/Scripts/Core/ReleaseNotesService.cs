@@ -11,6 +11,7 @@ namespace OurWorld.Core
     public class ReleaseHighlightItem
     {
         public string id;
+        public string version;
         public string category = "community";
         public string requestedBy;
         public string titleTr;
@@ -200,13 +201,11 @@ namespace OurWorld.Core
                 }
             }
 
-            // 2. Append curated bundled release highlights
-            for (int i = 0; i < _catalog.items.Count; i++)
+            // 2. Append curated bundled release highlights for the current release version only
+            List<ReleaseHighlightItem> currentVersionItems = FilterCurrentVersionItems(_catalog);
+            for (int i = 0; i < currentVersionItems.Count; i++)
             {
-                if (_catalog.items[i] != null)
-                {
-                    _mergedItems.Add(_catalog.items[i]);
-                }
+                _mergedItems.Add(currentVersionItems[i]);
             }
 
             if (_mergedItems.Count == 0) yield break;
@@ -246,6 +245,105 @@ namespace OurWorld.Core
                 Debug.LogWarning($"[ReleaseNotes] ReleaseHighlights.json parse hatası: {e.Message}");
                 _catalog = new ReleaseHighlightsCatalog();
             }
+        }
+
+        /// <summary>
+        /// Returns only the highlights belonging to <paramref name="catalog"/>.version so older
+        /// versions never leak into the in-game "What's New" carousel even if archived items remain in JSON.
+        /// </summary>
+        public static List<ReleaseHighlightItem> FilterCurrentVersionItems(ReleaseHighlightsCatalog catalog)
+        {
+            List<ReleaseHighlightItem> result = new List<ReleaseHighlightItem>();
+            if (catalog == null || catalog.items == null || catalog.items.Count == 0)
+            {
+                return result;
+            }
+
+            string catalogVersion = NormalizeVersion(catalog.version);
+            string catalogDigits = ExtractVersionDigits(catalogVersion);
+
+            if (string.IsNullOrEmpty(catalogVersion))
+            {
+                for (int i = 0; i < catalog.items.Count; i++)
+                {
+                    if (catalog.items[i] != null) result.Add(catalog.items[i]);
+                }
+                return result;
+            }
+
+            for (int i = 0; i < catalog.items.Count; i++)
+            {
+                ReleaseHighlightItem item = catalog.items[i];
+                if (item == null) continue;
+                if (BelongsToVersion(item, catalogVersion, catalogDigits))
+                {
+                    result.Add(item);
+                }
+            }
+
+            if (result.Count == 0)
+            {
+                for (int i = 0; i < catalog.items.Count; i++)
+                {
+                    if (catalog.items[i] != null) result.Add(catalog.items[i]);
+                }
+            }
+
+            return result;
+        }
+
+        private static bool BelongsToVersion(ReleaseHighlightItem item, string catalogVersion, string catalogDigits)
+        {
+            if (!string.IsNullOrWhiteSpace(item.version))
+            {
+                return string.Equals(NormalizeVersion(item.version), catalogVersion, StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (TryExtractIdVersionDigits(item.id, out string idDigits) && !string.IsNullOrEmpty(catalogDigits))
+            {
+                return string.Equals(idDigits, catalogDigits, StringComparison.Ordinal);
+            }
+
+            return true;
+        }
+
+        private static string NormalizeVersion(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            string trimmed = raw.Trim();
+            if (trimmed.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+            {
+                trimmed = trimmed.Substring(1).Trim();
+            }
+            return trimmed;
+        }
+
+        private static string ExtractVersionDigits(string normalizedVersion)
+        {
+            if (string.IsNullOrEmpty(normalizedVersion)) return string.Empty;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(normalizedVersion.Length);
+            for (int i = 0; i < normalizedVersion.Length; i++)
+            {
+                if (char.IsDigit(normalizedVersion[i])) sb.Append(normalizedVersion[i]);
+            }
+            return sb.ToString();
+        }
+
+        private static bool TryExtractIdVersionDigits(string id, out string digits)
+        {
+            digits = string.Empty;
+            if (string.IsNullOrWhiteSpace(id)) return false;
+
+            int idx = id.LastIndexOf("_v", StringComparison.OrdinalIgnoreCase);
+            if (idx < 0 || idx + 2 >= id.Length) return false;
+
+            for (int i = idx + 2; i < id.Length; i++)
+            {
+                if (!char.IsDigit(id[i])) return false;
+            }
+
+            digits = id.Substring(idx + 2);
+            return digits.Length > 0;
         }
     }
 }

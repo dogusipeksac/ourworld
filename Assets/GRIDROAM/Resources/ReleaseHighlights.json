@@ -6,31 +6,53 @@
   "items": [
     {
       "id": "new_vehicle_fleet_v180",
+      "version": "1.8.0",
       "category": "vehicle",
       "requestedBy": "Topluluk",
-      "titleTr": "Yenilenen araçlar ve sokaklar",
-      "titleEn": "Renewed cars and streets",
-      "descriptionTr": "Eski araç modellerinin yerini yenileri aldı. Çeşme, evler, sokak eşyaları ve galeri de elden geçti.",
-      "descriptionEn": "New models replace the old cars. The fountain, houses, street furniture and the showroom were reworked too.",
+      "titleTr": "Yeni araç filosu ve galeri",
+      "titleEn": "Renewed vehicle fleet & showroom",
+      "descriptionTr": "Eski araç modellerinin yerini yenileri aldı. Otomobiller, ticari araçlar ve galeri baştan yenilendi.",
+      "descriptionEn": "New models replace the old cars. Passenger cars, commercial vehicles and the showroom were rebuilt.",
       "tagsTr": [
         "Yeni Araçlar",
-        "Sokaklar",
-        "Galeri"
+        "Galeri",
+        "Güncel Filo"
       ],
       "tagsEn": [
         "New Cars",
-        "Streets",
-        "Showroom"
+        "Showroom",
+        "Updated Fleet"
+      ]
+    },
+    {
+      "id": "renewed_streets_homes_v180",
+      "version": "1.8.0",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Yenilenen sokaklar, evler ve çeşme",
+      "titleEn": "Reworked streets, houses & fountain",
+      "descriptionTr": "Çeşme, mahalle evleri, sokak eşyaları, trafik işaretleri ve şehir dokuları baştan elden geçirildi.",
+      "descriptionEn": "The fountain, neighbourhood houses, street furniture, traffic signals and city textures were reworked.",
+      "tagsTr": [
+        "Yeni Evler",
+        "Sokak Eşyaları",
+        "Çeşme"
+      ],
+      "tagsEn": [
+        "New Houses",
+        "Street Props",
+        "Fountain"
       ]
     },
     {
       "id": "natural_people_v180",
+      "version": "1.8.0",
       "category": "mechanic",
       "requestedBy": "Topluluk",
       "titleTr": "İnsanlar daha doğal davranıyor",
       "titleEn": "People move more naturally",
-      "descriptionTr": "Temizlik görevlisi süpürgesini gerçekten tutuyor. Telefon, fotoğraf ve iş hareketleri yumuşadı, korna ya da yağmurda elde eşya asılı kalmıyor. Voleybolda eller topa yetişiyor.",
-      "descriptionEn": "The street sweeper really holds the broom. Phone, photo and work moves are smoother, and nothing hangs in the air after a horn or in the rain. Volleyball hands now reach the ball.",
+      "descriptionTr": "Temizlik görevlisi süpürgesini gerçekten tutuyor. Telefon, fotoğraf ve taşıma hareketleri yumuşadı; korna ya da yağmurda elde eşya asılı kalmıyor. Voleybolda eller topa yetişiyor, ayaklar kuma batmıyor.",
+      "descriptionEn": "The street sweeper really holds the broom. Phone, photo and carrying moves are smoother, and nothing hangs in the air after a horn or in the rain. Volleyball hands reach the ball and feet stay on the sand.",
       "tagsTr": [
         "Animasyon",
         "Mahalle Halkı",
@@ -40,436 +62,6 @@
         "Animation",
         "Townspeople",
         "Volleyball"
-      ]
-    },
-    {
-      "id": "free_flowing_traffic_v170",
-      "category": "vehicle",
-      "requestedBy": "Topluluk",
-      "titleTr": "Trafik artık akıyor!",
-      "titleEn": "Traffic flows freely!",
-      "descriptionTr": "Arabalar, otobüs ve taksi kendi şeridinde gidiyor, duran aracın yanından geçiyor ve dönüşte yol veriyor. Yolda bırakılmış araçlar kenara çekildi. Park paneli artık yoldan geçerken açılmıyor.",
-      "descriptionEn": "Cars, the bus and the taxi keep to their own lane, drive around a stopped car and give way when turning. Cars left in the road now stand at the kerb, and the parking panel no longer opens as you drive by.",
-      "tagsTr": [
-        "Doğru Şerit",
-        "Akıcı Trafik",
-        "Park Paneli"
-      ],
-      "tagsEn": [
-        "Right Lane",
-        "Smooth Traffic",
-        "Parking Panel"
-      ]
-    },
-    {
-      "id": "sim_teleport_fixes_v170",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Tüm simülasyonlara tek dokunuşla ışınlan!",
-      "titleEn": "One-tap teleport to every simulation!",
-      "descriptionTr": "Menüden istediğin simülasyona anında git. Telefonlarda görünmeyen nesneler geri geldi, Aydos Kalesi'ne çıkılabiliyor, arabalar çatılara düşmüyor ve insanlar spor sahalarına girmiyor.",
-      "descriptionEn": "Jump straight to any simulation from the menu. Objects that were missing on phones are back, Aydos Castle can be climbed, cars no longer land on roofs and people stay off the sports courts.",
-      "tagsTr": [
-        "Hızlı Işınlanma",
-        "Aydos Kalesi",
-        "Düzeltmeler"
-      ],
-      "tagsEn": [
-        "Quick Teleport",
-        "Aydos Castle",
-        "Fixes"
-      ]
-    },
-    {
-      "id": "sim_specials_outfits_v170",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "10 kalıcı simülasyon paketi ve 8 özel 3D kıyafet!",
-      "titleEn": "10 permanent sim upgrades & 8 bespoke 3D outfits!",
-      "descriptionTr": "Mağazada her simülasyona özel kalıcı paketler (1 saatlik Özel Dalış Tüpü, Süper Çiftlik, Pro Balıkçı, Usta Tamir, VIP Vale ve daha fazlası) ile 3D aksesuarlı 8 premium kıyafet (Altın VIP Smokin, Gece Siber Ceket, Yat Kaptanı, GT Tulumu, Sultan Kaftanı...) eklendi.",
-      "descriptionEn": "Explore 10 permanent simulation boosters (1-Hour Scuba Tank, Super Farm, Pro Angler, Master Auto, VIP Valet and more) plus 8 bespoke 3D luxury outfits with custom headwear, jackets and watches in the refreshed Store, Barber and Boutique.",
-      "tagsTr": [
-        "10 Simülasyon Paketi",
-        "8 3D Kıyafet",
-        "Kalıcı Sahiplik"
-      ],
-      "tagsEn": [
-        "10 Sim Upgrades",
-        "8 3D Outfits",
-        "Permanent Unlock"
-      ]
-    },
-    {
-      "id": "deep_diving_giants_v170",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "30 metre derin Boğaz ve 8 yeni dev deniz canlısı!",
-      "titleEn": "30 m deep Bosphorus & 8 new marine giants!",
-      "descriptionTr": "Deniz tabanı 30 metreye kadar derinleştirildi. Çekiç başlı köpekbalığı, kartal vatoz, dev orkinos, yelken balığı, dev orfoz, sarıkuyruk, sinarit ve çipura artık doğal sürüleriyle yüzüyor.",
-      "descriptionEn": "Dive down to 30 meters across new deep reef trenches teeming with Hammerhead sharks, Eagle Rays, Giant Tuna, Sailfish, Giant Grouper, Amberjack, Dentex and Sea Bream.",
-      "tagsTr": [
-        "30 m Derinlik",
-        "8 Yeni Balık",
-        "Özel Dalış Tüpü"
-      ],
-      "tagsEn": [
-        "30 m Depth",
-        "8 New Species",
-        "1-Hr Scuba Tank"
-      ]
-    },
-    {
-      "id": "living_cars_interiors_v170",
-      "category": "vehicle",
-      "requestedBy": "Topluluk",
-      "titleTr": "Detaylı araç içi, canlı sürücüler ve gerçekçi araç alma!",
-      "titleEn": "Overhauled car interiors, live drivers & realistic hijack!",
-      "descriptionTr": "Tüm araçlara direksiyon, gösterge, koltuk ve kapı içi detayları modellendi. Trafikteki araçlarda artık sürücüler var; araç alırken kapı açılarak sürücü ve yolcu gerçekçi şekilde indiriliyor.",
-      "descriptionEn": "Cars now feature fully modeled dashboards, steering wheels, seats and door panels. Traffic is driven by lively NPCs, with realistic door-open car-taking and synchronized passenger exit.",
-      "tagsTr": [
-        "Yeni Araç İçi",
-        "Canlı Sürücüler",
-        "Gerçekçi Etkileşim"
-      ],
-      "tagsEn": [
-        "New Interiors",
-        "Live Drivers",
-        "Realistic Action"
-      ]
-    },
-    {
-      "id": "farm_crew_community_v170",
-      "category": "community",
-      "requestedBy": "Topluluk",
-      "titleTr": "Çiftlik inşaat ustaları, 2 saat hızlandırma ve Bug Panosu!",
-      "titleEn": "Farm construction crew, 2h boost & Live Bug Board!",
-      "descriptionTr": "Çiftlik inşaatlarında baretli ustalar aktif çalışıyor ve isteğe bağlı ödüllü reklamla 2 saat hızlandırılabiliyor. Telefondaki Öneri sekmesine tek geliştirici notuyla birlikte canlı Hata & Bug Panosu eklendi.",
-      "descriptionEn": "Hard-hat workers now build your farm upgrades on site with an optional 2-hour rewarded boost. The Phone now includes a dedicated live Bug Report Board alongside Ideas so we can polish the game together.",
-      "tagsTr": [
-        "İnşaat Ekibi",
-        "2 Saat Hızlandır",
-        "Bug Panosu"
-      ],
-      "tagsEn": [
-        "Build Crew",
-        "2h Boost",
-        "Bug Board"
-      ]
-    },
-    {
-      "id": "fast_travel_v161",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Menüden ve haritadan anında ücretsiz ışınlanma!",
-      "titleEn": "Free instant fast travel from Menu & Map!",
-      "descriptionTr": "Ana menüden, duraklatma menüsünden, telefon haritasından veya aktivite listesinden istediğin bölgeye, spora ya da mesleğe reklamsız ve ücretsiz olarak anında ışınlan.",
-      "descriptionEn": "Teleport directly to any district, sport arena, career hub, or map pin straight from the Menu or Phone Map — instant, free, and ad-free.",
-      "tagsTr": [
-        "Ücretsiz Işınlanma",
-        "Menüden Hızlı Git",
-        "Harita & GPS"
-      ],
-      "tagsEn": [
-        "Free Fast Travel",
-        "Menu Teleport",
-        "Map & GPS"
-      ]
-    },
-    {
-      "id": "traffic_signals_v161",
-      "category": "vehicle",
-      "requestedBy": "Topluluk",
-      "titleTr": "Gerçek trafik ışıkları ve yaya geçitleri!",
-      "titleEn": "Working traffic lights & crosswalks!",
-      "descriptionTr": "Ana kavşaklara kırmızı-sarı-yeşil trafik lambaları, zebra yaya geçitleri ve dur çizgileri eklendi. Şehirdeki NPC araçları ve yayalar artık ışıklara uyuyor.",
-      "descriptionEn": "Major intersections now feature glowing red-amber-green traffic signals, zebra crosswalks and stop lines — with NPC cars and pedestrians obeying the signals.",
-      "tagsTr": [
-        "Trafik Işıkları",
-        "Yaya Geçidi",
-        "Canlı Trafik"
-      ],
-      "tagsEn": [
-        "Traffic Lights",
-        "Crosswalks",
-        "Smart NPCs"
-      ]
-    },
-    {
-      "id": "photorealism_pbr_v161",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Fotogerçekçi PBR dokular ve ışıklandırma!",
-      "titleEn": "Photorealistic PBR visuals & lighting!",
-      "descriptionTr": "Araç boyaları, asfalt, binalar, ağaçlar, ATM, yakıt pompası ve sokak objeleri yeni mobil PBR materyalleri, gerçekçi gölgeler ve gün batımı/gece atmosferiyle yenilendi.",
-      "descriptionEn": "Car paint, asphalt, buildings, foliage, ATMs, fuel pumps and street props received upgraded mobile PBR materials, sharper shadows and cinematic day-to-night lighting.",
-      "tagsTr": [
-        "Mobil PBR",
-        "Yeni Işık",
-        "Yüksek FPS"
-      ],
-      "tagsEn": [
-        "Mobile PBR",
-        "New Lighting",
-        "Smooth FPS"
-      ]
-    },
-    {
-      "id": "fixes_polish_v161",
-      "category": "community",
-      "requestedBy": "Topluluk",
-      "titleTr": "Harita ve performans iyileştirmeleri!",
-      "titleEn": "Map & performance polish!",
-      "descriptionTr": "Gölet ortasında kalan simitçi standı kıyıdaki yürüyüş yoluna taşındı. Tüm grafik profillerinde materyal tutarlılığı ve bellek optimizasyonu iyileştirildi.",
-      "descriptionEn": "Relocated the lakeside simit stand onto the waterfront promenade, and improved material consistency and memory efficiency across Low-to-Ultra graphics tiers.",
-      "tagsTr": [
-        "Kıyı Düzeltmesi",
-        "Optimizasyon"
-      ],
-      "tagsEn": [
-        "Lakeside Fix",
-        "Optimization"
-      ]
-    },
-    {
-      "id": "fleet_overhaul_v160",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Tüm araçlar ve gemiler yenilendi!",
-      "titleEn": "All vehicles and ships overhauled!",
-      "descriptionTr": "Otomobiller, motosikletler, bisikletler, otobüs, traktör ve 8 tekne/gemi 3-LOD ve gerçekçi detaylarla baştan modellendi.",
-      "descriptionEn": "Cars, motorbikes, bicycles, bus, tractor and all 8 boats & ships were rebuilt with realistic detail and smooth mobile LODs.",
-      "tagsTr": [
-        "Yeni Araçlar",
-        "Deniz Filosu"
-      ],
-      "tagsEn": [
-        "New Vehicles",
-        "Sea Fleet"
-      ]
-    },
-    {
-      "id": "ship_wakes_v160",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Gemilerde gerçekçi dalga izi!",
-      "titleEn": "Realistic ship wakes on the sea!",
-      "descriptionTr": "Vapur, gulet, sürat teknesi ve tüm tekneler artık baş dalgası ve dönüşte kıvrılan geniş V-dümen suyu bırakıyor.",
-      "descriptionEn": "Ferries, gulets, speedboats and all NPC vessels now carve realistic bow waves and curving Kelvin V-wakes across the Bosphorus.",
-      "tagsTr": [
-        "Dümen Suyu",
-        "Baş Dalgası"
-      ],
-      "tagsEn": [
-        "Ship Wakes",
-        "Bow Waves"
-      ]
-    },
-    {
-      "id": "bosphorus_diving_v160",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Boğaz dalışı ve Batık Taka!",
-      "titleEn": "Bosphorus diving & Sunken Taka!",
-      "descriptionTr": "13 metre derinliğe dal, hamsi/lüfer sürüleri arasında su altı feneriyle Batık Taka hazinesini keşfet. Mobil alçal/yüksel butonları eklendi.",
-      "descriptionEn": "Dive down to 13 m through local fish schools with your underwater torch to uncover the Sunken Taka wreck, with new mobile up/down dive controls.",
-      "tagsTr": [
-        "Boğaz Dalışı",
-        "Batık Görevi"
-      ],
-      "tagsEn": [
-        "Deep Diving",
-        "Wreck Mission"
-      ]
-    },
-    {
-      "id": "city_and_kids_v160",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Yeni şehir, AVM ve çocuk karakterler!",
-      "titleEn": "Upgraded city, mall & child NPCs!",
-      "descriptionTr": "Mahalle binaları, Kuzey Plaza AVM, çiftlik, İETT durakları, ağaçlar ve 4 özgün çocuk karakter baştan yenilendi.",
-      "descriptionEn": "Neighbourhood buildings, Kuzey Plaza mall, farm, bus shelters, trees and 4 authentic new child characters were rebuilt.",
-      "tagsTr": [
-        "Çocuk NPC",
-        "Yeni Şehir"
-      ],
-      "tagsEn": [
-        "Child NPCs",
-        "Refreshed City"
-      ]
-    },
-    {
-      "id": "open_doors_v150",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Kapılar açıldı!",
-      "titleEn": "The doors are open!",
-      "descriptionTr": "1.100'den fazla ev ve dükkâna gir. Ev sahipleriyle sohbet et; berber, fırın, kasap ve kafeden alışveriş yap.",
-      "descriptionEn": "Walk into more than 1,100 homes and shops. Chat with the people at home and buy from the barber, bakery, butcher and café.",
-      "tagsTr": [
-        "Evlere Gir",
-        "Dükkânlar"
-      ],
-      "tagsEn": [
-        "Enter Homes",
-        "Shops"
-      ]
-    },
-    {
-      "id": "living_city_v150",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Şehir her yerde yaşıyor!",
-      "titleEn": "The city lives everywhere!",
-      "descriptionTr": "Boş mahallelere yaklaşık 300 yeni ev ve dükkân geldi. Sokaklarda daha çok insan ve araba var, karşı kıyı da düzenlendi.",
-      "descriptionEn": "About 300 new homes and shops fill the empty districts. There are more people and cars in the streets, and the far shore was tidied up.",
-      "tagsTr": [
-        "Yeni Evler",
-        "Canlı Sokaklar"
-      ],
-      "tagsEn": [
-        "New Homes",
-        "Busy Streets"
-      ]
-    },
-    {
-      "id": "ramps_crashes_v150",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Rampadan uç!",
-      "titleEn": "Fly off the ramps!",
-      "descriptionTr": "Rampalar yenilendi, arabalar artık gerçekten havalanıyor ve yumuşak iniyor. Çarpışmalar da daha gerçekçi.",
-      "descriptionEn": "The ramps are new: cars really take off now and land softly. Collisions are more realistic too.",
-      "tagsTr": [
-        "Rampalar",
-        "Çarpışmalar"
-      ],
-      "tagsEn": [
-        "Ramps",
-        "Collisions"
-      ]
-    },
-    {
-      "id": "wrecks_v140",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Denizde batıklar var!",
-      "titleEn": "There are wrecks in the sea!",
-      "descriptionTr": "Batık bir gemiye, uçağa ve denizaltıya dal; sandıkları ve kayıp eşyaları bul. Zıpkın da artık balığa kilitleniyor.",
-      "descriptionEn": "Dive to a sunken ship, a plane and a submarine to find chests and lost things. The speargun now locks on to fish too.",
-      "tagsTr": [
-        "Batıklar",
-        "Sandıklar"
-      ],
-      "tagsEn": [
-        "Wrecks",
-        "Chests"
-      ]
-    },
-    {
-      "id": "beaches_people_v140",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Plajlar açıldı, harita canlandı!",
-      "titleEn": "Beaches are open, the map is alive!",
-      "descriptionTr": "5 halk plajında insanlar yüzüyor ve güneşleniyor. Haritanın her bölgesinde sana iş veren sakinler var.",
-      "descriptionEn": "People swim and sunbathe on 5 public beaches. Residents all over the map now have errands for you.",
-      "tagsTr": [
-        "5 Plaj",
-        "Yeni Görevler"
-      ],
-      "tagsEn": [
-        "5 Beaches",
-        "New Errands"
-      ]
-    },
-    {
-      "id": "bridge_roads_v140",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Köprü açık, yollar düzenli!",
-      "titleEn": "The bridge is open, the roads are tidy!",
-      "descriptionTr": "Boğaz köprüsünden arabayla geç. Yollar ve harita baştan düzenlendi. Taksi her yere gidiyor, araban yanına geliyor.",
-      "descriptionEn": "Drive across the strait bridge. Roads and the map were tidied up. Taxis go everywhere and your car comes to you.",
-      "tagsTr": [
-        "Boğaz Köprüsü",
-        "Düzenli Yollar",
-        "Taksi"
-      ],
-      "tagsEn": [
-        "Strait Bridge",
-        "Tidy Roads",
-        "Taxi"
-      ]
-    },
-    {
-      "id": "two_storey_homes_v139",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Evlerin ikinci katı açıldı!",
-      "titleEn": "Homes have a second floor!",
-      "descriptionTr": "Merdivenler artık gerçek bir üst kata çıkıyor: pencereli, perdeli ve döşeli. Senin evin No 48 de iki katlı oldu.",
-      "descriptionEn": "Stairs now lead to a real upper floor with windows, curtains and furniture. Your own home, No 48, has two storeys too.",
-      "tagsTr": [
-        "İki Katlı Evler",
-        "Döşeli Odalar"
-      ],
-      "tagsEn": [
-        "Two-Storey Homes",
-        "Furnished Rooms"
-      ]
-    },
-    {
-      "id": "lively_people_v139",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Mahalleli canlandı!",
-      "titleEn": "The neighbours come alive!",
-      "descriptionTr": "İnsanlar sohbet ediyor, banka oturuyor, telefona bakıyor ve fotoğraf çekiyor. Engellerin çevresinden daha akıllıca dolaşıyorlar.",
-      "descriptionEn": "People chat, sit on benches, check their phones and take photos. They also find smarter ways around obstacles.",
-      "tagsTr": [
-        "Sohbet",
-        "Akıllı Yürüyüş"
-      ],
-      "tagsEn": [
-        "Small Talk",
-        "Smarter Walking"
-      ]
-    },
-    {
-      "id": "reef_fish_v139",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "8 yeni balık!",
-      "titleEn": "8 new fish!",
-      "descriptionTr": "Barakuda, aslan balığı, müren, lambuka ve dahasını yakala. Dalışta tüp sesi kısıldı. Oyunun 30 FPS'te takılı kalması da düzeltildi.",
-      "descriptionEn": "Catch barracuda, lionfish, moray eel, mahi-mahi and more. The breathing sound is quieter when diving, and the game no longer stays stuck at 30 FPS.",
-      "tagsTr": [
-        "Yeni Balıklar",
-        "Sessiz Dalış",
-        "Akıcı Oyun"
-      ],
-      "tagsEn": [
-        "New Fish",
-        "Quieter Dives",
-        "Smoother Play"
-      ]
-    },
-    {
-      "id": "renewed_neighbourhood_v138",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Mahalle yenilendi!",
-      "titleEn": "The neighbourhood is renewed!",
-      "descriptionTr": "Görünmeyen engeller temizlendi. Simit arabaları, çeşmeler ve çay bahçeleri artık yerinde. Evler, cami, araçlar ve karakterler daha gerçekçi.",
-      "descriptionEn": "Invisible obstacles are gone. Simit carts, fountains and tea gardens are now in place. Homes, the mosque, vehicles and characters look more realistic.",
-      "tagsTr": [
-        "Engelsiz Yollar",
-        "Yeni Modeller"
-      ],
-      "tagsEn": [
-        "Clear Paths",
-        "New Models"
       ]
     }
   ]

@@ -48,6 +48,7 @@ namespace OurWorld.Editor.Tests
         private sealed class HighlightItem
         {
             public string id;
+            public string version;
             public string titleTr;
             public string titleEn;
             public string descriptionTr;
@@ -338,7 +339,38 @@ namespace OurWorld.Editor.Tests
                 Assert.IsFalse(string.IsNullOrWhiteSpace(item.titleEn));
                 Assert.IsFalse(string.IsNullOrWhiteSpace(item.descriptionTr));
                 Assert.IsFalse(string.IsNullOrWhiteSpace(item.descriptionEn));
+                if (!string.IsNullOrWhiteSpace(item.version))
+                {
+                    Assert.AreEqual(highlights.version, item.version,
+                        $"ReleaseHighlights.json item '{item.id}' belongs to version '{item.version}', expected current '{highlights.version}'");
+                }
             }
+
+            ReleaseHighlightsCatalog fullCatalog = JsonUtility.FromJson<ReleaseHighlightsCatalog>(highlightsAsset.text);
+            List<ReleaseHighlightItem> filtered = ReleaseNotesService.FilterCurrentVersionItems(fullCatalog);
+            Assert.AreEqual(highlights.items.Length, filtered.Count,
+                "ReleaseHighlights.json should only contain items for the current release version");
+        }
+
+        [Test]
+        public void ReleaseNotesService_FilterCurrentVersionItems_ExcludesOlderReleases()
+        {
+            ReleaseHighlightsCatalog catalog = new ReleaseHighlightsCatalog
+            {
+                version = "1.8.0",
+                items = new List<ReleaseHighlightItem>
+                {
+                    new ReleaseHighlightItem { id = "a_v180", version = "1.8.0", titleTr = "Yeni" },
+                    new ReleaseHighlightItem { id = "b_v180", titleTr = "Yeni Id" },
+                    new ReleaseHighlightItem { id = "old_v170", version = "1.7.0", titleTr = "Eski" },
+                    new ReleaseHighlightItem { id = "older_v160", titleTr = "Daha Eski" }
+                }
+            };
+
+            List<ReleaseHighlightItem> filtered = ReleaseNotesService.FilterCurrentVersionItems(catalog);
+            Assert.AreEqual(2, filtered.Count);
+            Assert.AreEqual("a_v180", filtered[0].id);
+            Assert.AreEqual("b_v180", filtered[1].id);
         }
 
         [Test]
